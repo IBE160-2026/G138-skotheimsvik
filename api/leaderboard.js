@@ -265,7 +265,7 @@ function unpackCompactEntry(row) {
   });
 }
 
-async function fetchKvWithRetry(url, options = {}, retries = 3) {
+async function fetchKvWithRetry(url, options = {}, retries = 5) {
   for (let attempt = 0; attempt < retries; attempt += 1) {
     try {
       const res = await fetch(url, options);
@@ -274,7 +274,7 @@ async function fetchKvWithRetry(url, options = {}, retries = 3) {
       /* retry */
     }
     if (attempt < retries - 1) {
-      await new Promise((r) => setTimeout(r, 80 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 120 * (attempt + 1)));
     }
   }
   return null;
@@ -293,10 +293,10 @@ function decodeSafeText(str) {
   return Buffer.from(clean, 'base64url');
 }
 
-async function readBuiltInCloudKv() {
+async function readCloudKvByPrefix(prefix) {
   try {
     const metaRes = await fetchKvWithRetry(
-      `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta`,
+      `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${prefix}_meta`,
       { cache: 'no-store' },
     );
     if (!metaRes) return [];
@@ -307,19 +307,17 @@ async function readBuiltInCloudKv() {
       return [];
     }
 
-    const chunkPromises = Array.from({ length: chunkCount }, (_, idx) =>
-      fetchKvWithRetry(
-        `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}`,
+    const chunks = [];
+    for (let idx = 0; idx < chunkCount; idx += 1) {
+      const res = await fetchKvWithRetry(
+        `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${prefix}_c${idx}`,
         { cache: 'no-store' },
-      ).then(async (res) => {
-        if (!res) return null;
-        const val = JSON.parse(await res.text());
-        return typeof val === 'string' && val ? val : null;
-      }),
-    );
-
-    const chunks = await Promise.all(chunkPromises);
-    if (chunks.some((c) => !c)) return [];
+      );
+      if (!res) return [];
+      const val = JSON.parse(await res.text());
+      if (typeof val !== 'string' || !val) return [];
+      chunks.push(val);
+    }
 
     const joined = chunks.join('');
     if (!joined) return [];
@@ -330,6 +328,12 @@ async function readBuiltInCloudKv() {
   } catch {
     return [];
   }
+}
+
+async function readBuiltInCloudKv() {
+  const primary = await readCloudKvByPrefix(CLOUD_KV_PREFIX);
+  const legacy = await readCloudKvByPrefix('lh_v2_real');
+  return mergeLeaderboardEntries(legacy, primary);
 }
 
 async function writeBuiltInCloudKv(entries) {
@@ -343,15 +347,13 @@ async function writeBuiltInCloudKv(entries) {
     }
     if (chunks.length === 0 || chunks.length > MAX_CLOUD_CHUNKS) return false;
 
-    const writeResults = await Promise.all(
-      chunks.map((chunk, idx) =>
-        fetchKvWithRetry(
-          `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}/${chunk}`,
-          { method: 'POST', cache: 'no-store' },
-        ),
-      ),
-    );
-    if (writeResults.some((r) => !r)) return false;
+    for (let idx = 0; idx < chunks.length; idx += 1) {
+      const res = await fetchKvWithRetry(
+        `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}/${chunks[idx]}`,
+        { method: 'POST', cache: 'no-store' },
+      );
+      if (!res) return false;
+    }
 
     const metaRes = await fetchKvWithRetry(
       `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta/${chunks.length}`,

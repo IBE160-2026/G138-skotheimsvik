@@ -73,3 +73,28 @@ Brukeren ba om å:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-02 kl. 20:32 — S3lDan1PS
+
+### Oppgave
+Brukeren rapporterte at Leaderboard fortsatt ikke var oppdatert for «gamle» (eksisterende) brukere.
+
+### Plan
+- Undersøke hvorfor eksisterende brukeres tidligere poengsummer og lokale `progress`-historikk ikke ble migrert eller synkronisert opp til det delte leaderboardet.
+- Fikse migrering fra `learninghub.v1.leaderboard` og `learninghub.v2.leaderboard` i `src/core/leaderboard.js` (slik at ekte bruker-oppføringer migreres inn i `learninghub.v3.leaderboard` via `cleanEntry` i stedet for å slettes blindt).
+- Sikre at `recordEntry()` i `src/core/leaderboard.js` kjører gjennom `cleanEntry`, bevarer opprinnelig `result.playedAt`, og kaller `notifyListeners()`.
+- Oppdatere `backfillLocalProgressToLeaderboard()` i `src/ui/app.js` til å kjøre med `sync: false` etterfulgt av én samlet `leaderboard.syncWithServer()`, samt trigge tilbakefylling ved åpning/oppdatering av `goLeaderboard()`, slik at man unngår mange samtidige `POST`-kall som utløser `HTTP 503` rate-limiting på `keyvalue.immanuel.co`.
+- Endre chunk-lesing og chunk-skriving i `api/leaderboard.js` tilbake til sekvensielle kall med økt retry/backoff (`retries = 5`), og flette inn ekte oppføringer fra den tidligere `lh_v2_real` sky-nøkkelen i `readBuiltInCloudKv()`.
+- Legge til enhetstest i `tests/trainers.test.js` og verifisere med `npm test`.
+
+### Resultat
+- **Klient-migrering og tilbakefylling (`src/core/leaderboard.js`, `src/ui/app.js`):**
+  - Migrerer nå eksisterende bruker-oppføringer fra `learninghub.v1.leaderboard` og `learninghub.v2.leaderboard` over til `learninghub.v3.leaderboard` (renset for `name` og simulerte kontoer) før de gamle nøklene fjernes.
+  - `backfillLocalProgressToLeaderboard()` i `src/ui/app.js` samler alle lokale `progress`-runder for den innloggede brukeren med `sync: false` før én enkelt `leaderboard.syncWithServer()` sender dem samlet til serveren, og kjøres også når man åpner eller trykker `↻ Sync Now` på Leaderboard-siden.
+- **Robust sky-KV synk og bakoverkompatibilitet (`api/leaderboard.js`):**
+  - Gjør chunk-kall mot `keyvalue.immanuel.co` sekvensielt med 5 forsøk og eksponentiell backoff slik at `503 Service Unavailable` ved parallelle forespørsler unngås.
+  - Leser og fletter inn gyldige ekte oppføringer fra både `lh_v3_clean` og tidligere `lh_v2_real`.
+- **Tester (`tests/trainers.test.js`):** La til ny test for migrering av gamle v1/v2-oppføringer og `recordEntry`-varsling. Alle 84 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.

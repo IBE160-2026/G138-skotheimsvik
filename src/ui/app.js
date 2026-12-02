@@ -458,6 +458,7 @@ function goLeaderboard(nextState = {}) {
   requireAuth(() => {
     activeLearningLesson = false;
     updateNavActiveState('leaderboard');
+    backfillLocalProgressToLeaderboard();
     leaderboardState = {
       tab: nextState.tab ?? leaderboardState.tab ?? 'daily',
       selectedDate: nextState.selectedDate ?? leaderboardState.selectedDate ?? clock.today(),
@@ -485,6 +486,7 @@ function goLeaderboard(nextState = {}) {
               clock.today(),
             ),
           onRefresh: () => {
+            backfillLocalProgressToLeaderboard();
             leaderboard.syncWithServer().then(() => {
               if (currentViewRefresh === renderCurrentLeaderboard && !activeRound) {
                 renderCurrentLeaderboard();
@@ -826,7 +828,7 @@ function backfillLocalProgressToLeaderboard() {
     const results = progress.fullHistory(trainerId);
     for (const res of results) {
       if (res && !res.isPractice && !res.isAdminMode) {
-        leaderboard.recordEntry({ user: currentUser, result: res, adminMode: false });
+        leaderboard.recordEntry({ user: currentUser, result: res, adminMode: false, sync: false });
       }
     }
   }

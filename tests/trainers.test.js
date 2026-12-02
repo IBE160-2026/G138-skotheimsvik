@@ -1446,3 +1446,70 @@ test('Learning Path store supports 12 source/target languages, 20 progressive le
   assert.equal(lp.getLanguageProgress('en').xp, recordEn.totalXp);
   assert.equal(lp.getNextLesson('en', 'fr').id, 'level-2');
 });
+
+test('leaderboard migrates legacy v1/v2 entries for old users and cleans/notifies on recordEntry', async () => {
+  const backend = createMemoryBackend();
+  const storage = createStorage({ backend });
+
+  // Simulate an "old" user whose entries were stored under the legacy v2 key
+  storage.write('learninghub.v2.leaderboard', {
+    entries: [
+      {
+        login: 'OldUser123',
+        name: 'Old User Real Name',
+        avatarUrl: 'https://github.com/OldUser123.png?size=120',
+        puzzleDate: '2026-11-10',
+        trainerId: 'word-rush',
+        variantKey: 'daily',
+        score: 19,
+        elapsedMs: 54000,
+        playedAt: 1794300000000,
+      },
+      {
+        // Simulated community player should be stripped during migration
+        login: 'torvalds',
+        name: 'Linus Torvalds',
+        puzzleDate: '2026-11-10',
+        trainerId: 'word-rush',
+        variantKey: 'daily',
+        score: 25,
+        elapsedMs: 40000,
+      },
+    ],
+  });
+
+  const lb = createLeaderboardStore({ storage });
+
+  // Legacy v2 key is removed after migration
+  assert.equal(storage.read('learninghub.v2.leaderboard', null), null);
+
+  // OldUser123's entry is migrated into v3 leaderboard without sensitive 'name' field
+  const allTime = lb.allTimeLeaderboard({ trainerId: 'word-rush' });
+  assert.equal(allTime.length, 1);
+  assert.equal(allTime[0].login, 'OldUser123');
+  assert.equal(allTime[0].totalWords, 19);
+
+  // Subscribed listeners are notified when recordEntry adds a backfilled result with sync: false
+  let notifiedCount = 0;
+  lb.subscribe(() => {
+    notifiedCount += 1;
+  });
+
+  lb.recordEntry({
+    user: { login: 'OldUser123', avatarUrl: 'https://github.com/OldUser123.png?size=120' },
+    result: {
+      puzzleDate: '2026-11-12',
+      trainerId: 'word-rush',
+      variantKey: 'daily',
+      score: 14,
+      elapsedMs: 48000,
+      playedAt: 1794500000000,
+    },
+    sync: false,
+  });
+
+  assert.equal(notifiedCount, 1, 'recordEntry notifies subscribers even when sync is false');
+  const updatedAllTime = lb.allTimeLeaderboard({ trainerId: 'word-rush' });
+  assert.equal(updatedAllTime[0].totalWords, 33);
+  assert.equal(updatedAllTime[0].roundsPlayed, 2);
+});

@@ -54,12 +54,6 @@ function cleanEntry(entry) {
  * @param {{storage: object, fetchImpl?: typeof fetch}} options
  */
 export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }) {
-  // Purge any legacy v2 leaderboard key in browser localStorage so old cached entries or sensitive fields are removed
-  try {
-    globalThis.localStorage?.removeItem?.('learninghub.v2.leaderboard');
-  } catch {
-    /* ignore */
-  }
   // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}> }
   let state = storage.read(STORAGE_KEYS.leaderboard, { entries: [] });
   const listeners = new Set();
@@ -73,6 +67,24 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       }
     }
   }
+
+  // Migrate any real player entries from legacy v1/v2 leaderboard keys before removing them
+  const legacyEntries = [];
+  for (const legacyKey of ['learninghub.v2.leaderboard', 'learninghub.v1.leaderboard']) {
+    try {
+      const legacyState = storage.read(legacyKey, null);
+      if (Array.isArray(legacyState?.entries)) {
+        for (const raw of legacyState.entries) {
+          const cleaned = cleanEntry(raw);
+          if (cleaned) legacyEntries.push(cleaned);
+        }
+      }
+      storage.remove(legacyKey);
+    } catch {
+      /* ignore */
+    }
+  }
+
   if (!Array.isArray(state?.entries)) {
     state = { entries: [] };
   } else {
@@ -144,6 +156,10 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     return state.entries;
   }
 
+  if (legacyEntries.length > 0) {
+    mergeEntries(legacyEntries);
+  }
+
   /**
    * Synchronize local entries with the shared backend (`/api/leaderboard`) so
    * every user sees all players' daily and all-time scores.
@@ -186,28 +202,31 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     const recordedScore = isFigurePairs
       ? result.totalAnswered || (result.mistakes ?? 0) + (result.correctCount ?? 0)
       : result.score;
+    const rawPlayedAt = Number(result.playedAt);
+    const playedAt = Number.isFinite(rawPlayedAt) && rawPlayedAt > 0 ? rawPlayedAt : Date.now();
 
-    const record = {
+    const record = cleanEntry({
       login: user.login,
       avatarUrl: user.avatarUrl || `https://github.com/${user.login}.png?size=120`,
       puzzleDate: result.puzzleDate,
       trainerId: result.trainerId,
-      variantKey: result.variantKey,
+      variantKey: result.variantKey || 'daily',
       score: recordedScore,
       mistakes: result.mistakes ?? 0,
       totalAnswered: result.totalAnswered ?? recordedScore,
       elapsedMs: result.elapsedMs,
-      categoryLabel: result.wordRush?.categoryLabel ?? null,
-      letter: result.wordRush?.letter ?? null,
-      playedAt: Date.now(),
-    };
+      categoryLabel: result.wordRush?.categoryLabel ?? result.categoryLabel ?? null,
+      letter: result.wordRush?.letter ?? result.letter ?? null,
+      playedAt,
+    });
+    if (!record) return null;
 
     const existingIdx = state.entries.findIndex(
       (e) =>
-        e.login.toLowerCase() === user.login.toLowerCase() &&
-        e.puzzleDate === result.puzzleDate &&
-        e.trainerId === result.trainerId &&
-        e.variantKey === result.variantKey,
+        e.login.toLowerCase() === record.login.toLowerCase() &&
+        e.puzzleDate === record.puzzleDate &&
+        e.trainerId === record.trainerId &&
+        e.variantKey === record.variantKey,
     );
 
     if (existingIdx >= 0) {
@@ -223,6 +242,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     }
 
     persist();
+    notifyListeners();
 
     if (sync && typeof fetchImpl === 'function') {
       fetchImpl('/api/leaderboard', {
