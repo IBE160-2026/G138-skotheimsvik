@@ -2733,11 +2733,18 @@ select:hover { border-color: var(--border-strong); }
   flex-wrap: wrap;
 }
 
+.live-sync-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 .live-sync-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.22rem 0.65rem;
+  padding: 0.24rem 0.65rem;
   border-radius: var(--r-pill);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -2745,6 +2752,28 @@ select:hover { border-color: var(--border-strong); }
   color: var(--good);
   background: color-mix(in srgb, var(--good) 14%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--good) 40%, var(--border));
+}
+
+.sync-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.sync-inline-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .live-sync-dot {

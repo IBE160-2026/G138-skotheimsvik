@@ -24,11 +24,11 @@ const KV_KEY = 'learninghub:v3:leaderboard';
 const KV_WORDS_KEY = 'learninghub:v3:learned_words';
 const CLOUD_KV_APP_KEY = process.env.LEADERBOARD_KV_APP_KEY || 'xsmx36lv';
 const CLOUD_KV_PREFIX = 'lh_v3_clean';
+const LEGACY_CLOUD_KV_PREFIX = 'lh_v2_real';
 const CLOUD_WORDS_PREFIX = 'lh_v3_words';
-const CLOUD_CHUNK_SIZE = 180;
-const MAX_CLOUD_CHUNKS = 25;
+const CLOUD_CHUNK_SIZE = 200;
+const MAX_CLOUD_CHUNKS = 30;
 const MAX_ENTRIES = 500;
-const S3LDAN_RESET_CUTOFF_MS = 1795026000000;
 export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 /**
@@ -74,11 +74,6 @@ function sanitizeEntry(raw) {
   const playedAt = Number.isFinite(Number(raw.playedAt)) ? Number(raw.playedAt) : Date.now();
 
   if (!login || !/^\d{4}-\d{2}-\d{2}$/.test(puzzleDate) || !trainerId || !Number.isFinite(score)) {
-    return null;
-  }
-
-  // Filter out the historical pre-reset S3lDan1PS entries so they cannot be re-imported
-  if (login.toLowerCase() === 's3ldan1ps' && playedAt <= S3LDAN_RESET_CUTOFF_MS) {
     return null;
   }
 
@@ -298,8 +293,8 @@ async function fetchKvWithRetry(url, options = {}, retries = 5) {
   return null;
 }
 
-function encodeSafeHex(buffer) {
-  return Buffer.from(buffer).toString('hex');
+function encodeSafeBase64Url(buffer) {
+  return Buffer.from(buffer).toString('base64url');
 }
 
 function decodeSafeText(str) {
@@ -329,6 +324,9 @@ async function readCloudKvByPrefix(prefix) {
 
     const chunks = [];
     for (let idx = 0; idx < chunkCount; idx += 1) {
+      if (idx > 0) {
+        await new Promise((r) => setTimeout(r, 150));
+      }
       const res = await fetchKvWithRetry(
         `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${prefix}_c${idx}`,
         { cache: 'no-store' },
@@ -352,17 +350,20 @@ async function readCloudKvByPrefix(prefix) {
 
 async function readBuiltInCloudKv() {
   const primary = await readCloudKvByPrefix(CLOUD_KV_PREFIX);
+  if (primary.ok && primary.entries.length > 0) {
+    return primary;
+  }
+  const legacy = await readCloudKvByPrefix(LEGACY_CLOUD_KV_PREFIX);
   return {
-    ok: primary.ok,
-    entries: primary.entries,
+    ok: primary.ok || legacy.ok,
+    entries: mergeLeaderboardEntries(primary.entries, legacy.entries),
   };
 }
 
 async function writeBuiltInCloudKv(entries) {
   try {
     const compactRows = entries.map(packCompactEntry);
-    // Use lowercase hex encoding so URL path segments never contain '-' or '_' or '+' or '/'
-    const compressed = encodeSafeHex(deflateRawSync(Buffer.from(JSON.stringify(compactRows))));
+    const compressed = encodeSafeBase64Url(deflateRawSync(Buffer.from(JSON.stringify(compactRows))));
     const chunks = [];
     for (let i = 0; i < compressed.length; i += CLOUD_CHUNK_SIZE) {
       chunks.push(compressed.slice(i, i + CLOUD_CHUNK_SIZE));
@@ -370,6 +371,9 @@ async function writeBuiltInCloudKv(entries) {
     if (chunks.length === 0 || chunks.length > MAX_CLOUD_CHUNKS) return false;
 
     for (let idx = 0; idx < chunks.length; idx += 1) {
+      if (idx > 0) {
+        await new Promise((r) => setTimeout(r, 160));
+      }
       const res = await fetchKvWithRetry(
         `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}/${chunks[idx]}`,
         { method: 'POST', cache: 'no-store' },
@@ -377,6 +381,7 @@ async function writeBuiltInCloudKv(entries) {
       if (!res) return false;
     }
 
+    await new Promise((r) => setTimeout(r, 160));
     const metaRes = await fetchKvWithRetry(
       `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta/${chunks.length}`,
       { method: 'POST', cache: 'no-store' },

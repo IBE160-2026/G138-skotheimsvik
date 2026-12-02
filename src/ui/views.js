@@ -1486,7 +1486,7 @@ export function leaderboardView({
   wordRushTrainer,
   currentUser,
   progress,
-      onSelectTab,
+  onSelectTab,
   onSelectTrainer,
   onSelectDate,
   onPlayToday,
@@ -1506,12 +1506,27 @@ export function leaderboardView({
   });
   const allTimeRows = leaderboard.allTimeLeaderboard({ trainerId, today });
 
-  // Last 7 days quick date selector for daily leaderboard
-  const recentDates = Array.from({ length: 7 }, (_, i) => {
+  // Last 7 days quick date selector + any dates with recorded entries for this trainer
+  const last7Dates = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(`${today}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() - i);
     return d.toISOString().slice(0, 10);
   });
+  const allEntries =
+    typeof leaderboard.allEntries === 'function' ? leaderboard.allEntries() : [];
+  const trainerEntryDates = Array.from(
+    new Set(
+      allEntries
+        .filter((e) => e.trainerId === trainerId && e.puzzleDate)
+        .map((e) => e.puzzleDate),
+    ),
+  ).sort((a, b) => (a > b ? -1 : a < b ? 1 : 0));
+  const latestDateWithEntries = trainerEntryDates[0] ?? null;
+  const recentDates = Array.from(
+    new Set([...last7Dates, ...trainerEntryDates, activeDate].filter(Boolean)),
+  )
+    .sort((a, b) => (a > b ? -1 : a < b ? 1 : 0))
+    .slice(0, 12);
 
   const syncSchedule =
     typeof leaderboard.getSyncSchedule === 'function' ? leaderboard.getSyncSchedule() : null;
@@ -1531,39 +1546,40 @@ export function leaderboardView({
       el('div', {}, [
         el('div', { class: 'leaderboard-title-row' }, [
           el('h1', { text: meta.heading }),
-          el(
-            'span',
-            {
-              class: 'live-sync-pill',
-              title:
-                'Your rounds save locally right away and global rankings update every 2 hours',
-            },
-            [
-              el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
-              el('span', { text: `Global update every 2h · Next in ${nextUpdateLabel}` }),
-            ],
-          ),
+          el('div', { class: 'live-sync-group' }, [
+            el(
+              'span',
+              {
+                class: 'live-sync-pill',
+                title:
+                  'Your rounds save locally right away and global rankings update every 2 hours',
+              },
+              [
+                el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
+                el('span', { text: `Global update every 2h · Next in ${nextUpdateLabel}` }),
+              ],
+            ),
+            onRefresh
+              ? el('button', {
+                  type: 'button',
+                  class: 'sync-inline-btn',
+                  title: 'Sync global leaderboard now',
+                  text: '↻ Sync',
+                  onClick: () => onRefresh(),
+                })
+              : null,
+          ]),
         ]),
         el('p', { class: 'muted' }, [meta.subtitle]),
       ]),
-      el('div', { class: 'row-actions' }, [
-        onRefresh
-          ? el('button', {
-              type: 'button',
-              class: 'ghost small',
-              text: '↻ Sync Now',
-              onClick: () => onRefresh(),
-            })
-          : null,
-        onPlayToday
-          ? el('button', {
-              type: 'button',
-              class: 'primary',
-              text: meta.playButton,
-              onClick: () => onPlayToday(trainerId),
-            })
-          : null,
-      ]),
+      onPlayToday
+        ? el('button', {
+            type: 'button',
+            class: 'primary',
+            text: meta.playButton,
+            onClick: () => onPlayToday(trainerId),
+          })
+        : null,
     ]),
 
     onSelectTrainer
@@ -1623,6 +1639,16 @@ export function leaderboardView({
               : null,
           ]),
           renderLeaderboardTable(dailyRows, currentUser, 'daily', trainerId),
+          dailyRows.length === 0 && latestDateWithEntries && latestDateWithEntries !== activeDate
+            ? el('div', { class: 'row-actions', style: 'justify-content: center; margin-top: 0.75rem;' }, [
+                el('button', {
+                  type: 'button',
+                  class: 'ghost small',
+                  text: `View latest recorded day (${formatDate(latestDateWithEntries)}) →`,
+                  onClick: () => onSelectDate(latestDateWithEntries),
+                }),
+              ])
+            : null,
         ])
       : el('div', {}, [
           el('p', {

@@ -124,3 +124,29 @@ Brukeren presiserte at ingen simulerte/falske brukere skal brukes (`SimonSkothei
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-02 kl. 21:05 — S3lDan1PS
+
+### Oppgave
+Brukeren påpekte at:
+1. `↻ Sync Now`-knappen var rart plassert på Leaderboard-skjermen.
+2. Brukerens egne oppføringer (sett ved innlogging på annen enhet) fortsatt manglet på Leaderboard.
+
+### Plan
+- Undersøke alle tilkoblede GitHub-kontoer og lagrede sky-nøkler (`lh_v3_clean`, `lh_v2_real`, `lh_v2_clean`, `.data/leaderboard.json`).
+- Fjerne tidsstempel-sperren `S3LDAN_RESET_CUTOFF_MS = 1795026000000` (`2026-11-18T18:20:00Z`) i `api/leaderboard.js` og `src/core/leaderboard.js`, som blokkerte alle `S3lDan1PS`-oppføringer fra andre enheter (med vanlig systemklokke `< Nov 2026`) og fra `lh_v2_real` (40 runder fra `S3lDan1PS` og 11 fra `SimonSkotheimsvik`).
+- Legge inn 150–160 ms pause mellom sekvensielle chunk-forespørsler mot `keyvalue.immanuel.co` og bruke `base64url` (`CLOUD_CHUNK_SIZE = 200`, 8 chunks i stedet for 14) slik at tjenesten ikke svarer med `HTTP 503 Service Unavailable` etter 4 raske forespørsler, og synkronisere alle 51 ekte oppføringer til både `lh_v3_clean` og `.data/leaderboard.json`.
+- Flytte `↻ Sync`-knappen inn i `.live-sync-group` ved siden av `Global update every 2h`-pillemerket i `.leaderboard-title-row`, og inkludere datoer med registrerte poengsummer i datovelgeren på Daily Leaderboard.
+
+### Resultat
+- **Gjenopprettet alle bruker-oppføringer på tvers av enheter (`api/leaderboard.js`, `src/core/leaderboard.js`, `.data/leaderboard.json`):**
+  - Fjernet `S3LDAN_RESET_CUTOFF_MS` slik at runder spilt av `S3lDan1PS` på andre enheter (uansett systemklokke) og historiske runder fra `lh_v2_real` ikke filtreres bort.
+  - Gjenopprettet og synkroniserte alle 51 ekte oppføringer (`40` fra `S3lDan1PS` og `11` fra `SimonSkotheimsvik`, renset for personlige navn) til både `lh_v3_clean` i sky-KV og `.data/leaderboard.json`.
+  - La til 150–160 ms pacing mellom chunk-kall og `base64url`-komprimering (`8` chunks) for å unngå `HTTP 503` fra `keyvalue.immanuel.co`.
+- **Fikset plassering av Sync-knapp og datovelger (`src/ui/views.js`, `src/ui/styles.css`):**
+  - Plasserte `↻ Sync`-knappen (`sync-inline-btn`) direkte på linje med `Global update every 2h`-merket inne i `.live-sync-group`, mens `Play Today’s ...`-knappen står rent til høyre i `.leaderboard-hero`.
+  - Utvidet datovelgeren på Daily Leaderboard til også å vise datoer som har registrerte runder for valgt spillmodus, samt en hurtigknapp til siste registrerte spilledag dersom dagens dato er tom.
+- **Tester (`npm test`):** Alle 85 tester passerer.
+
+### Åpne punkter
+- Ingen.

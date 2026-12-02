@@ -16,7 +16,6 @@ const LEGACY_SIMULATED_LOGINS = new Set([
   'addyosmani',
 ]);
 
-const S3LDAN_RESET_CUTOFF_MS = 1795026000000;
 export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 /**
@@ -46,7 +45,6 @@ function cleanEntry(entry) {
   const login = String(entry.login ?? '').trim();
   if (!login || LEGACY_SIMULATED_LOGINS.has(login.toLowerCase())) return null;
   const playedAt = Number.isFinite(Number(entry.playedAt)) ? Number(entry.playedAt) : Date.now();
-  if (login.toLowerCase() === 's3ldan1ps' && playedAt <= S3LDAN_RESET_CUTOFF_MS) return null;
   return {
     login,
     avatarUrl:
