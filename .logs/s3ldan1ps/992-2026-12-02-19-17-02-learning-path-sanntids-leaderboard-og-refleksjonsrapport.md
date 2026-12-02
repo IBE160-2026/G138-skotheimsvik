@@ -38,3 +38,38 @@ Brukeren ba om fem hovedleveranser før ferdigstilling:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-02 kl. 20:13 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Fjerne `docs/refleksjonsrapport.md` slik at han kan skrive refleksjonsrapporten selv.
+2. Redesigne **Learning Path** og **Daily Drills** slik at begge hovedmodusene har sin egen hovedmeny (`renderMainModeMenu`), og at gamemodusene inne i Learning Path (foreløpig **Language Learning**) vises som et kort-rutenett (`learningPathHubView`) på samme måte som gamemodusene i Daily Drills.
+3. Gjøre språklæringen uavhengig av norsk som tvunget guidespråk: brukeren skal kunne velge både **hvilket språk man kan («I speak»)** og **hvilket språk man vil lære («I want to learn»)** blant **12 språk** (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
+4. Skjule fremtidige nivåer slik at de ikke spoiles på forhånd — kun vise fullførte nivåer, nåværende nivå, og at man låser opp neste nivå (`Level N+1`) når man slår nåværende nivå (`Level N`), samt utvide fra 3 leksjoner til **20 progressive nivåer**.
+5. Fikse buggen der spilleren ble kastet tilbake til Daily Drills etter ca. 30 sekunder mens man var inne i Learning Path.
+
+### Plan
+- Bruke `/grill-me`-intervju for å avklare språkliste (12 språk som både kilde- og målspråk), antall nivåer (20 progressive nivåer) og daglig progresjonsregel (1 nytt nivå per dag per språk + fri repetisjon av allerede opplåste nivåer).
+- Slette `docs/refleksjonsrapport.md` med `git rm` og oppdatere referanser i `README.md`.
+- Fikse 30-sekunders-buggen i `watchForNewDay()` i `src/ui/app.js` der `currentDay` ikke var initialisert til `clock.today()`, slik at `setInterval(..., 30_000)` trigget `goHome()` etter 30 sekunder.
+- Opprette `src/core/learning-path-data.js` med 12 støttede språk, lokalisert grensesnitt/prompt-tekst på alle 12 språk og 20 progressive nivåer (80 konsepter).
+- Skrive om `src/core/learning-path.js` til å bygge øvelser dynamisk for ethvert `(sourceLang, targetLang)`-par og eksponere `getVisibleLevels()` som skjuler fremtidige låste nivåer.
+- Oppdatere `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css` og `index.html` med hovedmeny-faner (`Daily Drills` / `Learning Path`), gamemode-kortvisning for Learning Path, toveis språkvelger («I speak» + «I want to learn»), spoilerfri nivåvisning og «🔓 Level N+1 Unlocked!»-feiring.
+- Oppdatere `tests/trainers.test.js` og kjøre `npm test`.
+
+### Resultat
+- **Fjernet `docs/refleksjonsrapport.md`** og ryddet bort referanser i `README.md`.
+- **Fikset 30-sekunders redirect-bug (`src/ui/app.js`):** `watchForNewDay()` initialiserer nå `let currentDay = clock.today()` og sjekker `if (today === currentDay) return; currentDay = today;` slik at spillere i Learning Path aldri blir kastet tilbake til Daily Drills hvert 30. sekund.
+- **Egen hovedmeny for Daily Drills og Learning Path (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - La til `renderMainModeMenu` øverst på både Daily Drills og Learning Path.
+  - La til `learningPathHubView` som viser Learning Path sine gamemodes (starter med **Language Learning**) i samme kort-layout som Daily Drills, komplett med favorittstjerne, opp-/nedstemming og fremdriftsmåler.
+- **12×12 språkmatrise og 20 progressive nivåer uten spoilere (`src/core/learning-path-data.js`, `src/core/learning-path.js`, `src/ui/views.js`):**
+  - Støtter 12 språk både som «I speak» (guidespråk) og «I want to learn» (målspråk): Engelsk, Norsk, Fransk, Spansk, Tysk, Italiensk, Portugisisk, Svensk, Dansk, Nederlandsk, Polsk og Arabisk.
+  - 20 nivåer per språk (5 interaktive oppgaver per nivå).
+  - `getVisibleLevels()` viser kun fullførte nivåer, nåværende aktive nivå og ett mysterie-kort for neste nivå (`Level N+1 · ??? — Beat Level N to unlock`).
+  - Når et nivå fullføres, vises en dedikert `🔓 Level N+1 Unlocked!`-banner.
+- **Tester (`tests/trainers.test.js`):** Alle 83 tester i testsuiten passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
