@@ -32,8 +32,9 @@ Brukeren ba om fem hovedleveranser før ferdigstilling:
 - **Dokumentasjon og Refleksjonsrapport (`docs/refleksjonsrapport.md`, `product-brief.md`, `docs/PRD.md`, `README.md`):**
   - Skrev komplett refleksjonsrapport i `docs/refleksjonsrapport.md` etter vurderingskriteriene (utviklingsprosess/utfordringer/løsninger, kritisk vurdering av KI, etiske/teknologiske implikasjoner, samt personlig læringsutbytte rundt KI-kommunikasjon/prompting, GitHub og produkt-tenkning).
   - Oppdaterte `product-brief.md` (Final v6), `docs/PRD.md` (Final v5.0, inkl. alle punkter fra `docs/tilbakemelding-prd.md`) og `README.md`.
-- **Tester (`tests/trainers.test.js`):**
+- **Tester (`tests/trainers.test.js`) og synlighet/cache-busting (`index.html`, `vercel.json`, `src/ui/app.js`, `src/ui/views.js`):**
   - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+  - Fjernet innloggingskrav på `Learning Path` slik at den kan åpnes direkte uten å bli omdirigert til GitHub OAuth, la til tydelig `Learning Path`-kort øverst på `Today`-forsiden, og la på `?v=20261202` cache-busting og `Cache-Control: no-store/no-cache` i `index.html` og `vercel.json`.
 
 ### Åpne punkter
 - Ingen.

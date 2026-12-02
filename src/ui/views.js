@@ -282,9 +282,11 @@ export function categoriesView({
   categories,
   registry,
   progress,
+  learningPath = null,
   user,
   preferences = null,
   onCategory,
+  onOpenLearningPath = null,
   onToggleFavorite = null,
   onMoveFavorite = null,
   onVote = null,
@@ -460,6 +462,10 @@ export function categoriesView({
     );
   });
 
+  const activeLangId = learningPath?.getActiveLanguage?.() ?? 'no';
+  const activeCourse = learningPath?.getCourse?.(activeLangId) ?? null;
+  const lpSummary = learningPath?.getSummary?.(activeLangId, today) ?? null;
+
   return el('section', {}, [
     el('div', { class: 'hero' }, [
       el('div', { class: 'hero-text' }, [
@@ -476,6 +482,25 @@ export function categoriesView({
         meter(allSpent, allTotal),
       ]),
     ]),
+
+    onOpenLearningPath
+      ? el('div', { class: 'card learning-path-home-callout', style: 'margin-bottom: 1.35rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; border-color: var(--accent);' }, [
+          el('div', { style: 'display: flex; flex-direction: column; gap: 0.25rem;' }, [
+            el('div', { style: 'display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;' }, [
+              el('span', { class: 'lp-badge', text: 'NEW · Learning Path' }),
+              el('span', { class: 'muted small', text: '🇳🇴 Norwegian & 🇬🇧 English · 1 lesson/day · ∞ Time · ❤️ 5 Hearts' }),
+            ]),
+            el('h2', { style: 'margin: 0.15rem 0 0; font-size: 1.15rem;', text: activeCourse ? `Continue ${activeCourse.flag} ${activeCourse.name} (${lpSummary?.completedCount ?? 0}/${lpSummary?.totalLessons ?? 5} lessons)` : 'Structured Language Learning Over Time' }),
+            el('p', { class: 'muted small', style: 'margin: 0;', text: 'Switch between Norwegian and English anytime with saved progress — Duolingo-style stepping stones.' }),
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'primary',
+            text: 'Open Learning Path →',
+            onClick: () => onOpenLearningPath(),
+          }),
+        ])
+      : null,
 
     el('div', { class: 'grid' }, cards),
   ]);
