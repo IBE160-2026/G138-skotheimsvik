@@ -88,6 +88,11 @@ const CATEGORY_LOGO_SVG = {
     <circle cx="18" cy="13" r="5" stroke="currentColor" stroke-width="2"/>
     <path d="M8.5 29c1.8-4.6 5.1-7 9.5-7s7.7 2.4 9.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
+  'language-learning': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
+    <path d="M8 11h11v8h-4.5L11 22v-3H8v-8Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M17 16h11v8h-3v3l-3.5-3H17v-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>`,
 };
 
 const REACTION_ICON_SVG = {
@@ -276,6 +281,58 @@ function meter(done, total) {
   ]);
 }
 
+/**
+ * Top-level mode switcher menu between the two main hubs:
+ * 1. Daily Drills (12 daily competitive brain challenges)
+ * 2. Learning Path (Long-term progressive gamemodes, starting with Language Learning)
+ */
+function renderMainModeMenu({ activeMode = 'daily-drills', onDailyDrills, onLearningPath }) {
+  return el(
+    'div',
+    { class: 'mode-hub-menu', role: 'tablist', 'aria-label': 'Choose game mode section' },
+    [
+      el(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': activeMode === 'daily-drills' ? 'true' : 'false',
+          class: `mode-hub-tab${activeMode === 'daily-drills' ? ' is-active' : ''}`,
+          onClick: () => {
+            if (activeMode !== 'daily-drills' && onDailyDrills) onDailyDrills();
+          },
+        },
+        [
+          el('span', { class: 'mode-hub-tab-title', text: '⚡ Daily Drills' }),
+          el('span', {
+            class: 'mode-hub-tab-sub muted small',
+            text: '12 daily competitive challenges',
+          }),
+        ],
+      ),
+      el(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': activeMode === 'learning-path' ? 'true' : 'false',
+          class: `mode-hub-tab${activeMode === 'learning-path' ? ' is-active' : ''}`,
+          onClick: () => {
+            if (activeMode !== 'learning-path' && onLearningPath) onLearningPath();
+          },
+        },
+        [
+          el('span', { class: 'mode-hub-tab-title', text: '🌱 Learning Path' }),
+          el('span', {
+            class: 'mode-hub-tab-sub muted small',
+            text: 'Progressive level-by-level mastery',
+          }),
+        ],
+      ),
+    ],
+  );
+}
+
 /** Home: the categories and what is left in each today, plus the Daily Word Rush Spotlight (FR-1). */
 export function categoriesView({
   today,
@@ -462,11 +519,13 @@ export function categoriesView({
     );
   });
 
-  const activeLangId = learningPath?.getActiveLanguage?.() ?? 'no';
-  const activeCourse = learningPath?.getCourse?.(activeLangId) ?? null;
-  const lpSummary = learningPath?.getSummary?.(activeLangId, today) ?? null;
-
   return el('section', {}, [
+    renderMainModeMenu({
+      activeMode: 'daily-drills',
+      onDailyDrills: null,
+      onLearningPath: onOpenLearningPath,
+    }),
+
     el('div', { class: 'hero' }, [
       el('div', { class: 'hero-text' }, [
         el('h1', { text: 'Daily Drills' }),
@@ -483,24 +542,181 @@ export function categoriesView({
       ]),
     ]),
 
-    onOpenLearningPath
-      ? el('div', { class: 'card learning-path-home-callout', style: 'margin-bottom: 1.35rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; border-color: var(--accent);' }, [
-          el('div', { style: 'display: flex; flex-direction: column; gap: 0.25rem;' }, [
-            el('div', { style: 'display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;' }, [
-              el('span', { class: 'lp-badge', text: 'NEW · Learning Path' }),
-              el('span', { class: 'muted small', text: '🇳🇴 Norwegian & 🇬🇧 English · 1 lesson/day · ∞ Time · ❤️ 5 Hearts' }),
-            ]),
-            el('h2', { style: 'margin: 0.15rem 0 0; font-size: 1.15rem;', text: activeCourse ? `Continue ${activeCourse.flag} ${activeCourse.name} (${lpSummary?.completedCount ?? 0}/${lpSummary?.totalLessons ?? 5} lessons)` : 'Structured Language Learning Over Time' }),
-            el('p', { class: 'muted small', style: 'margin: 0;', text: 'Switch between Norwegian and English anytime with saved progress — Duolingo-style stepping stones.' }),
+    el('div', { class: 'grid' }, cards),
+  ]);
+}
+
+/**
+ * Learning Path Hub Menu: displays the gamemodes inside Learning Path using the
+ * exact same card layout as Daily Drills (currently featuring Language Learning).
+ */
+export function learningPathHubView({
+  today,
+  learningPath,
+  user,
+  preferences = null,
+  onSwitchToDailyDrills,
+  onOpenLanguageLearning,
+  onToggleFavorite = null,
+  onVote = null,
+}) {
+  const activeLangId = learningPath.getActiveLanguageId();
+  const sourceLangId = learningPath.getSourceLanguageId();
+  const course = learningPath.getCourse(activeLangId, sourceLangId);
+  const summary = learningPath.getSummary(activeLangId, today);
+  const modes = learningPath.getLearningModes();
+  const favoritesList = preferences ? preferences.getFavorites(user) : [];
+
+  const cards = modes.map((mode) => {
+    const isFav = favoritesList.includes(mode.id);
+    const reaction = preferences
+      ? preferences.getReaction(mode.id, user)
+      : { likes: 0, dislikes: 0, userVote: null };
+
+    return el(
+      'article',
+      {
+        class: `card category-card category-card-word-rush${isFav ? ' category-card-favorite' : ''}`,
+      },
+      [
+        el('div', { class: 'category-card-top' }, [
+          el('div', {
+            class: 'category-icon',
+            'aria-hidden': 'true',
+            html: CATEGORY_LOGO_SVG[mode.id] ?? mode.icon,
+          }),
+          el('div', { class: 'category-card-actions' }, [
+            onToggleFavorite
+              ? el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
+                    'aria-pressed': String(isFav),
+                    title: isFav ? 'Remove from favorites' : 'Favorite gamemode',
+                    'aria-label': isFav
+                      ? `Remove ${mode.name} from favorites`
+                      : `Favorite ${mode.name}`,
+                    onClick: () => onToggleFavorite(mode.id),
+                  },
+                  [
+                    el('span', {
+                      class: 'reaction-icon',
+                      'aria-hidden': 'true',
+                      html: isFav ? REACTION_ICON_SVG.starFilled : REACTION_ICON_SVG.starOutline,
+                    }),
+                  ],
+                )
+              : null,
+            el('span', {
+              class: 'remaining-pill',
+              text: `${summary.completedCount} / ${summary.totalLessons} levels`,
+            }),
           ]),
+        ]),
+        el('h2', { text: mode.name }),
+        el('p', { class: 'muted', text: mode.tagline }),
+        el('div', { class: 'lp-mode-card-badges' }, [
+          el('span', {
+            class: 'badge badge-accent',
+            text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} → ${course.flag} ${course.shortName}`,
+          }),
+          el('span', {
+            class: 'badge',
+            text: `12 Languages · ${summary.xp} XP · 🔥 ${summary.streak}d`,
+          }),
+        ]),
+        el('div', { class: 'card-bottom' }, [
+          el('div', { class: 'card-meta-row' }, [
+            onVote
+              ? el(
+                  'div',
+                  {
+                    class: 'reaction-bar',
+                    role: 'group',
+                    'aria-label': `Rate ${mode.name}`,
+                  },
+                  [
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: `reaction-btn reaction-like${reaction.userVote === 'like' ? ' is-active' : ''}`,
+                        'aria-pressed': String(reaction.userVote === 'like'),
+                        title: 'Upvote this gamemode (1 vote per user)',
+                        'aria-label': `Like ${mode.name} (${reaction.likes})`,
+                        onClick: () => onVote(mode.id, 'like'),
+                      },
+                      [
+                        el('span', {
+                          class: 'reaction-icon',
+                          'aria-hidden': 'true',
+                          html: REACTION_ICON_SVG.like,
+                        }),
+                        el('span', { class: 'reaction-count', text: String(reaction.likes) }),
+                      ],
+                    ),
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: `reaction-btn reaction-dislike${reaction.userVote === 'dislike' ? ' is-active' : ''}`,
+                        'aria-pressed': String(reaction.userVote === 'dislike'),
+                        title: 'Downvote this gamemode (1 vote per user)',
+                        'aria-label': `Dislike ${mode.name} (${reaction.dislikes})`,
+                        onClick: () => onVote(mode.id, 'dislike'),
+                      },
+                      [
+                        el('span', {
+                          class: 'reaction-icon',
+                          'aria-hidden': 'true',
+                          html: REACTION_ICON_SVG.dislike,
+                        }),
+                        el('span', { class: 'reaction-count', text: String(reaction.dislikes) }),
+                      ],
+                    ),
+                  ],
+                )
+              : null,
+            el('p', {
+              class: 'muted small practice-status',
+              text: '❤️ 5 Hearts · ∞ Time',
+            }),
+          ]),
+          meter(summary.completedCount, summary.totalLessons),
           el('button', {
             type: 'button',
             class: 'primary',
-            text: 'Open Learning Path →',
-            onClick: () => onOpenLearningPath(),
+            text: `Open ${mode.name}`,
+            onClick: () => onOpenLanguageLearning(),
           }),
-        ])
-      : null,
+        ]),
+      ],
+    );
+  });
+
+  return el('section', {}, [
+    renderMainModeMenu({
+      activeMode: 'learning-path',
+      onDailyDrills: onSwitchToDailyDrills,
+      onLearningPath: null,
+    }),
+
+    el('div', { class: 'hero' }, [
+      el('div', { class: 'hero-text' }, [
+        el('h1', { text: 'Learning Path' }),
+        el('p', { class: 'muted' }, [
+          `${formatDate(today)} — Structured long-term skill paths with progressive levels and saved mastery.`,
+        ]),
+      ]),
+      el('div', { class: 'hero-meter' }, [
+        el('p', {
+          class: 'hero-count',
+          text: `${summary.completedCount} of ${summary.totalLessons} levels completed in ${course.shortName}`,
+        }),
+        meter(summary.completedCount, summary.totalLessons),
+      ]),
+    ]),
 
     el('div', { class: 'grid' }, cards),
   ]);
@@ -1556,73 +1772,139 @@ function topicBreakdown(allResults) {
 }
 
 /**
- * Learning Path tab view — Duolingo-inspired stepping-stone language curriculum.
- * Supports switching between Norwegian ("no") and English ("en") at any time with
- * independent saved progress, 1 lesson per day per language, infinite time, and 5 hearts.
+ * Language Learning gamemode screen inside Learning Path.
+ * - Allows choosing BOTH "I speak" (`sourceLang`) and "I want to learn" (`targetLang`)
+ *   across all 12 supported languages.
+ * - 20 progressive levels per language.
+ * - Future levels are NOT spoiled: only completed levels, the current active level,
+ *   and a single mystery locked next level ("Level N+1 · Beat Level N to unlock") are shown.
  */
 export function learningPathView({
   today,
   learningPath,
   adminUnlocked = false,
+  onBackToModes = null,
+  onSwitchSourceLanguage = null,
   onSwitchLanguage,
   onStartLesson,
 }) {
-  const courses = learningPath.getAllCourses();
+  const allLanguages = learningPath.getSupportedLanguages();
+  const sourceLangId = learningPath.getSourceLanguageId();
   const activeLangId = learningPath.getActiveLanguageId();
-  const course = learningPath.getCourse(activeLangId);
+  const course = learningPath.getCourse(activeLangId, sourceLangId);
   const prog = learningPath.getLanguageProgress(activeLangId);
-  const statuses = learningPath.getLessonStatuses(activeLangId, adminUnlocked);
-  const canPlay = learningPath.canPlayToday(activeLangId, today, adminUnlocked);
-  const nextLesson = learningPath.getNextLesson(activeLangId);
-  const allLessons = learningPath.getAllLessonsFlat(activeLangId);
+  const canPlayNewToday = learningPath.canPlayToday(activeLangId, today, adminUnlocked);
+  const nextLesson = learningPath.getNextLesson(activeLangId, sourceLangId);
+  const allLessons = learningPath.getAllLessonsFlat(activeLangId, sourceLangId);
+  const visibleNodes = learningPath.getVisibleLevels(activeLangId, sourceLangId, adminUnlocked);
   const completedCount = Object.keys(prog.completedLessons ?? {}).length;
 
-  // Winding stepping-stone offsets (left / center / right)
   const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
 
+  const sourceSelect = el(
+    'select',
+    {
+      class: 'lp-lang-select',
+      'aria-label': 'I speak (guide & translation language)',
+      onChange: (event) => {
+        if (onSwitchSourceLanguage) onSwitchSourceLanguage(event.target.value);
+      },
+    },
+    allLanguages.map((lang) =>
+      el('option', {
+        value: lang.id,
+        selected: lang.id === sourceLangId ? 'selected' : null,
+        text: `${lang.flag} ${lang.name} (${lang.nativeName})`,
+      }),
+    ),
+  );
+
+  const targetSelect = el(
+    'select',
+    {
+      class: 'lp-lang-select',
+      'aria-label': 'I want to learn (target language)',
+      onChange: (event) => {
+        if (onSwitchLanguage) onSwitchLanguage(event.target.value);
+      },
+    },
+    allLanguages
+      .filter((lang) => lang.id !== sourceLangId)
+      .map((lang) => {
+        const langProg = learningPath.getLanguageProgress(lang.id);
+        const langDone = Object.keys(langProg.completedLessons ?? {}).length;
+        return el('option', {
+          value: lang.id,
+          selected: lang.id === activeLangId ? 'selected' : null,
+          text: `${lang.flag} ${lang.name} (${lang.nativeName}) — ${langDone}/${allLessons.length} levels`,
+        });
+      }),
+  );
+
   return el('section', { class: 'learning-path-screen' }, [
-    // Top Hero & Language Switcher
+    onBackToModes
+      ? el('button', {
+          type: 'button',
+          class: 'ghost back',
+          text: '← Back to Learning Path gamemodes',
+          onClick: onBackToModes,
+        })
+      : null,
+
+    // Top Hero & Dual Language Selector ("I speak" -> "I want to learn")
     el('div', { class: 'lp-hero' }, [
       el('div', { class: 'lp-hero-text' }, [
-        el('span', { class: 'hero-eyebrow', text: 'Structured Long-Term Learning' }),
-        el('h1', { class: 'hero-title', text: 'Language Learning Path' }),
-        el('p', { class: 'hero-subtitle', text: course.tagline }),
+        el('span', { class: 'hero-eyebrow', text: 'Learning Path · Gamemode' }),
+        el('h1', { class: 'hero-title', text: 'Language Learning' }),
+        el('p', {
+          class: 'hero-subtitle',
+          text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} → ${course.flag} ${course.shortName} · Beat your current level to unlock the next level!`,
+        }),
       ]),
 
-      el('div', { class: 'lp-lang-switcher', role: 'group', 'aria-label': 'Select language course' },
-        courses.map((c) => {
-          const isCurrent = c.id === activeLangId;
-          const langProg = learningPath.getLanguageProgress(c.id);
+      el('div', { class: 'lp-pair-picker-panel' }, [
+        el('div', { class: 'lp-picker-field' }, [
+          el('label', { class: 'lp-picker-label', text: '🗣️ I speak (Guide Language)' }),
+          sourceSelect,
+        ]),
+        el('div', { class: 'lp-picker-arrow', 'aria-hidden': 'true', text: '→' }),
+        el('div', { class: 'lp-picker-field' }, [
+          el('label', { class: 'lp-picker-label', text: '🎯 I want to learn' }),
+          targetSelect,
+        ]),
+      ]),
+    ]),
+
+    // Quick flag pills for switching target language
+    el(
+      'div',
+      { class: 'lp-target-pills', role: 'group', 'aria-label': 'Quick switch target language' },
+      allLanguages
+        .filter((lang) => lang.id !== sourceLangId)
+        .map((lang) => {
+          const isCurrent = lang.id === activeLangId;
+          const langProg = learningPath.getLanguageProgress(lang.id);
           const langCompleted = Object.keys(langProg.completedLessons ?? {}).length;
-          const langTotal = learningPath.getAllLessonsFlat(c.id).length;
           return el(
             'button',
             {
               type: 'button',
-              class: `lp-lang-card${isCurrent ? ' is-active' : ''}`,
+              class: `lp-target-pill${isCurrent ? ' is-active' : ''}`,
               'aria-pressed': isCurrent ? 'true' : 'false',
-              onClick: () => onSwitchLanguage(c.id),
+              onClick: () => onSwitchLanguage(lang.id),
             },
             [
-              el('div', { class: 'lp-lang-card-top' }, [
-                el('span', { class: 'lp-lang-flag', 'aria-hidden': 'true', text: c.flag }),
-                el('span', { class: 'lp-lang-code badge', text: c.badgeCode }),
-                isCurrent
-                  ? el('span', { class: 'badge badge-accent', text: 'Active Course' })
-                  : el('span', { class: 'badge', text: 'Saved' }),
-              ]),
-              el('strong', { class: 'lp-lang-name', text: c.name }),
+              el('span', { text: `${lang.flag} ${lang.name}` }),
               el('span', {
-                class: 'muted small',
-                text: `${langCompleted}/${langTotal} lessons · ${langProg.xp || 0} XP · 🔥 ${langProg.streak || 0}d`,
+                class: 'lp-target-pill-meta',
+                text: `Lv.${Math.min(allLessons.length, langCompleted + 1)}`,
               }),
             ],
           );
         }),
-      ),
-    ]),
+    ),
 
-    // Stats Bar (Duolingo-style Streak, XP, Crowns, Hearts, Daily Status)
+    // Stats Bar (Streak, XP, Levels Unlocked, Hearts & Time)
     el('div', { class: 'lp-stats-bar' }, [
       el('div', { class: 'lp-stat-pill' }, [
         el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '🔥' }),
@@ -1635,14 +1917,14 @@ export function learningPathView({
         el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '⚡' }),
         el('div', {}, [
           el('strong', { text: `${prog.xp || 0} XP` }),
-          el('span', { class: 'muted small', text: `${course.nativeName} XP` }),
+          el('span', { class: 'muted small', text: `${course.shortName} XP` }),
         ]),
       ]),
       el('div', { class: 'lp-stat-pill' }, [
         el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '👑' }),
         el('div', {}, [
-          el('strong', { text: `${completedCount} / ${allLessons.length}` }),
-          el('span', { class: 'muted small', text: 'Lessons Mastered' }),
+          el('strong', { text: `Level ${Math.min(allLessons.length, completedCount + 1)} / ${allLessons.length}` }),
+          el('span', { class: 'muted small', text: `${completedCount} beaten` }),
         ]),
       ]),
       el('div', { class: 'lp-stat-pill' }, [
@@ -1651,68 +1933,75 @@ export function learningPathView({
           el('strong', { text: '5 Hearts · ∞ Time' }),
           el('span', {
             class: 'muted small',
-            text: canPlay ? 'Today’s lesson ready' : 'Completed for today',
+            text: canPlayNewToday ? 'New level ready today' : 'Practice unlocked levels anytime',
           }),
         ]),
       ]),
     ]),
 
     // Today's Call-to-Action Banner
-    el('div', { class: `lp-daily-banner${canPlay ? ' is-ready' : ' is-done'}` }, [
+    el('div', { class: `lp-daily-banner${canPlayNewToday ? ' is-ready' : ' is-done'}` }, [
       el('div', { class: 'lp-daily-banner-info' }, [
         el('div', { class: 'lp-daily-badges' }, [
           el('span', {
-            class: `badge ${canPlay ? 'badge-accent' : 'badge-done'}`,
-            text: canPlay ? '1 Daily Lesson Available' : 'Daily Goal Reached ✓',
+            class: `badge ${canPlayNewToday ? 'badge-accent' : 'badge-done'}`,
+            text: canPlayNewToday ? `Current Level: Level ${nextLesson?.levelNumber ?? 1}` : 'Daily New Level Completed ✓',
           }),
-          el('span', { class: 'badge', text: 'No Timer · Learn at Your Own Pace' }),
+          el('span', {
+            class: 'badge',
+            text: `Guide in ${course.sourceLanguageFlag} ${course.sourceLanguageName}`,
+          }),
         ]),
         el('h2', {
           class: 'lp-daily-title',
-          text: canPlay
-            ? `Continue ${course.name}: ${nextLesson?.title ?? 'Practice'}`
-            : `You completed today’s ${course.name} lesson!`,
+          text: canPlayNewToday
+            ? `Play ${nextLesson?.title ?? 'Level 1'}`
+            : `You unlocked Level ${Math.min(allLessons.length, completedCount + 1)} in ${course.shortName}!`,
         }),
         el('p', {
           class: 'muted small',
-          text: canPlay
-            ? `${nextLesson?.subtitle ?? ''} — You have 5 hearts and unlimited time. You can also switch languages above at any time without losing progress.`
-            : `Come back tomorrow for your next ${course.name} round, or switch to ${activeLangId === 'no' ? 'English' : 'Norwegian'} above to play today’s lesson in that language!`,
+          text: canPlayNewToday
+            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. You have 5 hearts and unlimited time.`
+            : `Come back tomorrow to play your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, replay any completed level below for free practice, or switch to another language above!`,
         }),
       ]),
-      canPlay && nextLesson
+      canPlayNewToday && nextLesson
         ? el('button', {
             type: 'button',
             class: 'primary lp-start-cta',
-            text: `Start Lesson (+${nextLesson.xpReward} XP) →`,
+            text: `Start Level ${nextLesson.levelNumber} (+${nextLesson.xpReward} XP) →`,
             onClick: () => onStartLesson(activeLangId, nextLesson.id),
           })
         : null,
     ]),
 
-    // Main Two-Column Layout: Stepping-Stone Path on Left + Vocabulary Bank on Right
+    // Main Two-Column Layout: Progressive Levels on Left + Mastered Vocabulary on Right
     el('div', { class: 'lp-main-grid' }, [
-      el(
-        'div',
-        { class: 'lp-units-column' },
-        course.units.map((unit) =>
-          el('article', { class: 'lp-unit-card' }, [
-            el('header', { class: 'lp-unit-header' }, [
-              el('div', {}, [
-                el('span', { class: 'lp-unit-badge', text: `UNIT ${unit.unitNumber}` }),
-                el('h2', { class: 'lp-unit-title', text: unit.title }),
-                el('p', { class: 'muted small', text: unit.description }),
-              ]),
+      el('div', { class: 'lp-units-column' }, [
+        el('article', { class: 'lp-unit-card' }, [
+          el('header', { class: 'lp-unit-header' }, [
+            el('div', {}, [
+              el('span', {
+                class: 'lp-unit-badge',
+                text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
+              }),
+              el('h2', {
+                class: 'lp-unit-title',
+                text: `Your ${course.shortName} Progression (Guided in ${course.sourceLanguageName})`,
+              }),
+              el('p', {
+                class: 'muted small',
+                text: 'Future levels remain hidden until you beat your current level.',
+              }),
             ]),
-            el(
-              'div',
-              { class: 'lp-stepping-stones', role: 'list' },
-              unit.lessons.map((lesson, idx) => {
-                const status = statuses[lesson.id] ?? 'locked';
-                const record = prog.completedLessons?.[lesson.id] ?? null;
-                const isPlayable = (status === 'current' || status === 'completed') && canPlay;
-                const offsetClass = STEP_OFFSETS[idx % STEP_OFFSETS.length];
+          ]),
+          el(
+            'div',
+            { class: 'lp-stepping-stones', role: 'list' },
+            visibleNodes.map((node, idx) => {
+              const offsetClass = STEP_OFFSETS[idx % STEP_OFFSETS.length];
 
+              if (node.kind === 'mystery-next') {
                 return el(
                   'div',
                   {
@@ -1724,86 +2013,138 @@ export function learningPathView({
                       'button',
                       {
                         type: 'button',
-                        class: `lp-stone-btn is-${status}${!canPlay && status !== 'locked' ? ' is-cooldown' : ''}`,
-                        disabled: !isPlayable ? 'disabled' : null,
-                        'aria-label': `${lesson.title} (${status})${record ? ` — Best accuracy ${record.bestAccuracy}%` : ''}`,
-                        onClick: () => {
-                          if (isPlayable) onStartLesson(activeLangId, lesson.id);
-                        },
+                        class: 'lp-stone-btn is-locked',
+                        disabled: 'disabled',
+                        'aria-label': node.unlockLabel,
                       },
                       [
                         el('span', {
                           class: 'lp-stone-icon',
                           'aria-hidden': 'true',
-                          text:
-                            status === 'completed'
-                              ? '✓'
-                              : status === 'current'
-                                ? '★'
-                                : '🔒',
+                          text: '🔒',
                         }),
                       ],
                     ),
-                    el('div', { class: 'lp-stone-card' }, [
+                    el('div', { class: 'lp-stone-card lp-stone-card-mystery' }, [
                       el('div', { class: 'lp-stone-card-top' }, [
-                        el('strong', { class: 'lp-stone-title', text: lesson.title }),
-                        record
-                          ? el('span', {
-                              class: 'badge badge-done',
-                              text: `👑 ${record.bestAccuracy}%`,
-                            })
-                          : status === 'current'
-                            ? el('span', { class: 'badge badge-accent', text: 'Up Next' })
-                            : el('span', { class: 'badge', text: 'Locked' }),
+                        el('strong', {
+                          class: 'lp-stone-title',
+                          text: `Level ${node.levelNumber} · ???`,
+                        }),
+                        el('span', { class: 'badge', text: 'Locked' }),
                       ]),
-                      el('p', { class: 'muted small lp-stone-sub', text: lesson.subtitle }),
-                      el('p', { class: 'lp-stone-tip small', text: `💡 ${lesson.tip}` }),
-                      isPlayable
-                        ? el('button', {
-                            type: 'button',
-                            class: status === 'current' ? 'primary small' : 'ghost small',
-                            text:
-                              status === 'completed'
-                                ? `Practice Again (+${lesson.xpReward} XP)`
-                                : `Start Lesson (+${lesson.xpReward} XP)`,
-                            onClick: () => onStartLesson(activeLangId, lesson.id),
+                      el('p', {
+                        class: 'muted small lp-stone-sub',
+                        text: node.unlockLabel,
+                      }),
+                      node.remainingAfterThis > 0
+                        ? el('span', {
+                            class: 'muted small',
+                            text: `+ ${node.remainingAfterThis} more hidden level${node.remainingAfterThis === 1 ? '' : 's'} beyond Level ${node.levelNumber}`,
                           })
-                        : !canPlay && status !== 'locked'
-                          ? el('span', {
-                              class: 'muted small',
-                              text: '⏳ Daily round used for today — available tomorrow',
-                            })
-                          : null,
+                        : null,
                     ]),
                   ],
                 );
-              }),
-            ),
-          ]),
-        ),
-      ),
+              }
+
+              const { lesson, status, record } = node;
+              const canPlayThisNode =
+                status === 'completed' || (status === 'current' && canPlayNewToday);
+
+              return el(
+                'div',
+                {
+                  class: `lp-node-row ${offsetClass}`,
+                  role: 'listitem',
+                },
+                [
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      class: `lp-stone-btn is-${status}${!canPlayThisNode ? ' is-cooldown' : ''}`,
+                      disabled: !canPlayThisNode ? 'disabled' : null,
+                      'aria-label': `${lesson.title} (${status})${record ? ` — Best accuracy ${record.bestAccuracy}%` : ''}`,
+                      onClick: () => {
+                        if (canPlayThisNode) onStartLesson(activeLangId, lesson.id);
+                      },
+                    },
+                    [
+                      el('span', {
+                        class: 'lp-stone-icon',
+                        'aria-hidden': 'true',
+                        text: status === 'completed' ? '✓' : '★',
+                      }),
+                    ],
+                  ),
+                  el('div', { class: 'lp-stone-card' }, [
+                    el('div', { class: 'lp-stone-card-top' }, [
+                      el('strong', { class: 'lp-stone-title', text: lesson.title }),
+                      record
+                        ? el('span', {
+                            class: 'badge badge-done',
+                            text: `✓ Completed · ${record.bestAccuracy}%`,
+                          })
+                        : el('span', { class: 'badge badge-accent', text: 'Current Level' }),
+                    ]),
+                    status === 'completed'
+                      ? el('p', { class: 'muted small lp-stone-sub', text: lesson.subtitle })
+                      : el('p', {
+                          class: 'muted small lp-stone-sub',
+                          text: `Beat Level ${lesson.levelNumber} to unlock Level ${Math.min(allLessons.length, lesson.levelNumber + 1)}!`,
+                        }),
+                    canPlayThisNode
+                      ? el('button', {
+                          type: 'button',
+                          class: status === 'current' ? 'primary small' : 'ghost small',
+                          text:
+                            status === 'completed'
+                              ? `Practice Level ${lesson.levelNumber} Again (+${lesson.xpReward} XP)`
+                              : `Start Level ${lesson.levelNumber} (+${lesson.xpReward} XP)`,
+                          onClick: () => onStartLesson(activeLangId, lesson.id),
+                        })
+                      : el('span', {
+                          class: 'muted small',
+                          text: '🔒 Unlocked! Available tomorrow (1 new level per day)',
+                        }),
+                  ]),
+                ],
+              );
+            }),
+          ),
+        ]),
+      ]),
 
       // Sidebar: Mastered Vocabulary & How It Works
       el('aside', { class: 'lp-sidebar' }, [
         el('div', { class: 'lp-side-card' }, [
-          el('h3', { class: 'section-label', text: 'How Learning Path Works' }),
+          el('h3', { class: 'section-label', text: 'How Language Learning Works' }),
           el('ul', { class: 'lp-rules-list muted small' }, [
-            el('li', { text: '🌱 One focused language lesson per day per language — designed for steady long-term retention.' }),
-            el('li', { text: '♾️ Infinite time per exercise: read grammar tips carefully without any countdown clock.' }),
-            el('li', { text: '❤️ 5 Hearts per lesson: mistakes cost 1 heart and show an explanation so you learn immediately.' }),
-            el('li', { text: '🔄 Switch between Norwegian (🇳🇴) and English (🇬🇧) anytime — your progress in both is always saved.' }),
+            el('li', {
+              text: `🗣️ Guide language: all prompts, hints, and translations are shown in ${course.sourceLanguageName} (${course.sourceLanguageNativeName}).`,
+            }),
+            el('li', {
+              text: '🔓 Beat your current level to reveal and unlock the next level (20 levels per language).',
+            }),
+            el('li', {
+              text: '🌱 1 new level per day per language — and you can replay completed levels anytime for practice.',
+            }),
+            el('li', {
+              text: '❤️ 5 Hearts & ∞ Time: learn at your own pace without countdown stress.',
+            }),
           ]),
         ]),
 
         el('div', { class: 'lp-side-card' }, [
           el('h3', {
             class: 'section-label',
-            text: `Mastered ${course.nativeName} Vocabulary (${(prog.masteredWords ?? []).length})`,
+            text: `Unlocked ${course.shortName} Expressions (${(prog.masteredWords ?? []).length})`,
           }),
           (prog.masteredWords ?? []).length === 0
             ? el('p', {
                 class: 'muted small',
-                text: `Complete your first ${course.name} lesson to unlock your personal vocabulary bank here.`,
+                text: `Beat Level 1 in ${course.shortName} to unlock your first expressions here.`,
               })
             : el(
                 'ul',
@@ -1851,27 +2192,40 @@ export function mountLearningPathLesson(
   function renderSummaryScreen(passed) {
     const total = exercises.length;
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 100;
+    const nextLevelNum =
+      lesson.levelNumber < (course.totalLevels ?? 20) ? lesson.levelNumber + 1 : null;
+
     render(
       container,
       el('section', { class: 'lp-lesson-summary' }, [
         el('div', { class: 'lp-summary-badge', text: passed ? '🎉' : '💔' }),
         el('h1', {
-          text: passed ? `${lesson.title} Complete!` : 'Out of Hearts',
+          text: passed ? `Level ${lesson.levelNumber} Complete!` : 'Out of Hearts',
         }),
+        passed && nextLevelNum
+          ? el('div', { class: 'lp-unlock-celebration' }, [
+              el('span', { class: 'badge badge-accent', text: `🔓 Level ${nextLevelNum} Unlocked!` }),
+              el('p', {
+                class: 'small',
+                style: 'margin: 0.35rem 0 0;',
+                text: `You beat Level ${lesson.levelNumber} and unlocked Level ${nextLevelNum} in ${course.shortName}!`,
+              }),
+            ])
+          : null,
         el('p', {
           class: 'muted',
           text: passed
-            ? `Great work practicing ${course.name}. Your progress and new vocabulary have been saved!`
-            : 'No worries — learning takes repetition! Review the grammar tip and try again.',
+            ? `Great work practicing ${course.shortName} (guided in ${course.sourceLanguageName}).`
+            : 'No worries — learning takes repetition! Try the level again whenever you are ready.',
         }),
         el('div', { class: 'result-stats' }, [
           stat('Accuracy', `${accuracy}%`),
           stat('Hearts Left', `${hearts} / 5`),
           stat('Time Pressure', 'None (∞)'),
         ]),
-        lesson.vocabulary?.length
+        lesson.vocabulary?.length && passed
           ? el('div', { class: 'lp-summary-vocab' }, [
-              el('h2', { class: 'section-label', text: 'Lesson Vocabulary Reviewed' }),
+              el('h2', { class: 'section-label', text: `Level ${lesson.levelNumber} Expressions Mastered` }),
               el(
                 'div',
                 { class: 'lp-vocab-grid' },
@@ -1889,7 +2243,9 @@ export function mountLearningPathLesson(
             ? el('button', {
                 type: 'button',
                 class: 'primary',
-                text: 'Claim XP & Return to Learning Path →',
+                text: nextLevelNum
+                  ? `Unlock Level ${nextLevelNum} & Claim XP →`
+                  : 'Claim XP & Return →',
                 onClick: () =>
                   onComplete({
                     correctCount,
@@ -1900,7 +2256,7 @@ export function mountLearningPathLesson(
             : el('button', {
                 type: 'button',
                 class: 'primary',
-                text: 'Back to Learning Path',
+                text: 'Back to Language Learning',
                 onClick: () => onAbandon(),
               }),
         ]),

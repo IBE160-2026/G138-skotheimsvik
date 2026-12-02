@@ -1367,58 +1367,82 @@ test('Word Rush & Word Chain enforce first-name/stage-name initial letter only a
   }
 });
 
-test('Learning Path store supports switching between Norwegian and English with saved progress, 1 round/day per language, infinite time, and 5 hearts (FR-190..193, US-13.4)', () => {
+test('Learning Path store supports 12 source/target languages, 20 progressive levels, hidden future level spoilers, and 1 new level/day per language with free replay of completed levels', () => {
   const storage = createStorage({ backend: createMemoryBackend() });
   const lp = createLearningPathStore({ storage });
 
+  const supported = lp.getSupportedLanguages();
+  assert.equal(supported.length, 12, 'Supports 12 languages as both source ("I speak") and target ("I want to learn")');
   assert.ok(LANGUAGE_COURSES.no, 'Norwegian course exists');
   assert.ok(LANGUAGE_COURSES.en, 'English course exists');
+  assert.ok(LANGUAGE_COURSES.fr, 'French course exists');
+  assert.ok(LANGUAGE_COURSES.es, 'Spanish course exists');
+  assert.ok(LANGUAGE_COURSES.de, 'German course exists');
+  assert.ok(LANGUAGE_COURSES.ar, 'Arabic course exists');
+
+  // Default source is English ('en') and default target is Norwegian ('no')
+  assert.equal(lp.getSourceLanguageId(), 'en');
   assert.equal(lp.getActiveLanguageId(), 'no');
 
-  // Both Norwegian and English allow 1 lesson round per day
-  assert.equal(lp.canPlayToday('no', '2026-11-18'), true);
-  assert.equal(lp.canPlayToday('en', '2026-11-18'), true);
-
-  const nextNo = lp.getNextLesson('no');
-  assert.equal(nextNo.id, 'no-u1-l1');
-
-  // Complete today's Norwegian lesson
-  const recordNo = lp.recordLessonCompletion({
-    langId: 'no',
-    lessonId: 'no-u1-l1',
-    todayIso: '2026-11-18',
-    heartsLeft: 4,
-    correctCount: 4,
-    totalCount: 4,
-  });
-  assert.ok(recordNo.totalXp >= 25);
-  assert.equal(recordNo.totalCrowns, 1);
-  assert.equal(recordNo.streak, 1);
-  assert.ok(lp.getLanguageProgress('no').masteredWords.length > 0);
-
-  // Norwegian daily lesson is now spent for 2026-11-18 (unless Admin Mode), but English is still available today
-  assert.equal(lp.canPlayToday('no', '2026-11-18', false), false);
-  assert.equal(lp.canPlayToday('no', '2026-11-18', true), true, 'Admin Mode bypasses daily cap');
-  assert.equal(lp.canPlayToday('en', '2026-11-18', false), true);
-
-  // Switch to English, play a lesson, then switch back to Norwegian — both preserve their own progress
+  // Selecting French as source ("I speak French") and English as target ("I want to learn English")
+  lp.setSourceLanguage('fr');
   lp.setActiveLanguage('en');
+  assert.equal(lp.getSourceLanguageId(), 'fr');
   assert.equal(lp.getActiveLanguageId(), 'en');
-  const nextEn = lp.getNextLesson('en');
-  assert.equal(nextEn.id, 'en-u1-l1');
+
+  const frToEnCourse = lp.getCourse('en', 'fr');
+  assert.equal(frToEnCourse.sourceLanguageId, 'fr');
+  assert.equal(frToEnCourse.totalLevels, 20);
+  const firstLesson = lp.getNextLesson('en', 'fr');
+  assert.equal(firstLesson.id, 'level-1');
+  assert.equal(firstLesson.levelNumber, 1);
+  assert.equal(firstLesson.exercises.length, 5);
+  // Prompt should be in French (source language), not Norwegian
+  assert.match(firstLesson.exercises[0].prompt, /Choisis|Traduis/i);
+
+  // Future levels must NOT be spoiled: at Level 1 with 0 completed, only Level 1 + mystery Level 2 are visible
+  const initialVisible = lp.getVisibleLevels('en', 'fr', false);
+  assert.equal(initialVisible.length, 2);
+  assert.equal(initialVisible[0].kind, 'level');
+  assert.equal(initialVisible[0].status, 'current');
+  assert.equal(initialVisible[0].lesson.levelNumber, 1);
+  assert.equal(initialVisible[1].kind, 'mystery-next');
+  assert.equal(initialVisible[1].levelNumber, 2);
+  assert.match(initialVisible[1].unlockLabel, /Niveau 2.*Niveau 1/i);
+
+  // Complete Level 1 of English on 2026-11-18
   const recordEn = lp.recordLessonCompletion({
     langId: 'en',
-    lessonId: 'en-u1-l1',
+    lessonId: 'level-1',
     todayIso: '2026-11-18',
     heartsLeft: 5,
-    correctCount: 4,
-    totalCount: 4,
+    correctCount: 5,
+    totalCount: 5,
   });
+  assert.equal(recordEn.unlockedNextLevelNumber, 2, 'Beating Level 1 unlocks Level 2');
+  assert.ok(recordEn.totalXp >= 25);
+  assert.equal(recordEn.totalCrowns, 1);
+  assert.equal(recordEn.streak, 1);
 
+  // Now visible levels show: Level 1 (completed), Level 2 (current), and mystery Level 3
+  const afterLvl1Visible = lp.getVisibleLevels('en', 'fr', false);
+  assert.equal(afterLvl1Visible.length, 3);
+  assert.equal(afterLvl1Visible[0].lesson.levelNumber, 1);
+  assert.equal(afterLvl1Visible[0].status, 'completed');
+  assert.equal(afterLvl1Visible[1].lesson.levelNumber, 2);
+  assert.equal(afterLvl1Visible[1].status, 'current');
+  assert.equal(afterLvl1Visible[2].kind, 'mystery-next');
+  assert.equal(afterLvl1Visible[2].levelNumber, 3);
+
+  // New level (Level 2) is gated until tomorrow, but completed Level 1 is freely replayable today
+  assert.equal(lp.canPlayToday('en', '2026-11-18', false), false);
+  assert.equal(lp.canPlayToday('en', '2026-11-18', false, 'level-2'), false);
+  assert.equal(lp.canPlayToday('en', '2026-11-18', false, 'level-1'), true, 'Completed level can be practiced anytime');
+  assert.equal(lp.canPlayToday('en', '2026-11-18', true, 'level-2'), true, 'Admin Mode bypasses daily cap');
+
+  // Switching to Norwegian preserves English progress and lets the user play Norwegian today
   lp.setActiveLanguage('no');
-  assert.equal(lp.getActiveLanguageId(), 'no');
-  assert.equal(lp.getLanguageProgress('no').xp, recordNo.totalXp);
+  assert.equal(lp.canPlayToday('no', '2026-11-18', false), true);
   assert.equal(lp.getLanguageProgress('en').xp, recordEn.totalXp);
-  assert.equal(lp.getNextLesson('no').id, 'no-u1-l2');
-  assert.equal(lp.getNextLesson('en').id, 'en-u1-l2');
+  assert.equal(lp.getNextLesson('en', 'fr').id, 'level-2');
 });

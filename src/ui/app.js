@@ -25,6 +25,7 @@ import {
   categoriesView,
   categoryView,
   leaderboardView,
+  learningPathHubView,
   learningPathView,
   mountLearningPathLesson,
   practiceView,
@@ -282,37 +283,70 @@ function goHome() {
 function goLearningPath() {
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
-  const renderLearningPath = () => {
+  const renderLearningPathHub = () => {
+    show(
+      learningPathHubView({
+        today: clock.today(),
+        learningPath,
+        user: auth.getUser(),
+        preferences,
+        onSwitchToDailyDrills: goHome,
+        onOpenLanguageLearning: goLanguageLearning,
+        onToggleFavorite: (modeId) => {
+          preferences.toggleFavorite(auth.getUser(), modeId);
+          goLearningPath();
+        },
+        onVote: (modeId, voteType) => {
+          preferences.vote(auth.getUser(), modeId, voteType);
+          goLearningPath();
+        },
+      }),
+    );
+  };
+  currentViewRefresh = renderLearningPathHub;
+  renderLearningPathHub();
+}
+
+function goLanguageLearning() {
+  activeLearningLesson = false;
+  updateNavActiveState('learning-path');
+  const renderLanguageLearning = () => {
     show(
       learningPathView({
         today: clock.today(),
         learningPath,
         adminUnlocked: isAdminMode(),
+        onBackToModes: goLearningPath,
+        onSwitchSourceLanguage: (sourceLangId) => {
+          learningPath.setSourceLanguage(sourceLangId);
+          goLanguageLearning();
+        },
         onSwitchLanguage: (langId) => {
           learningPath.setActiveLanguage(langId);
-          goLearningPath();
+          goLanguageLearning();
         },
         onStartLesson: (langId, lessonId) => startLearningPathLesson(langId, lessonId),
       }),
     );
   };
-  currentViewRefresh = renderLearningPath;
-  renderLearningPath();
+  currentViewRefresh = renderLanguageLearning;
+  renderLanguageLearning();
 }
 
 function startLearningPathLesson(langId, lessonId) {
   const today = clock.today();
-  if (!learningPath.canPlayToday(langId, today, isAdminMode())) {
+  if (!learningPath.canPlayToday(langId, today, isAdminMode(), lessonId)) {
     showNotice(
-      'You have already completed today’s lesson for this language! Switch languages or come back tomorrow.',
+      'You have already completed today’s new level for this language! Practice an already-completed level, switch languages, or come back tomorrow.',
     );
-    goLearningPath();
+    goLanguageLearning();
     return;
   }
-  const course = learningPath.getCourse(langId);
-  const lesson = learningPath.getLessonById(langId, lessonId);
+  const sourceLang = learningPath.getSourceLanguageId();
+  const course = learningPath.getCourse(langId, sourceLang);
+  const lesson = learningPath.getLessonById(langId, lessonId, sourceLang);
   if (!course || !lesson) {
-    goLearningPath();
+    goLanguageLearning();
     return;
   }
   activeLearningLesson = true;
@@ -329,17 +363,18 @@ function startLearningPathLesson(langId, lessonId) {
       activeLearningLesson = false;
       learningPath.recordLessonCompletion({
         langId,
+        sourceLang,
         lessonId,
         todayIso: clock.today(),
         correctCount,
         totalCount,
         heartsLeft,
       });
-      goLearningPath();
+      goLanguageLearning();
     },
     onAbandon: () => {
       activeLearningLesson = false;
-      goLearningPath();
+      goLanguageLearning();
     },
   });
   main.focus?.();
@@ -752,13 +787,22 @@ function setupChrome() {
 
 /**
  * A tab left open overnight should pick up the new day without a reload
- * (FR-38).
+ * (FR-38). Never interrupts or kicks the user out of their current screen
+ * when the date has not changed.
  */
 function watchForNewDay() {
   let currentDay = clock.today();
   const check = () => {
     const today = clock.today();
-    if ((!activeRound || activeRound.state !== 'running') && !activeLearningLesson) goHome();
+    if (today === currentDay) return;
+    currentDay = today;
+    if ((!activeRound || activeRound.state !== 'running') && !activeLearningLesson) {
+      if (typeof currentViewRefresh === 'function') {
+        currentViewRefresh();
+      } else {
+        goHome();
+      }
+    }
   };
   setInterval(check, 30_000);
   document.addEventListener('visibilitychange', () => {

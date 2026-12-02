@@ -2761,7 +2761,67 @@ select:hover { border-color: var(--border-strong); }
   50% { opacity: 0.55; transform: scale(0.85); }
 }
 
-/* ============================================================== 17. Learning Path (Duolingo-inspired Language Path) */
+/* ============================================================== 17. Learning Path & Main Mode Menu */
+
+/* Top-level Hub Menu Switcher (Daily Drills vs Learning Path) */
+.mode-hub-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.45rem;
+  margin-bottom: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+}
+
+.mode-hub-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.85rem 1.15rem;
+  text-align: left;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.mode-hub-tab:hover:not(.is-active) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.mode-hub-tab.is-active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  border-color: var(--accent);
+  box-shadow: var(--shadow-1);
+}
+
+.mode-hub-tab-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mode-hub-tab.is-active .mode-hub-tab-title {
+  color: var(--accent);
+}
+
+.mode-hub-tab-sub {
+  margin: 0;
+}
+
+.lp-mode-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.5rem;
+}
 
 .learning-path-screen {
   display: flex;
@@ -2788,6 +2848,114 @@ select:hover { border-color: var(--border-strong); }
   flex-direction: column;
   justify-content: center;
   gap: 0.35rem;
+}
+
+/* Dual Language Picker ("I speak" -> "I want to learn") */
+.lp-pair-picker-panel {
+  flex: 1 1 24rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1.05rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+}
+
+.lp-picker-field {
+  flex: 1 1 10.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.lp-picker-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.lp-lang-select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.lp-lang-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lp-picker-arrow {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--accent);
+  padding-top: 1.15rem;
+}
+
+.lp-target-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.lp-target-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+}
+
+.lp-target-pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.lp-target-pill.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+}
+
+.lp-target-pill-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.lp-stone-card-mystery {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.lp-unlock-celebration {
+  margin: 0.75rem auto 1rem;
+  padding: 0.85rem 1.1rem;
+  max-width: 26rem;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r-sm);
 }
 
 .lp-lang-switcher {

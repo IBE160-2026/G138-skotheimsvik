@@ -16,10 +16,10 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 > prompt → svar → umiddelbar tilbakemelding → poeng/streak → neste
 
-Innholdet er delt i to hovedområder:
+Innholdet er delt i to hovedmoduser med en egen hovedmeny (`Daily Drills` vs. `Learning Path`):
 
-1. **Daily Drills (`Today`):** 12 daglige trenere fordelt på kategorier der alle i verden får nøyaktig samme oppgave hver dag.
-2. **Learning Path (`Learning Path`):** En Duolingo-inspirert læringssti der fokuset er **læring over tid** fremfor fart. Du kan velge mellom **Norsk (`Norwegian`)** og **Engelsk (`English`)**, bytte språk når som helst med lagret progresjon, og fullføre én runde per dag per språk med **uendelig tid (`∞ Time`)** og **5 liv (`❤️`)**.
+1. **Daily Drills (`Daily Drills`):** 12 daglige trenere fordelt på kategorier der alle i verden får nøyaktig samme oppgave hver dag.
+2. **Learning Path (`Learning Path`):** En egen hovedmeny for langsiktige læringsmoduser (vist med samme kort-layout som Daily Drills), med gamemodusen **Language Learning**. Der velger brukeren både **hvilket språk man kan fra før («I speak»)** og **hvilket språk man vil lære («I want to learn»)** blant **12 språk** (`English`, `Norwegian`, `French`, `Spanish`, `German`, `Italian`, `Portuguese`, `Swedish`, `Danish`, `Dutch`, `Polish`, `Arabic`) gjennom **20 progressive nivåer** der neste nivå først avsløres og låses opp når du har klart nåværende nivå (`Beat Level 1 to unlock Level 2`).
 
 | Kategori / Fane | Trenere / Moduser |
 |---|---|
@@ -31,7 +31,7 @@ Innholdet er delt i to hovedområder:
 | **Memory** | Pattern Memory, Figure Pairs |
 | **Geography** | Flag Guesser, Country Guesser (Outline), Capital Guesser, Border Hop |
 | **People Guesser** | People Guesser / Famous People (1134 personer med portrett og navnesladdet hint) |
-| **Learning Path (egen fane)** | Language Learning Path — **Norwegian (Bokmål)** & **English (Fluency & Idioms)** |
+| **Learning Path (egen hovedmeny)** | **Language Learning** — 12×12 språkmatrise (velg både «I speak» og «I want to learn») og 20 progressive nivåer uten spoilere |
 
 ### Du velger nivået selv
 
@@ -44,9 +44,11 @@ Innenfor én variant er oppgaven **den samme for alle i hele verden den dagen**.
 **Timeline Sort** har et responsivt og universelt utformet (UU) grensesnitt som fungerer sømløst både på mobil (vertikal tidslinje med tydelige plasseringsknapper) og med tastatur (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown` mellom plasseringsfeltene).
 
 **Learning Path** skiller seg fra de raske dagsrundene ved at målet er varig læring over tid:
-- Velg mellom **Norsk** og **Engelsk** og bytt fritt mellom språkene når som helst — progresjon (`XP`, `crowns`, `streak`, fullførte leksjoner og ordforråd) lagres separat per språk.
-- Én leksjonsrunde per dag per språk (ubegrenset i Admin Mode), **uendelig tid** og **5 hjerter (liv)**.
-- Fire interaktive oppgavetyper inspirert av Duolingo: setningsbygging med ordbank (`word-bank`), flervalg (`multiple-choice`), fyll inn manglende ord (`fill-blank`) og ordpar-matching (`match-pairs`), kombinert med grammatikktips og egen ordliste.
+- Egen hovedmeny der du velger mellom **Daily Drills** og **Learning Path**, og inne i Learning Path vises **Language Learning** som et gamemode-kort på samme måte som i Daily Drills.
+- **Velg både kildespråk («I speak») og målspråk («I want to learn»)** blant **12 språk** (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`) — dersom du f.eks. snakker fransk og vil lære engelsk, vises alle oppgaveinstruksjoner, oversettelser og forklaringer på fransk.
+- **20 progressive nivåer per språk uten spoilere:** Fremtidige låste nivåer avsløres ikke på forhånd — du ser kun fullførte nivåer, ditt nåværende aktive nivå, og neste låste nivå (`Level 2 · ??? — Beat Level 1 to unlock Level 2`).
+- Én ny nivårunde per dag per språk (ubegrenset i Admin Mode, og allerede fullførte nivåer kan øves på fritt når som helst), **uendelig tid** og **5 hjerter (liv)**.
+- Fire interaktive oppgavetyper inspirert av Duolingo: setningsbygging med ordbank (`word-bank`), flervalg (`multiple-choice`), fyll inn manglende ord (`fill-blank`) og ordpar-matching (`match-pairs`).
 
 ### Rundene slutter på tre måter
 
@@ -136,9 +138,8 @@ Oppsettet ligger i [vercel.json](vercel.json):
 ```
 index.html              Inngangsside
 api/                    Vercel Serverless Functions (GitHub OAuth og sanntids Leaderboard-API)
-docs/                   Dokumentasjon, PRD og Refleksjonsrapport
+docs/                   Dokumentasjon og PRD
   PRD.md                Product Requirements Document (v5.0)
-  refleksjonsrapport.md Refleksjonsrapport (30 % av sluttmappe i IBE160)
 src/core/               Drill Engine & Learning Path — ren logikk, ingen DOM
   rng.js                Deterministisk tilfeldighet (mulberry32 + FNV-1a)
   clock.js              Injiserbar klokke og lokale datoer
@@ -154,7 +155,8 @@ src/core/               Drill Engine & Learning Path — ren logikk, ingen DOM
   registry.js           Registreringskontrakt for kategorier og trenere
   auth.js               GitHub OAuth-innlogging og sesjonslagring
   leaderboard.js        Sanntids Daily og All-Time Leaderboards på tvers av enheter
-  learning-path.js      Duolingo-inspirert språk-læringssti (Norsk og Engelsk)
+  learning-path-data.js Pensumdata for 12 språk og 20 progressive nivåer
+  learning-path.js      Duolingo-inspirert språk-læringssti (12×12 språkmatrise, 20 nivåer)
 src/trainers/           En mappe per kategori
   index.js              Eneste sted som kjenner hele katalogen (12 trenere)
   word-rush/            Word Rush (ordjakt med fornavn-regel og streng online-verifisering)
@@ -182,10 +184,9 @@ Skillet mellom `src/core/` og `src/ui/` er bevisst: all logikk som er verdt å t
 |---|---|
 | Product brief | Ferdig (Final v6) — [product-brief.md](product-brief.md) |
 | PRD | Ferdig (Final v5.0) — [docs/PRD.md](docs/PRD.md) |
-| Refleksjonsrapport | Ferdig — [docs/refleksjonsrapport.md](docs/refleksjonsrapport.md) |
 | Arkitektur | Avklart i koden — se §9-beslutningene nedenfor |
 | Epics og stories | Definert i PRD (E-1 til E-13) |
-| Implementasjon | Implementert — motor, 12 daglige trenere, egen **Learning Path**-fane (Norsk og Engelsk), GitHub OAuth, sanntids multi-enhets leaderboards, arkiv, practice mode, progresjon og UI |
+| Implementasjon | Implementert — motor, 12 daglige trenere, egen **Learning Path**-hovedmeny med **Language Learning** (12 språk × 20 progressive nivåer), GitHub OAuth, sanntids multi-enhets leaderboards, arkiv, practice mode, progresjon og UI |
 | Publisering | Publisert — <https://g138-skotheimsvik.vercel.app/> |
 
 PRD-en inneholder funksjonelle og ikke-funksjonelle krav, epics og brukerhistorier med akseptansekriterier, samt en sporbarhetsmatrise mot suksesskriteriene i briefen.
