@@ -47,6 +47,7 @@ import { buildGitHubAuthorizeUrl, createAuthStore, isAdminUser } from '../src/co
 import { createLeaderboardStore } from '../src/core/leaderboard.js';
 import { mergeLeaderboardEntries } from '../api/leaderboard.js';
 import { createPreferencesStore } from '../src/core/preferences.js';
+import { createLearningPathStore, LANGUAGE_COURSES } from '../src/core/learning-path.js';
 import { createStorage, createMemoryBackend } from '../src/core/storage.js';
 import { createRound } from '../src/core/round.js';
 import { createFixedClock } from '../src/core/clock.js';
@@ -952,17 +953,14 @@ test('verifyWordRushCandidateOnline approves valid unseen foods and declines non
   assert.ok(sportSample.validWords.length > 0);
   // Check via trainer verifyCandidateOnline that an unseen valid boxer is approved via Wikidata/Wikipedia and added to fasit
   const boxerMockFetch = async (url) => {
-    if (url.includes('wikidata.org') && url.includes('Manny')) {
+    if (url.includes('api/rest_v1/page/summary/') && url.includes('Manny_Vargas_Boxer')) {
       return {
         ok: true,
         json: async () => ({
-          search: [
-            {
-              label: 'Manny Vargas Boxer',
-              description: 'Filipino professional boxer and world champion athlete',
-              aliases: [],
-            },
-          ],
+          type: 'standard',
+          title: 'Manny Vargas Boxer',
+          description: 'Filipino professional boxer and world champion athlete',
+          extract: 'Manny Vargas Boxer is a Filipino professional boxer.',
         }),
       };
     }
@@ -1303,4 +1301,124 @@ test('Word Chain starts with a random letter and follows first-letter to last-le
     false,
     'Word Rush must only offer set categories, not All Categories',
   );
+});
+
+test('Word Rush & Word Chain enforce first-name/stage-name initial letter only and reject non-certified words (FR-183, FR-184, US-13.1)', async () => {
+  const wrTrainer = registry.getTrainer('word-rush');
+  const musiciansAll = wrTrainer.getChallenge('2026-11-18', 'musicians').allCategoryWords;
+  const claptonEntry = musiciansAll.find((w) => w.label === 'Eric Clapton');
+  assert.ok(claptonEntry, 'Eric Clapton should exist in musicians catalog');
+  assert.equal(
+    (claptonEntry.alternatives ?? []).some((a) => a.toLowerCase() === 'clapton'),
+    false,
+    'Surname "Clapton" must not be an alias of Eric Clapton',
+  );
+
+  const promptC = {
+    kind: 'word-rush',
+    letter: 'C',
+    topicId: 'musicians',
+    topicLabel: 'Musicians',
+    categoryGroup: 'music',
+    validWords: musiciansAll.filter((w) => w.label.toUpperCase().startsWith('C')),
+    foundWords: [],
+  };
+  assert.equal(matchWordRushEntry(promptC, 'Eric Clapton').status, 'incorrect');
+  assert.equal(matchWordRushEntry(promptC, 'Clapton').status, 'incorrect');
+  assert.equal(matchWordRushEntry(promptC, 'Cher').status, 'correct');
+
+  const promptE = {
+    kind: 'word-rush',
+    letter: 'E',
+    topicId: 'musicians',
+    topicLabel: 'Musicians',
+    categoryGroup: 'music',
+    validWords: musiciansAll.filter((w) => w.label.toUpperCase().startsWith('E')),
+    foundWords: [],
+  };
+  assert.equal(matchWordRushEntry(promptE, 'Eric Clapton').status, 'correct');
+  assert.equal(matchWordRushEntry(promptE, 'Clapton').status, 'incorrect');
+
+  // Non-certified common nouns and 2-letter abbreviations must be rejected in Music/Musicians
+  for (const [badWord, letter] of [
+    ['moped', 'M'],
+    ['brick', 'B'],
+    ['asphalt', 'A'],
+    ['aspalt', 'A'],
+    ['ms', 'M'],
+    ['mp', 'M'],
+  ]) {
+    const res = await verifyWordRushCandidateOnline({
+      word: badWord,
+      letter,
+      categoryId: 'musicians',
+      categoryGroup: 'music',
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => ({
+          type: 'standard',
+          title: badWord,
+          description: 'common noun or object',
+          extract: `${badWord} is an everyday term.`,
+        }),
+      }),
+    });
+    assert.equal(res.approved, false, `"${badWord}" must be rejected in Musicians`);
+  }
+});
+
+test('Learning Path store supports switching between Norwegian and English with saved progress, 1 round/day per language, infinite time, and 5 hearts (FR-190..193, US-13.4)', () => {
+  const storage = createStorage({ backend: createMemoryBackend() });
+  const lp = createLearningPathStore({ storage });
+
+  assert.ok(LANGUAGE_COURSES.no, 'Norwegian course exists');
+  assert.ok(LANGUAGE_COURSES.en, 'English course exists');
+  assert.equal(lp.getActiveLanguageId(), 'no');
+
+  // Both Norwegian and English allow 1 lesson round per day
+  assert.equal(lp.canPlayToday('no', '2026-11-18'), true);
+  assert.equal(lp.canPlayToday('en', '2026-11-18'), true);
+
+  const nextNo = lp.getNextLesson('no');
+  assert.equal(nextNo.id, 'no-u1-l1');
+
+  // Complete today's Norwegian lesson
+  const recordNo = lp.recordLessonCompletion({
+    langId: 'no',
+    lessonId: 'no-u1-l1',
+    todayIso: '2026-11-18',
+    heartsLeft: 4,
+    correctCount: 4,
+    totalCount: 4,
+  });
+  assert.ok(recordNo.totalXp >= 25);
+  assert.equal(recordNo.totalCrowns, 1);
+  assert.equal(recordNo.streak, 1);
+  assert.ok(lp.getLanguageProgress('no').masteredWords.length > 0);
+
+  // Norwegian daily lesson is now spent for 2026-11-18 (unless Admin Mode), but English is still available today
+  assert.equal(lp.canPlayToday('no', '2026-11-18', false), false);
+  assert.equal(lp.canPlayToday('no', '2026-11-18', true), true, 'Admin Mode bypasses daily cap');
+  assert.equal(lp.canPlayToday('en', '2026-11-18', false), true);
+
+  // Switch to English, play a lesson, then switch back to Norwegian — both preserve their own progress
+  lp.setActiveLanguage('en');
+  assert.equal(lp.getActiveLanguageId(), 'en');
+  const nextEn = lp.getNextLesson('en');
+  assert.equal(nextEn.id, 'en-u1-l1');
+  const recordEn = lp.recordLessonCompletion({
+    langId: 'en',
+    lessonId: 'en-u1-l1',
+    todayIso: '2026-11-18',
+    heartsLeft: 5,
+    correctCount: 4,
+    totalCount: 4,
+  });
+
+  lp.setActiveLanguage('no');
+  assert.equal(lp.getActiveLanguageId(), 'no');
+  assert.equal(lp.getLanguageProgress('no').xp, recordNo.totalXp);
+  assert.equal(lp.getLanguageProgress('en').xp, recordEn.totalXp);
+  assert.equal(lp.getNextLesson('no').id, 'no-u1-l2');
+  assert.equal(lp.getNextLesson('en').id, 'en-u1-l2');
 });

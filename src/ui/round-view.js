@@ -1580,9 +1580,11 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
   }
 
   /**
-   * Timeline Sort — Timdle-style interactive drag-and-drop timeline where the
-   * player drags the statement card directly onto the chronological timeline
-   * track (or drops/clicks a time slot along the timeline) to place it.
+   * Timeline Sort — Responsive & accessible (UU) chronological timeline where the
+   * player can place the statement card by tapping/clicking a slot, using keyboard
+   * navigation (Tab / ArrowUp / ArrowDown / ArrowLeft / ArrowRight + Enter / Space),
+   * or dragging and dropping onto the timeline track.
+   * Automatically adapts to a clean vertical timeline on mobile and tablet screens!
    */
   function renderTimelineSort(prompt) {
     const timeline = prompt.timeline ?? [];
@@ -1613,15 +1615,40 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       }
     }
 
-    function makeDropZone(slotIndex, timeHintLabel) {
+    function handleZoneKeys(e, slotIndex) {
+      const zones = Array.from(promptBody?.querySelectorAll('.timeline-drop-zone') ?? []);
+      const currentIdx = zones.findIndex((z) => Number(z.dataset.slotIndex) === slotIndex);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = zones[currentIdx + 1] ?? zones[0];
+        next?.focus();
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = zones[currentIdx - 1] ?? zones[zones.length - 1];
+        prev?.focus();
+        return;
+      }
+      if (e.key === 'Home') {
+        e.preventDefault();
+        zones[0]?.focus();
+        return;
+      }
+      if (e.key === 'End') {
+        e.preventDefault();
+        zones[zones.length - 1]?.focus();
+      }
+    }
+
+    function makeDropZone(slotIndex, timeHintLabel, positionSummary) {
       const zone = el(
-        'div',
+        'button',
         {
+          type: 'button',
           class: 'timeline-drop-zone',
           dataset: { slotIndex: String(slotIndex) },
-          role: 'button',
-          tabindex: '0',
-          'aria-label': `Drop or place card ${timeHintLabel}`,
+          'aria-label': `Place "${card.title}" in slot ${slotIndex + 1} of ${timeline.length + 1}: ${positionSummary || timeHintLabel}`,
           onDragover: (e) => {
             e.preventDefault();
             if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -1642,16 +1669,11 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
             submitSlot(slotIndex);
           },
           onClick: () => submitSlot(slotIndex),
-          onKeydown: (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              submitSlot(slotIndex);
-            }
-          },
+          onKeydown: (e) => handleZoneKeys(e, slotIndex),
         },
         [
-          el('span', { class: 'timeline-drop-dot', 'aria-hidden': 'true' }),
-          el('span', { class: 'timeline-drop-text', text: `Drop here · ${timeHintLabel}` }),
+          el('span', { class: 'timeline-drop-badge', 'aria-hidden': 'true', text: `+ Slot ${slotIndex + 1}` }),
+          el('span', { class: 'timeline-drop-text', text: timeHintLabel }),
         ],
       );
       return zone;
@@ -1662,10 +1684,10 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       {
         class: 'timeline-candidate-card is-draggable',
         draggable: 'true',
-        'aria-grabbed': 'false',
+        role: 'region',
+        'aria-label': `Event to place on timeline: ${card.title} (${card.category})`,
         onDragstart: (e) => {
           candidateEl.classList.add('is-dragging');
-          candidateEl.setAttribute('aria-grabbed', 'true');
           promptBody?.querySelector('.timeline-track')?.classList.add('is-dragging-active');
           if (e.dataTransfer) {
             e.dataTransfer.effectAllowed = 'move';
@@ -1688,7 +1710,6 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
         onDragend: () => {
           removeDragGhostChip();
           candidateEl.classList.remove('is-dragging');
-          candidateEl.setAttribute('aria-grabbed', 'false');
           promptBody?.querySelector('.timeline-track')?.classList.remove('is-dragging-active');
           setHighlightSlot(null);
         },
@@ -1696,83 +1717,24 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       [
         el('div', { class: 'timeline-candidate-top' }, [
           el('span', { class: 'badge', text: card.category }),
-          el('span', { class: 'timeline-drag-handle', text: '⠿ Drag onto timeline' }),
+          el('span', { class: 'timeline-drag-handle', text: 'Tap a slot or drag card' }),
         ]),
         el('h2', { class: 'timeline-candidate-title', text: card.title }),
         el('p', {
           class: 'muted small timeline-candidate-sub',
-          text: 'Drag this statement card into a slot on the timeline below (or tap a slot).',
+          text: 'Select or tap any "+ Slot" button on the timeline below (or drag & drop the card) to place it in chronological order.',
         }),
       ],
     );
 
-    // Touch / pointer drag support so mobile & mouse users can drag smoothly even without HTML5 DnD
-    let pointerDragging = false;
-    let ghostEl = null;
-
-    candidateEl.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      // Let native HTML5 drag handle desktop mouse if supported, use pointer tracking for touch/pen
-      if (e.pointerType === 'mouse') return;
-      e.preventDefault();
-      pointerDragging = true;
-      candidateEl.classList.add('is-dragging');
-      promptBody?.querySelector('.timeline-track')?.classList.add('is-dragging-active');
-
-      ghostEl = el(
-        'div',
-        {
-          class: 'timeline-drag-ghost',
-          style: `left: ${e.clientX}px; top: ${e.clientY}px;`,
-        },
-        [
-          el('span', { class: 'timeline-drag-chip-badge', text: card.category }),
-          el('span', { class: 'timeline-drag-chip-title', text: card.title }),
-        ],
-      );
-      document.body.append(ghostEl);
-
-      const onMove = (moveEvent) => {
-        if (!pointerDragging) return;
-        if (ghostEl) {
-          ghostEl.style.left = `${moveEvent.clientX}px`;
-          ghostEl.style.top = `${moveEvent.clientY}px`;
-        }
-        const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
-        const zone = target?.closest?.('.timeline-drop-zone');
-        if (zone && zone.dataset.slotIndex !== undefined) {
-          setHighlightSlot(Number(zone.dataset.slotIndex));
-        } else {
-          setHighlightSlot(null);
-        }
-      };
-
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        if (ghostEl) {
-          ghostEl.remove();
-          ghostEl = null;
-        }
-        candidateEl.classList.remove('is-dragging');
-        promptBody?.querySelector('.timeline-track')?.classList.remove('is-dragging-active');
-        const chosen = activeDropSlot;
-        setHighlightSlot(null);
-        pointerDragging = false;
-        if (chosen !== null) {
-          submitSlot(chosen);
-        }
-      };
-
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
-    });
-
     const trackItems = [];
+    const firstEv = timeline[0];
     trackItems.push(
-      makeDropZone(0, `Earlier than ${timeline[0]?.formattedYear ?? ''}`),
+      makeDropZone(
+        0,
+        `Before ${firstEv?.formattedYear ?? ''}`,
+        `Before ${firstEv?.title ?? ''} (${firstEv?.formattedYear ?? ''})`,
+      ),
     );
 
     for (let i = 0; i < timeline.length; i += 1) {
@@ -1781,7 +1743,11 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       const isJustPlaced = lastPlacedTimelineTitle && ev.title === lastPlacedTimelineTitle;
       const eventBox = el(
         'div',
-        { class: `timeline-placed-card${isJustPlaced ? ' is-just-placed' : ''}` },
+        {
+          class: `timeline-placed-card${isJustPlaced ? ' is-just-placed' : ''}`,
+          role: 'listitem',
+          'aria-label': `Placed event ${i + 1}: ${ev.formattedYear} — ${ev.title} (${ev.category})`,
+        },
         [
           el('span', { class: 'timeline-year-badge', text: ev.formattedYear }),
           el('strong', { class: 'timeline-placed-title', text: ev.title }),
@@ -1812,20 +1778,26 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       );
 
       if (i < timeline.length - 1) {
+        const nextEv = timeline[i + 1];
         trackItems.push(
           makeDropZone(
             i + 1,
-            `${ev.formattedYear} – ${timeline[i + 1].formattedYear}`,
+            `${ev.formattedYear} – ${nextEv.formattedYear}`,
+            `Between ${ev.title} (${ev.formattedYear}) and ${nextEv.title} (${nextEv.formattedYear})`,
           ),
         );
       } else {
         trackItems.push(
-          makeDropZone(timeline.length, `Later than ${ev.formattedYear}`),
+          makeDropZone(
+            timeline.length,
+            `After ${ev.formattedYear}`,
+            `After ${ev.title} (${ev.formattedYear})`,
+          ),
         );
       }
     }
 
-    const railEl = el('div', { class: 'timeline-h-rail' }, trackItems);
+    const railEl = el('div', { class: 'timeline-h-rail', role: 'list' }, trackItems);
     const scrollEl = el('div', { class: 'timeline-h-scroll' }, [railEl]);
 
     render(
@@ -1836,16 +1808,16 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
         {
           class: 'timeline-track timeline-track-horizontal',
           role: 'group',
-          'aria-label': 'Chronological horizontal timeline',
+          'aria-label': 'Chronological timeline',
         },
         [
           el('div', { class: 'timeline-axis-header' }, [
-            el('span', { class: 'muted small', text: '← Earliest in History' }),
+            el('span', { class: 'muted small timeline-axis-earliest', text: '↑ / ← Earliest in History' }),
             el('span', {
               class: 'muted small',
-              text: `${timeline.length} ${timeline.length === 1 ? 'event' : 'events'} on timeline (scroll ↔ if needed)`,
+              text: `${timeline.length} ${timeline.length === 1 ? 'event' : 'events'} on timeline · Use arrow keys or tap a slot`,
             }),
-            el('span', { class: 'muted small', text: 'Most Recent →' }),
+            el('span', { class: 'muted small timeline-axis-latest', text: 'Most Recent → / ↓' }),
           ]),
           scrollEl,
         ],

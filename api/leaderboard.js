@@ -280,10 +280,24 @@ async function fetchKvWithRetry(url, options = {}, retries = 3) {
   return null;
 }
 
+function encodeSafeHex(buffer) {
+  return Buffer.from(buffer).toString('hex');
+}
+
+function decodeSafeText(str) {
+  const clean = String(str ?? '').trim();
+  if (!clean) return Buffer.alloc(0);
+  if (/^[0-9a-fA-F]+$/.test(clean) && clean.length % 2 === 0) {
+    return Buffer.from(clean, 'hex');
+  }
+  return Buffer.from(clean, 'base64url');
+}
+
 async function readBuiltInCloudKv() {
   try {
     const metaRes = await fetchKvWithRetry(
       `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta`,
+      { cache: 'no-store' },
     );
     if (!metaRes) return [];
     const metaRaw = JSON.parse(await metaRes.text());
@@ -293,20 +307,23 @@ async function readBuiltInCloudKv() {
       return [];
     }
 
-    const chunks = [];
-    for (let idx = 0; idx < chunkCount; idx += 1) {
-      const res = await fetchKvWithRetry(
+    const chunkPromises = Array.from({ length: chunkCount }, (_, idx) =>
+      fetchKvWithRetry(
         `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}`,
-      );
-      if (!res) return [];
-      const val = JSON.parse(await res.text());
-      if (typeof val !== 'string' || !val) return [];
-      chunks.push(val);
-    }
+        { cache: 'no-store' },
+      ).then(async (res) => {
+        if (!res) return null;
+        const val = JSON.parse(await res.text());
+        return typeof val === 'string' && val ? val : null;
+      }),
+    );
+
+    const chunks = await Promise.all(chunkPromises);
+    if (chunks.some((c) => !c)) return [];
 
     const joined = chunks.join('');
     if (!joined) return [];
-    const decompressed = inflateRawSync(Buffer.from(joined, 'base64url')).toString('utf8');
+    const decompressed = inflateRawSync(decodeSafeText(joined)).toString('utf8');
     const rows = JSON.parse(decompressed);
     if (!Array.isArray(rows)) return [];
     return rows.map(unpackCompactEntry).filter(Boolean);
@@ -318,26 +335,27 @@ async function readBuiltInCloudKv() {
 async function writeBuiltInCloudKv(entries) {
   try {
     const compactRows = entries.map(packCompactEntry);
-    const compressed = deflateRawSync(Buffer.from(JSON.stringify(compactRows))).toString(
-      'base64url',
-    );
+    // Use lowercase hex encoding so URL path segments never contain '-' or '_' or '+' or '/'
+    const compressed = encodeSafeHex(deflateRawSync(Buffer.from(JSON.stringify(compactRows))));
     const chunks = [];
     for (let i = 0; i < compressed.length; i += CLOUD_CHUNK_SIZE) {
       chunks.push(compressed.slice(i, i + CLOUD_CHUNK_SIZE));
     }
     if (chunks.length === 0 || chunks.length > MAX_CLOUD_CHUNKS) return false;
 
-    for (let idx = 0; idx < chunks.length; idx += 1) {
-      const res = await fetchKvWithRetry(
-        `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}/${chunks[idx]}`,
-        { method: 'POST' },
-      );
-      if (!res) return false;
-    }
+    const writeResults = await Promise.all(
+      chunks.map((chunk, idx) =>
+        fetchKvWithRetry(
+          `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_c${idx}/${chunk}`,
+          { method: 'POST', cache: 'no-store' },
+        ),
+      ),
+    );
+    if (writeResults.some((r) => !r)) return false;
 
     const metaRes = await fetchKvWithRetry(
       `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta/${chunks.length}`,
-      { method: 'POST' },
+      { method: 'POST', cache: 'no-store' },
     );
     return Boolean(metaRes?.ok);
   } catch {

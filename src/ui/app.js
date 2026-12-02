@@ -12,6 +12,7 @@ import { createProgressStore } from '../core/progress.js';
 import { buildGitHubAuthorizeUrl, createAuthStore } from '../core/auth.js';
 import { createLeaderboardStore } from '../core/leaderboard.js';
 import { createPreferencesStore } from '../core/preferences.js';
+import { createLearningPathStore } from '../core/learning-path.js';
 import { createRound } from '../core/round.js';
 import { listArchive, isValidPuzzleDate } from '../core/archive.js';
 import { variantsFor } from '../core/variants.js';
@@ -24,6 +25,8 @@ import {
   categoriesView,
   categoryView,
   leaderboardView,
+  learningPathView,
+  mountLearningPathLesson,
   practiceView,
   progressView,
   resultsView,
@@ -41,10 +44,12 @@ const progress = createProgressStore({ storage });
 const auth = createAuthStore({ storage });
 const leaderboard = createLeaderboardStore({ storage });
 const preferences = createPreferencesStore({ storage });
+const learningPath = createLearningPathStore(storage);
 
 let registry = null;
 let roundView = null;
 let activeRound = null;
+let activeLearningLesson = false;
 let activeTrainer = null;
 let progressSelection = { trainerId: null, variantKey: null };
 let leaderboardState = { tab: 'daily', selectedDate: null, trainerId: 'word-rush' };
@@ -52,6 +57,20 @@ let practiceFilters = {};
 let githubClientId = null;
 let adminMode = false;
 let currentViewRefresh = null;
+let activeRouteName = 'home';
+
+function updateNavActiveState(routeName) {
+  activeRouteName = routeName;
+  for (const btn of document.querySelectorAll('[data-route]')) {
+    const isMatch = btn.dataset.route === routeName;
+    btn.classList.toggle('is-active', isMatch);
+    if (isMatch) {
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
+  }
+}
 
 function isAdminMode() {
   return Boolean(auth.isAdmin() && adminMode);
@@ -230,6 +249,8 @@ function requireAuth(action, nextTarget = '') {
 }
 
 function goHome() {
+  activeLearningLesson = false;
+  updateNavActiveState('home');
   currentViewRefresh = () => goHome();
   show(
     categoriesView({
@@ -254,6 +275,76 @@ function goHome() {
       },
     }),
   );
+}
+
+function goLearningPath() {
+  requireAuth(() => {
+    activeLearningLesson = false;
+    updateNavActiveState('learning-path');
+    const renderLearningPath = () => {
+      show(
+        learningPathView({
+          today: clock.today(),
+          learningPath,
+          adminUnlocked: isAdminMode(),
+          onSwitchLanguage: (langId) => {
+            learningPath.setActiveLanguage(langId);
+            goLearningPath();
+          },
+          onStartLesson: (langId, lessonId) => startLearningPathLesson(langId, lessonId),
+        }),
+      );
+    };
+    currentViewRefresh = renderLearningPath;
+    renderLearningPath();
+  }, 'learning-path');
+}
+
+function startLearningPathLesson(langId, lessonId) {
+  requireAuth(() => {
+    const today = clock.today();
+    if (!learningPath.canPlayToday(langId, today, isAdminMode())) {
+      showNotice(
+        'You have already completed today’s lesson for this language! Switch languages or come back tomorrow.',
+      );
+      goLearningPath();
+      return;
+    }
+    const course = learningPath.getCourse(langId);
+    const lesson = learningPath.getLessonById(langId, lessonId);
+    if (!course || !lesson) {
+      goLearningPath();
+      return;
+    }
+    activeLearningLesson = true;
+    currentViewRefresh = null;
+    if (roundView) {
+      roundView.stop();
+      roundView = null;
+    }
+    mountLearningPathLesson(main, {
+      course,
+      lesson,
+      announce,
+      onComplete: ({ correctCount, totalCount, heartsLeft }) => {
+        activeLearningLesson = false;
+        learningPath.recordLessonCompletion({
+          langId,
+          lessonId,
+          todayIso: clock.today(),
+          correctCount,
+          totalCount,
+          heartsLeft,
+        });
+        goLearningPath();
+      },
+      onAbandon: () => {
+        activeLearningLesson = false;
+        goLearningPath();
+      },
+    });
+    main.focus?.();
+  }, 'learning-path');
 }
 
 function goCategory(categoryId) {
@@ -332,6 +423,8 @@ function goBriefing(trainerId, variantKey, puzzleDate) {
 
 function goLeaderboard(nextState = {}) {
   requireAuth(() => {
+    activeLearningLesson = false;
+    updateNavActiveState('leaderboard');
     leaderboardState = {
       tab: nextState.tab ?? leaderboardState.tab ?? 'daily',
       selectedDate: nextState.selectedDate ?? leaderboardState.selectedDate ?? clock.today(),
@@ -358,6 +451,13 @@ function goLeaderboard(nextState = {}) {
               targetTrainerId === 'famous-people' ? 'all' : 'daily',
               clock.today(),
             ),
+          onRefresh: () => {
+            leaderboard.syncWithServer().then(() => {
+              if (currentViewRefresh === renderCurrentLeaderboard && !activeRound) {
+                renderCurrentLeaderboard();
+              }
+            });
+          },
           onBack: goHome,
         }),
       );
@@ -411,6 +511,8 @@ function goPractice(trainerId, error = null) {
 
 function goArchive() {
   requireAuth(() => {
+    activeLearningLesson = false;
+    updateNavActiveState('archive');
     currentViewRefresh = () => goArchive();
     show(
       archiveView({
@@ -629,6 +731,7 @@ function setupChrome() {
       const route = button.dataset.route;
       guardNavigation(() => {
         if (route === 'home') goHome();
+        else if (route === 'learning-path') goLearningPath();
         else if (route === 'leaderboard') goLeaderboard();
         else if (route === 'archive') goArchive();
         else if (route === 'progress') goProgress();
@@ -641,6 +744,7 @@ function setupChrome() {
       return;
     }
     progress.clearAll();
+    learningPath.resetAll();
     showNotice('All progress cleared.');
     goHome();
   });
@@ -656,9 +760,7 @@ function watchForNewDay() {
   let currentDay = clock.today();
   const check = () => {
     const today = clock.today();
-    if (today === currentDay) return;
-    currentDay = today;
-    if (!activeRound || activeRound.state !== 'running') goHome();
+    if ((!activeRound || activeRound.state !== 'running') && !activeLearningLesson) goHome();
   };
   setInterval(check, 30_000);
   document.addEventListener('visibilitychange', () => {
@@ -666,17 +768,62 @@ function watchForNewDay() {
   });
 }
 
-// --- boot -------------------------------------------------------------------
+/**
+ * Real-time multi-device leaderboard synchronization:
+ * 1. Backfills any local daily attempts from `progress` for the signed-in user into
+ *    `leaderboard` so scores played earlier on this device are always included.
+ * 2. Subscribes to `leaderboard` changes so any incoming score from another user/device
+ *    immediately refreshes the active leaderboard/results view.
+ * 3. Polls `/api/leaderboard` every 12 seconds when the tab is visible, and immediately
+ *    whenever the window regains focus or visibility.
+ */
+function backfillLocalProgressToLeaderboard() {
+  const currentUser = auth.getUser();
+  if (!currentUser || !registry) return;
+  for (const trainerId of LEADERBOARD_TRAINER_IDS) {
+    const results = progress.fullHistory(trainerId);
+    for (const res of results) {
+      if (res && !res.isPractice && !res.isAdminMode) {
+        leaderboard.recordEntry({ user: currentUser, result: res, adminMode: false });
+      }
+    }
+  }
+}
+
+function watchRealtimeLeaderboard() {
+  leaderboard.subscribe(() => {
+    if (!activeRound && !activeLearningLesson && typeof currentViewRefresh === 'function') {
+      currentViewRefresh();
+    }
+  });
+
+  const triggerSync = () => {
+    if (document.hidden || activeRound || activeLearningLesson) return;
+    leaderboard.syncWithServer();
+  };
+
+  setInterval(triggerSync, 12_000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) triggerSync();
+  });
+  globalThis.addEventListener?.('focus', triggerSync);
+}
+
+// --- Boot ------------------------------------------------------------------
 
 async function boot() {
   try {
     const [countries, outlines, people, portraits, oauthConfig] = await Promise.all([
-      fetch(new URL('../trainers/geography/countries.json', import.meta.url)).then((r) => r.json()),
-      fetch(new URL('../trainers/geography/outlines.json', import.meta.url)).then((r) => r.json()),
+      fetch(new URL('../trainers/geography/countries.json', import.meta.url)).then((r) =>
+        r.json(),
+      ),
+      fetch(new URL('../trainers/geography/outlines.json', import.meta.url)).then((r) =>
+        r.json(),
+      ),
       fetch(new URL('../trainers/people/people.json', import.meta.url)).then((r) => r.json()),
-      fetch(new URL('../trainers/people/portraits.json', import.meta.url))
-        .then((r) => r.json())
-        .catch(() => null),
+      fetch(new URL('../trainers/people/portraits.json', import.meta.url)).then((r) =>
+        r.json(),
+      ),
       fetch('/api/github-config')
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
@@ -707,17 +854,19 @@ async function boot() {
       }
     }
 
-    leaderboard.syncWithServer().then(() => {
-      if (!activeRound && typeof currentViewRefresh === 'function') {
-        currentViewRefresh();
-      }
-    });
+    backfillLocalProgressToLeaderboard();
+    watchRealtimeLeaderboard();
+    leaderboard.syncWithServer();
 
     setupChrome();
     watchForNewDay();
 
     if (nextRoute && auth.isAuthenticated()) {
       globalThis.history?.replaceState?.({}, '', globalThis.location.pathname);
+      if (nextRoute === 'learning-path') {
+        goLearningPath();
+        return;
+      }
       if (nextRoute === 'leaderboard') {
         goLeaderboard();
         return;

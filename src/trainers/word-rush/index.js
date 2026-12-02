@@ -1354,12 +1354,15 @@ export const STATIC_MUSICIANS = Object.freeze([
 
 function buildPersonEntry(name, extraAlternatives = []) {
   const clean = String(name ?? '').trim();
-  const alts = new Set(extraAlternatives.map((a) => String(a ?? '').trim()).filter(Boolean));
-  const parts = clean.split(/\s+/);
-  if (parts.length >= 2) {
-    const surname = parts[parts.length - 1];
-    if (surname.length >= 3 && !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(surname)) {
-      alts.add(surname);
+  const firstChar = normaliseText(clean).charAt(0);
+  const alts = new Set();
+  for (const rawAlt of extraAlternatives) {
+    const alt = String(rawAlt ?? '').trim();
+    if (!alt) continue;
+    // Only keep alternative spellings/stage names that start with the same first letter as the canonical first/artist name.
+    // Last names (e.g. "Clapton" for "Eric Clapton") are never added so answers must always match by first/artist name.
+    if (normaliseText(alt).charAt(0) === firstChar) {
+      alts.add(alt);
     }
   }
   return { label: clean, alternatives: [...alts] };
@@ -1387,11 +1390,20 @@ function mergePersonEntries(baseNames = [], peopleSubset = []) {
   return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const LEARNED_WORDS_STORAGE_KEY = 'learninghub.v2.learnedWords';
+const LEARNED_WORDS_STORAGE_KEY = 'learninghub.v3.learnedWords';
+const LEGACY_LEARNED_WORDS_KEY = 'learninghub.v2.learnedWords';
 const globalLearnedWords = [];
+
+function isSaneLearnedWord(w) {
+  if (!w || typeof w.categoryId !== 'string' || typeof w.label !== 'string') return false;
+  const norm = normaliseText(w.label);
+  if (norm.length < 3) return false;
+  return true;
+}
 
 function readLocalLearnedWords() {
   try {
+    globalThis.localStorage?.removeItem?.(LEGACY_LEARNED_WORDS_KEY);
     const raw = globalThis.localStorage?.getItem?.(LEARNED_WORDS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
@@ -1400,7 +1412,7 @@ function readLocalLearnedWords() {
       : Array.isArray(parsed)
         ? parsed
         : [];
-    return list.filter((w) => w && typeof w.categoryId === 'string' && typeof w.label === 'string');
+    return list.filter(isSaneLearnedWord);
   } catch {
     return [];
   }
@@ -1410,15 +1422,15 @@ function writeLocalLearnedWords(list) {
   try {
     globalThis.localStorage?.setItem?.(
       LEARNED_WORDS_STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 1, data: list }),
+      JSON.stringify({ v: 3, data: list }),
     );
   } catch {
-    /* ignore */
+    /* ignore storage quota */
   }
 }
 
-export function applyLearnedWordToCategories(categoriesMap, wordRecord) {
-  if (!categoriesMap || !wordRecord?.categoryId || !wordRecord?.label) return false;
+function applyLearnedWordToCategories(categoriesMap, wordRecord) {
+  if (!isSaneLearnedWord(wordRecord)) return false;
   const cat = categoriesMap[wordRecord.categoryId];
   if (!cat || !Array.isArray(cat.items)) return false;
   const k = compactKey(wordRecord.label);
@@ -1428,9 +1440,13 @@ export function applyLearnedWordToCategories(categoriesMap, wordRecord) {
     return compactKey(lbl) === k;
   });
   if (exists) return false;
+  const firstChar = normaliseText(wordRecord.label).charAt(0);
+  const safeAlts = Array.isArray(wordRecord.alternatives)
+    ? wordRecord.alternatives.filter((a) => normaliseText(a).charAt(0) === firstChar)
+    : [];
   cat.items.push({
     label: wordRecord.label,
-    alternatives: Array.isArray(wordRecord.alternatives) ? wordRecord.alternatives : [],
+    alternatives: safeAlts,
   });
   return true;
 }
@@ -1591,9 +1607,9 @@ export function buildWordRushCategories({ countries = [], people = [] } = {}) {
 }
 
 /**
- * Filter a category's items to those starting with `letter` (case/diacritic insensitive).
- * Also checks whether a surname or alternative starts with that letter when appropriate,
- * but canonical display is grouped cleanly by first letter of the label or alternative.
+ * Return all words in `category` whose first name / primary label starts with `letter`
+ * (case/diacritic insensitive). Surnames starting with `letter` are never matched if the
+ * person's first/stage name starts with a different letter (e.g. "Eric Clapton" is E, never C).
  */
 export function wordsForCategoryAndLetter(category, letter) {
   const target = normaliseText(letter).charAt(0);
@@ -1606,11 +1622,15 @@ export function wordsForCategoryAndLetter(category, letter) {
     const label = typeof entry === 'string' ? entry : entry.label;
     const norm = normaliseText(label);
     if (!norm) continue;
-    const alts = typeof entry === 'object' && Array.isArray(entry.alternatives) ? entry.alternatives : [];
     const startsPrimary = norm.charAt(0) === target;
-    const startsAlt = alts.some((a) => normaliseText(a).charAt(0) === target);
+    if (!startsPrimary) continue;
 
-    if ((startsPrimary || startsAlt) && !seen.has(norm)) {
+    const alts =
+      typeof entry === 'object' && Array.isArray(entry.alternatives)
+        ? entry.alternatives.filter((a) => normaliseText(a).charAt(0) === target)
+        : [];
+
+    if (!seen.has(norm)) {
       seen.add(norm);
       matched.push({
         label,
@@ -1777,7 +1797,28 @@ const CATEGORY_VERIFY_KEYWORDS = Object.freeze({
 
 const liveVerifiedCache = new Map();
 
-function matchesCandidateTitle(candidateTitle, cleanedInput, reqLetter, strictFirstLetter = false) {
+/**
+ * Common non-artist / everyday nouns and abbreviations that must never be
+ * approved as certified musicians, actors, athletes, or category entries.
+ */
+const NON_CERTIFIED_BLOCKLIST = new Set([
+  'moped', 'mopeds', 'brick', 'bricks', 'asphalt', 'aspalt', 'concrete', 'cement',
+  'gravel', 'pavement', 'sidewalk', 'table', 'chair', 'sofa', 'couch', 'lamp',
+  'carpet', 'curtain', 'window', 'door', 'wall', 'ceiling', 'floor', 'roof',
+  'pencil', 'pen', 'paper', 'notebook', 'eraser', 'stapler', 'folder', 'binder',
+  'laptop', 'keyboard', 'mouse', 'monitor', 'printer', 'router', 'cable', 'charger',
+  'spoon', 'fork', 'knife', 'plate', 'bowl', 'cup', 'mug', 'glass', 'bottle',
+  'kettle', 'toaster', 'blender', 'microwave', 'oven', 'fridge', 'freezer',
+  'shirt', 'pants', 'trousers', 'jacket', 'coat', 'sweater', 'hoodie', 'socks',
+  'shoes', 'boots', 'sandals', 'hat', 'cap', 'gloves', 'scarf', 'belt',
+  'car', 'truck', 'bus', 'van', 'tractor', 'scooter', 'bicycle', 'bike',
+  'train', 'plane', 'airplane', 'helicopter', 'boat', 'ship', 'submarine',
+  'ms', 'mp', 'mr', 'mrs', 'dr', 'jr', 'sr', 'st', 'ave', 'blvd', 'rd',
+  'tv', 'pc', 'id', 'ok', 'no', 'yes', 'hi', 'hey', 'yo', 'lol', 'omg', 'wtf',
+  'test', 'testing', 'asdf', 'qwerty', 'none', 'null', 'undefined', 'unknown',
+]);
+
+function matchesCandidateTitle(candidateTitle, cleanedInput) {
   if (!candidateTitle) return false;
   const cleanTitle = String(candidateTitle).replace(/\s*\([^)]*\)\s*$/, '').trim();
   const normTitle = normaliseText(cleanTitle);
@@ -1788,59 +1829,33 @@ function matchesCandidateTitle(candidateTitle, cleanedInput, reqLetter, strictFi
   const inputKey = compactKey(cleanedInput);
   if (!titleKey || !inputKey) return false;
 
-  // Check if the candidate starts with the required letter (either full title or surname when allowed)
-  const titleParts = normTitle.split(' ').filter(Boolean);
-  const lastPart = titleParts.length > 1 ? titleParts[titleParts.length - 1] : '';
-  const startsWithReq =
-    !reqLetter ||
-    normTitle.charAt(0) === reqLetter ||
-    (!strictFirstLetter && lastPart && lastPart.charAt(0) === reqLetter);
-  if (!startsWithReq) return false;
+  // The candidate's first/stage name must start with the same first letter as the player's input.
+  // Never match a candidate by surname alone (e.g. typing "Clapton" or matching "Eric Clapton" under C).
+  if (normTitle.charAt(0) !== normInput.charAt(0)) return false;
 
-  // Exact compact match
+  // Exact compact match (e.g. "Eric Clapton" === "eric clapton", "J. Cole" === "j cole")
   if (titleKey === inputKey) return true;
 
-  // Match without leading "The " / "A "
-  const strippedTitleKey = compactKey(cleanTitle.replace(/^(the|a|an)\s+/i, ''));
-  if (strippedTitleKey && strippedTitleKey === inputKey) return true;
-
-  // Match if user typed surname of a person whose surname starts with reqLetter
-  if (
-    !strictFirstLetter &&
-    lastPart &&
-    compactKey(lastPart) === inputKey &&
-    (!reqLetter || lastPart.charAt(0) === reqLetter)
-  ) {
+  // Allow singular/plural match for common nouns (e.g. in food), but require full name match for people
+  if (singularKey(cleanTitle) === singularKey(cleanedInput) && titleKey.length >= 4) {
     return true;
-  }
-
-  // Or if title contains the exact input words as a prefix/suffix
-  if (normTitle.startsWith(normInput) || normInput.startsWith(normTitle)) {
-    const minLen = Math.min(titleKey.length, inputKey.length);
-    const maxLen = Math.max(titleKey.length, inputKey.length);
-    if (minLen >= 4 && minLen / maxLen >= 0.65) return true;
   }
 
   return false;
 }
 
-function inputMatchesLetterRule(norm, reqLetter, strictFirstLetter = false) {
+function inputMatchesLetterRule(norm, reqLetter) {
   if (!reqLetter) return true;
-  if (norm.charAt(0) === reqLetter) return true;
-  if (strictFirstLetter) return false;
-  const parts = norm.split(' ').filter(Boolean);
-  if (parts.length > 1) {
-    const lastPart = parts[parts.length - 1];
-    if (lastPart && lastPart.charAt(0) === reqLetter) return true;
-  }
-  return false;
+  // Always strictly enforce that the entry's first/artist name starts with reqLetter
+  return norm.charAt(0) === reqLetter;
 }
 
 /**
  * Live engine word verifier: if a player submits a word that starts with the
- * required letter and is not yet in our local static list, query public APIs
- * (TheMealDB for food, iTunes Search API for music/musicians, Datamuse dictionary,
- * Wikidata Entity Search, and Wikipedia REST + Search APIs) to verify whether it is a genuine entry.
+ * required letter and is not yet in our local static list, query authoritative
+ * encyclopedia/category APIs (TheMealDB for food, Datamuse dictionary for food,
+ * Wikidata Entity Search, and Wikipedia REST Page Summary) to verify whether it is
+ * a certified, notable entry whose first/artist name starts with the required letter.
  *
  * @param {{ word: string, letter: string, categoryId: string, categoryGroup?: string, strictFirstLetter?: boolean, fetchImpl?: typeof fetch }} opts
  * @returns {Promise<{ approved: boolean, canonicalLabel?: string }>}
@@ -1850,21 +1865,29 @@ export async function verifyWordRushCandidateOnline({
   letter,
   categoryId,
   categoryGroup = '',
-  strictFirstLetter = false,
   fetchImpl = globalThis.fetch,
 }) {
   const cleaned = String(word ?? '').trim().replace(/\s+/g, ' ');
   const norm = normaliseText(cleaned);
+  const compact = compactKey(cleaned);
   const reqLetter = normaliseText(letter).charAt(0);
 
-  if (!norm || norm.length < 2 || !inputMatchesLetterRule(norm, reqLetter, strictFirstLetter)) {
+  // Reject short 1-2 character abbreviations ("ms", "mp", etc.), blocked everyday nouns,
+  // or inputs whose first name/word does not start with the required letter.
+  if (
+    !norm ||
+    compact.length < 3 ||
+    NON_CERTIFIED_BLOCKLIST.has(norm) ||
+    NON_CERTIFIED_BLOCKLIST.has(compact) ||
+    !inputMatchesLetterRule(norm, reqLetter)
+  ) {
     return { approved: false };
   }
   if (typeof fetchImpl !== 'function') {
     return { approved: false };
   }
 
-  const cacheKey = `${categoryId}:${reqLetter}:${strictFirstLetter ? 'strict' : 'flex'}:${compactKey(cleaned)}`;
+  const cacheKey = `${categoryId}:${reqLetter}:strict:${compact}`;
   if (liveVerifiedCache.has(cacheKey)) {
     return liveVerifiedCache.get(cacheKey);
   }
@@ -1882,25 +1905,32 @@ export async function verifyWordRushCandidateOnline({
     return { approved: false };
   }
 
+  // Match whole keyword phrases using word boundaries so "pop" never matches "popular" and "band" never matches "abandon"
   const textMatchesCategory = (text) => {
     if (!text) return false;
     const lower = String(text).toLowerCase();
-    return keywords.some((kw) => lower.includes(kw));
+    if (lower.includes('disambiguation') || lower.includes('may refer to')) return false;
+    return keywords.some((kw) => {
+      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`\\b${escaped}\\b`, 'i').test(lower);
+    });
   };
 
   const pickCanonicalLabel = (candidateLabel) => {
     const cleanCandidate = String(candidateLabel || titleCase).replace(/\s*\([^)]*\)\s*$/, '').trim();
     if (!cleanCandidate) return titleCase;
     const candNorm = normaliseText(cleanCandidate);
-    if (inputMatchesLetterRule(candNorm, reqLetter, strictFirstLetter)) {
+    if (inputMatchesLetterRule(candNorm, reqLetter)) {
       return cleanCandidate;
     }
     return titleCase;
   };
 
+  const isFoodCategory = categoryId === 'food' || String(categoryGroup).toLowerCase() === 'food';
+
   try {
-    // 1. For Food category, check TheMealDB public API first (meals & ingredients)
-    if (categoryId === 'food' || String(categoryGroup).toLowerCase() === 'food') {
+    // 1. For Food category, check TheMealDB public API first (meals & ingredients) and Datamuse food definitions
+    if (isFoodCategory) {
       try {
         const mealRes = await fetchImpl(
           `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(cleaned)}`,
@@ -1909,7 +1939,7 @@ export async function verifyWordRushCandidateOnline({
           const mealData = await mealRes.json();
           if (Array.isArray(mealData?.meals) && mealData.meals.length > 0) {
             const matchMeal = mealData.meals.find((m) =>
-              inputMatchesLetterRule(normaliseText(m.strMeal), reqLetter, strictFirstLetter),
+              inputMatchesLetterRule(normaliseText(m.strMeal), reqLetter),
             );
             if (matchMeal) {
               const result = { approved: true, canonicalLabel: matchMeal.strMeal || titleCase };
@@ -1921,25 +1951,19 @@ export async function verifyWordRushCandidateOnline({
       } catch {
         // Continue to next source
       }
-    }
 
-    // 1b. For Music / Musicians, check iTunes Search API for verified music artists
-    if (
-      categoryId === 'music' ||
-      categoryId === 'musicians' ||
-      String(categoryGroup).toLowerCase() === 'music'
-    ) {
       try {
-        const itunesRes = await fetchImpl(
-          `https://itunes.apple.com/search?term=${encodeURIComponent(cleaned)}&entity=musicArtist&limit=5`,
+        const dmRes = await fetchImpl(
+          `https://api.datamuse.com/words?sp=${encodeURIComponent(cleaned)}&md=d&max=5`,
         );
-        if (itunesRes.ok) {
-          const itunesData = await itunesRes.json();
-          if (Array.isArray(itunesData?.results)) {
-            for (const artist of itunesData.results) {
-              const artistName = artist?.artistName ?? '';
-              if (matchesCandidateTitle(artistName, cleaned, reqLetter, strictFirstLetter)) {
-                const result = { approved: true, canonicalLabel: pickCanonicalLabel(artistName) };
+        if (dmRes.ok) {
+          const dmItems = await dmRes.json();
+          if (Array.isArray(dmItems)) {
+            for (const item of dmItems) {
+              if (!matchesCandidateTitle(item.word, cleaned)) continue;
+              const defs = Array.isArray(item.defs) ? item.defs.join(' ') : '';
+              if (textMatchesCategory(defs)) {
+                const result = { approved: true, canonicalLabel: titleCase };
                 liveVerifiedCache.set(cacheKey, result);
                 return result;
               }
@@ -1947,34 +1971,11 @@ export async function verifyWordRushCandidateOnline({
           }
         }
       } catch {
-        // Continue to next source
+        // Continue to Wikipedia / Wikidata fallback
       }
     }
 
-    // 2. Check Datamuse dictionary & semantic tags (`md=d` returns definitions)
-    try {
-      const dmRes = await fetchImpl(
-        `https://api.datamuse.com/words?sp=${encodeURIComponent(cleaned)}&md=d&max=5`,
-      );
-      if (dmRes.ok) {
-        const dmItems = await dmRes.json();
-        if (Array.isArray(dmItems)) {
-          for (const item of dmItems) {
-            if (!matchesCandidateTitle(item.word, cleaned, reqLetter, strictFirstLetter)) continue;
-            const defs = Array.isArray(item.defs) ? item.defs.join(' ') : '';
-            if (textMatchesCategory(defs)) {
-              const result = { approved: true, canonicalLabel: titleCase };
-              liveVerifiedCache.set(cacheKey, result);
-              return result;
-            }
-          }
-        }
-      }
-    } catch {
-      // Continue to Wikipedia / Wikidata fallback
-    }
-
-    // 3. Check Wikipedia REST Page Summary API for direct page hit (spaces converted to underscores)
+    // 2. Check Wikipedia REST Page Summary API for a certified encyclopedia article whose title matches the input
     try {
       const wikiSlug = encodeURIComponent(titleCase.replace(/\s+/g, '_'));
       const wikiRes = await fetchImpl(
@@ -1982,21 +1983,28 @@ export async function verifyWordRushCandidateOnline({
       );
       if (wikiRes.ok) {
         const wikiData = await wikiRes.json();
+        const cleanWikiTitle = wikiData?.title
+          ? wikiData.title.replace(/\s*\([^)]*\)\s*$/, '').trim()
+          : titleCase;
+        // Require that the Wikipedia article is a standard encyclopedia article (not disambiguation)
+        // and its title matches the user's input starting with the required letter
+        const isDisambig = wikiData?.type === 'disambiguation';
         const combinedText = `${wikiData?.description ?? ''} ${wikiData?.extract ?? ''}`;
-        if (textMatchesCategory(combinedText)) {
-          const cleanWikiTitle = wikiData?.title
-            ? wikiData.title.replace(/\s*\([^)]*\)\s*$/, '').trim()
-            : titleCase;
+        if (
+          !isDisambig &&
+          matchesCandidateTitle(cleanWikiTitle, cleaned) &&
+          textMatchesCategory(combinedText)
+        ) {
           const result = { approved: true, canonicalLabel: pickCanonicalLabel(cleanWikiTitle) };
           liveVerifiedCache.set(cacheKey, result);
           return result;
         }
       }
     } catch {
-      // Continue to Wikipedia search & Wikidata
+      // Continue to Wikidata
     }
 
-    // 4. Check Wikidata Entity Search API (handles casing, aliases, nicknames, and descriptions cleanly)
+    // 3. Check Wikidata Entity Search API for notable certified entities whose label/stage-name matches
     try {
       const wdUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(cleaned)}&language=en&limit=5&format=json&origin=*`;
       const wdRes = await fetchImpl(wdUrl);
@@ -2006,38 +2014,15 @@ export async function verifyWordRushCandidateOnline({
           for (const entity of wdData.search) {
             const label = entity?.label ?? '';
             const aliases = Array.isArray(entity?.aliases) ? entity.aliases : [];
-            const titleMatches =
-              matchesCandidateTitle(label, cleaned, reqLetter, strictFirstLetter) ||
-              aliases.some((a) => matchesCandidateTitle(a, cleaned, reqLetter, strictFirstLetter));
-            if (!titleMatches) continue;
+            const matchedLabel = matchesCandidateTitle(label, cleaned)
+              ? label
+              : aliases.find((a) => matchesCandidateTitle(a, cleaned)) ?? null;
+            if (!matchedLabel) continue;
 
-            const desc = `${entity?.description ?? ''} ${label} ${aliases.join(' ')}`;
-            if (textMatchesCategory(desc)) {
-              const result = { approved: true, canonicalLabel: pickCanonicalLabel(label) };
-              liveVerifiedCache.set(cacheKey, result);
-              return result;
-            }
-          }
-        }
-      }
-    } catch {
-      // Continue to Wikipedia query search
-    }
-
-    // 5. Check Wikipedia Search API (`action=query&list=search`) for partial names, stage names, or disambiguations
-    try {
-      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&srlimit=5&format=json&origin=*`;
-      const searchRes = await fetchImpl(searchUrl);
-      if (searchRes.ok) {
-        const searchData = await searchRes.json();
-        const hits = searchData?.query?.search;
-        if (Array.isArray(hits)) {
-          for (const hit of hits) {
-            if (!matchesCandidateTitle(hit.title, cleaned, reqLetter, strictFirstLetter)) continue;
-            const snippet = String(hit.snippet ?? '').replace(/<[^>]+>/g, ' ');
-            const combined = `${hit.title ?? ''} ${snippet}`;
-            if (textMatchesCategory(combined)) {
-              const result = { approved: true, canonicalLabel: pickCanonicalLabel(hit.title) };
+            // Check ONLY the official Wikidata description (never the label itself) against category keywords
+            const desc = String(entity?.description ?? '');
+            if (desc.length >= 4 && textMatchesCategory(desc)) {
+              const result = { approved: true, canonicalLabel: pickCanonicalLabel(matchedLabel) };
               liveVerifiedCache.set(cacheKey, result);
               return result;
             }

@@ -1245,10 +1245,11 @@ export function leaderboardView({
   wordRushTrainer,
   currentUser,
   progress,
-  onSelectTab,
+      onSelectTab,
   onSelectTrainer,
   onSelectDate,
   onPlayToday,
+  onRefresh,
   onBack,
 }) {
   const meta = LEADERBOARD_MODES[trainerId] ?? LEADERBOARD_MODES['word-rush'];
@@ -1275,17 +1276,33 @@ export function leaderboardView({
     el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
     el('div', { class: 'leaderboard-hero' }, [
       el('div', {}, [
-        el('h1', { text: meta.heading }),
+        el('div', { class: 'leaderboard-title-row' }, [
+          el('h1', { text: meta.heading }),
+          el('span', { class: 'live-sync-pill', title: 'Synced across all devices in real time' }, [
+            el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
+            el('span', { text: 'Live Sync' }),
+          ]),
+        ]),
         el('p', { class: 'muted' }, [meta.subtitle]),
       ]),
-      onPlayToday
-        ? el('button', {
-            type: 'button',
-            class: 'primary',
-            text: meta.playButton,
-            onClick: () => onPlayToday(trainerId),
-          })
-        : null,
+      el('div', { class: 'row-actions' }, [
+        onRefresh
+          ? el('button', {
+              type: 'button',
+              class: 'ghost small',
+              text: '↻ Sync Now',
+              onClick: () => onRefresh(),
+            })
+          : null,
+        onPlayToday
+          ? el('button', {
+              type: 'button',
+              class: 'primary',
+              text: meta.playButton,
+              onClick: () => onPlayToday(trainerId),
+            })
+          : null,
+      ]),
     ]),
 
     onSelectTrainer
@@ -1511,6 +1528,747 @@ function topicBreakdown(allResults) {
       ),
     ),
   ]);
+}
+
+/**
+ * Learning Path tab view — Duolingo-inspired stepping-stone language curriculum.
+ * Supports switching between Norwegian ("no") and English ("en") at any time with
+ * independent saved progress, 1 lesson per day per language, infinite time, and 5 hearts.
+ */
+export function learningPathView({
+  today,
+  learningPath,
+  adminUnlocked = false,
+  onSwitchLanguage,
+  onStartLesson,
+}) {
+  const courses = learningPath.getAllCourses();
+  const activeLangId = learningPath.getActiveLanguageId();
+  const course = learningPath.getCourse(activeLangId);
+  const prog = learningPath.getLanguageProgress(activeLangId);
+  const statuses = learningPath.getLessonStatuses(activeLangId, adminUnlocked);
+  const canPlay = learningPath.canPlayToday(activeLangId, today, adminUnlocked);
+  const nextLesson = learningPath.getNextLesson(activeLangId);
+  const allLessons = learningPath.getAllLessonsFlat(activeLangId);
+  const completedCount = Object.keys(prog.completedLessons ?? {}).length;
+
+  // Winding stepping-stone offsets (left / center / right)
+  const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
+
+  return el('section', { class: 'learning-path-screen' }, [
+    // Top Hero & Language Switcher
+    el('div', { class: 'lp-hero' }, [
+      el('div', { class: 'lp-hero-text' }, [
+        el('span', { class: 'hero-eyebrow', text: 'Structured Long-Term Learning' }),
+        el('h1', { class: 'hero-title', text: 'Language Learning Path' }),
+        el('p', { class: 'hero-subtitle', text: course.tagline }),
+      ]),
+
+      el('div', { class: 'lp-lang-switcher', role: 'group', 'aria-label': 'Select language course' },
+        courses.map((c) => {
+          const isCurrent = c.id === activeLangId;
+          const langProg = learningPath.getLanguageProgress(c.id);
+          const langCompleted = Object.keys(langProg.completedLessons ?? {}).length;
+          const langTotal = learningPath.getAllLessonsFlat(c.id).length;
+          return el(
+            'button',
+            {
+              type: 'button',
+              class: `lp-lang-card${isCurrent ? ' is-active' : ''}`,
+              'aria-pressed': isCurrent ? 'true' : 'false',
+              onClick: () => onSwitchLanguage(c.id),
+            },
+            [
+              el('div', { class: 'lp-lang-card-top' }, [
+                el('span', { class: 'lp-lang-flag', 'aria-hidden': 'true', text: c.flag }),
+                el('span', { class: 'lp-lang-code badge', text: c.badgeCode }),
+                isCurrent
+                  ? el('span', { class: 'badge badge-accent', text: 'Active Course' })
+                  : el('span', { class: 'badge', text: 'Saved' }),
+              ]),
+              el('strong', { class: 'lp-lang-name', text: c.name }),
+              el('span', {
+                class: 'muted small',
+                text: `${langCompleted}/${langTotal} lessons · ${langProg.xp || 0} XP · 🔥 ${langProg.streak || 0}d`,
+              }),
+            ],
+          );
+        }),
+      ),
+    ]),
+
+    // Stats Bar (Duolingo-style Streak, XP, Crowns, Hearts, Daily Status)
+    el('div', { class: 'lp-stats-bar' }, [
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '🔥' }),
+        el('div', {}, [
+          el('strong', { text: `${prog.streak || 0} day${prog.streak === 1 ? '' : 's'}` }),
+          el('span', { class: 'muted small', text: 'Daily Streak' }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '⚡' }),
+        el('div', {}, [
+          el('strong', { text: `${prog.xp || 0} XP` }),
+          el('span', { class: 'muted small', text: `${course.nativeName} XP` }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '👑' }),
+        el('div', {}, [
+          el('strong', { text: `${completedCount} / ${allLessons.length}` }),
+          el('span', { class: 'muted small', text: 'Lessons Mastered' }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '❤️' }),
+        el('div', {}, [
+          el('strong', { text: '5 Hearts · ∞ Time' }),
+          el('span', {
+            class: 'muted small',
+            text: canPlay ? 'Today’s lesson ready' : 'Completed for today',
+          }),
+        ]),
+      ]),
+    ]),
+
+    // Today's Call-to-Action Banner
+    el('div', { class: `lp-daily-banner${canPlay ? ' is-ready' : ' is-done'}` }, [
+      el('div', { class: 'lp-daily-banner-info' }, [
+        el('div', { class: 'lp-daily-badges' }, [
+          el('span', {
+            class: `badge ${canPlay ? 'badge-accent' : 'badge-done'}`,
+            text: canPlay ? '1 Daily Lesson Available' : 'Daily Goal Reached ✓',
+          }),
+          el('span', { class: 'badge', text: 'No Timer · Learn at Your Own Pace' }),
+        ]),
+        el('h2', {
+          class: 'lp-daily-title',
+          text: canPlay
+            ? `Continue ${course.name}: ${nextLesson?.title ?? 'Practice'}`
+            : `You completed today’s ${course.name} lesson!`,
+        }),
+        el('p', {
+          class: 'muted small',
+          text: canPlay
+            ? `${nextLesson?.subtitle ?? ''} — You have 5 hearts and unlimited time. You can also switch languages above at any time without losing progress.`
+            : `Come back tomorrow for your next ${course.name} round, or switch to ${activeLangId === 'no' ? 'English' : 'Norwegian'} above to play today’s lesson in that language!`,
+        }),
+      ]),
+      canPlay && nextLesson
+        ? el('button', {
+            type: 'button',
+            class: 'primary lp-start-cta',
+            text: `Start Lesson (+${nextLesson.xpReward} XP) →`,
+            onClick: () => onStartLesson(activeLangId, nextLesson.id),
+          })
+        : null,
+    ]),
+
+    // Main Two-Column Layout: Stepping-Stone Path on Left + Vocabulary Bank on Right
+    el('div', { class: 'lp-main-grid' }, [
+      el(
+        'div',
+        { class: 'lp-units-column' },
+        course.units.map((unit) =>
+          el('article', { class: 'lp-unit-card' }, [
+            el('header', { class: 'lp-unit-header' }, [
+              el('div', {}, [
+                el('span', { class: 'lp-unit-badge', text: `UNIT ${unit.unitNumber}` }),
+                el('h2', { class: 'lp-unit-title', text: unit.title }),
+                el('p', { class: 'muted small', text: unit.description }),
+              ]),
+            ]),
+            el(
+              'div',
+              { class: 'lp-stepping-stones', role: 'list' },
+              unit.lessons.map((lesson, idx) => {
+                const status = statuses[lesson.id] ?? 'locked';
+                const record = prog.completedLessons?.[lesson.id] ?? null;
+                const isPlayable = (status === 'current' || status === 'completed') && canPlay;
+                const offsetClass = STEP_OFFSETS[idx % STEP_OFFSETS.length];
+
+                return el(
+                  'div',
+                  {
+                    class: `lp-node-row ${offsetClass}`,
+                    role: 'listitem',
+                  },
+                  [
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: `lp-stone-btn is-${status}${!canPlay && status !== 'locked' ? ' is-cooldown' : ''}`,
+                        disabled: !isPlayable ? 'disabled' : null,
+                        'aria-label': `${lesson.title} (${status})${record ? ` — Best accuracy ${record.bestAccuracy}%` : ''}`,
+                        onClick: () => {
+                          if (isPlayable) onStartLesson(activeLangId, lesson.id);
+                        },
+                      },
+                      [
+                        el('span', {
+                          class: 'lp-stone-icon',
+                          'aria-hidden': 'true',
+                          text:
+                            status === 'completed'
+                              ? '✓'
+                              : status === 'current'
+                                ? '★'
+                                : '🔒',
+                        }),
+                      ],
+                    ),
+                    el('div', { class: 'lp-stone-card' }, [
+                      el('div', { class: 'lp-stone-card-top' }, [
+                        el('strong', { class: 'lp-stone-title', text: lesson.title }),
+                        record
+                          ? el('span', {
+                              class: 'badge badge-done',
+                              text: `👑 ${record.bestAccuracy}%`,
+                            })
+                          : status === 'current'
+                            ? el('span', { class: 'badge badge-accent', text: 'Up Next' })
+                            : el('span', { class: 'badge', text: 'Locked' }),
+                      ]),
+                      el('p', { class: 'muted small lp-stone-sub', text: lesson.subtitle }),
+                      el('p', { class: 'lp-stone-tip small', text: `💡 ${lesson.tip}` }),
+                      isPlayable
+                        ? el('button', {
+                            type: 'button',
+                            class: status === 'current' ? 'primary small' : 'ghost small',
+                            text:
+                              status === 'completed'
+                                ? `Practice Again (+${lesson.xpReward} XP)`
+                                : `Start Lesson (+${lesson.xpReward} XP)`,
+                            onClick: () => onStartLesson(activeLangId, lesson.id),
+                          })
+                        : !canPlay && status !== 'locked'
+                          ? el('span', {
+                              class: 'muted small',
+                              text: '⏳ Daily round used for today — available tomorrow',
+                            })
+                          : null,
+                    ]),
+                  ],
+                );
+              }),
+            ),
+          ]),
+        ),
+      ),
+
+      // Sidebar: Mastered Vocabulary & How It Works
+      el('aside', { class: 'lp-sidebar' }, [
+        el('div', { class: 'lp-side-card' }, [
+          el('h3', { class: 'section-label', text: 'How Learning Path Works' }),
+          el('ul', { class: 'lp-rules-list muted small' }, [
+            el('li', { text: '🌱 One focused language lesson per day per language — designed for steady long-term retention.' }),
+            el('li', { text: '♾️ Infinite time per exercise: read grammar tips carefully without any countdown clock.' }),
+            el('li', { text: '❤️ 5 Hearts per lesson: mistakes cost 1 heart and show an explanation so you learn immediately.' }),
+            el('li', { text: '🔄 Switch between Norwegian (🇳🇴) and English (🇬🇧) anytime — your progress in both is always saved.' }),
+          ]),
+        ]),
+
+        el('div', { class: 'lp-side-card' }, [
+          el('h3', {
+            class: 'section-label',
+            text: `Mastered ${course.nativeName} Vocabulary (${(prog.masteredWords ?? []).length})`,
+          }),
+          (prog.masteredWords ?? []).length === 0
+            ? el('p', {
+                class: 'muted small',
+                text: `Complete your first ${course.name} lesson to unlock your personal vocabulary bank here.`,
+              })
+            : el(
+                'ul',
+                { class: 'lp-vocab-list' },
+                (prog.masteredWords ?? []).map((item) =>
+                  el('li', { class: 'lp-vocab-item' }, [
+                    el('strong', { text: item.target }),
+                    el('span', { class: 'muted small', text: item.translation }),
+                  ]),
+                ),
+              ),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+/**
+ * Interactive Duolingo-style Lesson Runner (Word Bank, Multiple Choice, Fill-in-the-Blank, Match Pairs).
+ * Infinite time, 5 hearts, immediate grammar explanation after each step.
+ */
+export function mountLearningPathLesson(
+  container,
+  { course, lesson, onComplete, onAbandon, announce },
+) {
+  let stepIndex = 0;
+  let hearts = 5;
+  let correctCount = 0;
+  const exercises = lesson.exercises ?? [];
+
+  function renderheartsBar() {
+    return el(
+      'div',
+      { class: 'lp-hearts', 'aria-label': `${hearts} of 5 hearts remaining` },
+      Array.from({ length: 5 }, (_, i) =>
+        el('span', {
+          class: `lp-heart${i < hearts ? ' is-full' : ' is-empty'}`,
+          'aria-hidden': 'true',
+          text: i < hearts ? '❤️' : '🖤',
+        }),
+      ),
+    );
+  }
+
+  function renderSummaryScreen(passed) {
+    const total = exercises.length;
+    const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 100;
+    render(
+      container,
+      el('section', { class: 'lp-lesson-summary' }, [
+        el('div', { class: 'lp-summary-badge', text: passed ? '🎉' : '💔' }),
+        el('h1', {
+          text: passed ? `${lesson.title} Complete!` : 'Out of Hearts',
+        }),
+        el('p', {
+          class: 'muted',
+          text: passed
+            ? `Great work practicing ${course.name}. Your progress and new vocabulary have been saved!`
+            : 'No worries — learning takes repetition! Review the grammar tip and try again.',
+        }),
+        el('div', { class: 'result-stats' }, [
+          stat('Accuracy', `${accuracy}%`),
+          stat('Hearts Left', `${hearts} / 5`),
+          stat('Time Pressure', 'None (∞)'),
+        ]),
+        lesson.vocabulary?.length
+          ? el('div', { class: 'lp-summary-vocab' }, [
+              el('h2', { class: 'section-label', text: 'Lesson Vocabulary Reviewed' }),
+              el(
+                'div',
+                { class: 'lp-vocab-grid' },
+                lesson.vocabulary.map((v) =>
+                  el('div', { class: 'lp-vocab-chip' }, [
+                    el('strong', { text: v.target }),
+                    el('span', { class: 'muted small', text: v.translation }),
+                  ]),
+                ),
+              ),
+            ])
+          : null,
+        el('div', { class: 'row-actions', style: 'justify-content: center; margin-top: 1.5rem;' }, [
+          passed
+            ? el('button', {
+                type: 'button',
+                class: 'primary',
+                text: 'Claim XP & Return to Learning Path →',
+                onClick: () =>
+                  onComplete({
+                    correctCount,
+                    totalCount: total,
+                    heartsLeft: hearts,
+                  }),
+              })
+            : el('button', {
+                type: 'button',
+                class: 'primary',
+                text: 'Back to Learning Path',
+                onClick: () => onAbandon(),
+              }),
+        ]),
+      ]),
+    );
+  }
+
+  function renderStep() {
+    if (hearts <= 0) {
+      renderSummaryScreen(false);
+      return;
+    }
+    if (stepIndex >= exercises.length) {
+      renderSummaryScreen(true);
+      return;
+    }
+
+    const ex = exercises[stepIndex];
+    const progressPct = Math.round((stepIndex / exercises.length) * 100);
+
+    const feedbackSlot = el('div', { class: 'lp-feedback-slot', role: 'status', 'aria-live': 'polite' });
+    let stepLocked = false;
+
+    function handleStepOutcome(isCorrect, explanationText, expectedAnswerText = '') {
+      if (stepLocked) return;
+      stepLocked = true;
+      if (isCorrect) {
+        correctCount += 1;
+        announce?.('Correct!');
+      } else {
+        hearts = Math.max(0, hearts - 1);
+        announce?.(`Incorrect. ${ hearts } hearts remaining.`);
+      }
+
+      // Update hearts display immediately
+      const headerHearts = container.querySelector('.lp-hearts-wrap');
+      if (headerHearts) {
+        render(headerHearts, renderheartsBar());
+      }
+
+      render(
+        feedbackSlot,
+        el('div', { class: `lp-feedback-banner ${isCorrect ? 'is-correct' : 'is-wrong'}` }, [
+          el('div', { class: 'lp-feedback-text' }, [
+            el('strong', {
+              class: 'lp-feedback-title',
+              text: isCorrect ? '✓ Correct!' : `✗ Not quite — Correct answer: ${expectedAnswerText}`,
+            }),
+            explanationText ? el('p', { class: 'small', text: explanationText }) : null,
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'primary',
+            text: hearts <= 0 ? 'See Summary' : stepIndex + 1 >= exercises.length ? 'Finish Lesson →' : 'Continue →',
+            onClick: () => {
+              stepIndex += 1;
+              renderStep();
+            },
+          }),
+        ]),
+      );
+
+      const continueBtn = feedbackSlot.querySelector('button');
+      continueBtn?.focus();
+    }
+
+    let exerciseBody = null;
+
+    if (ex.type === 'multiple-choice') {
+      let selectedOption = null;
+      const optionButtons = [];
+      const checkBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        disabled: 'disabled',
+        text: 'Check Answer',
+        onClick: () => {
+          if (!selectedOption || stepLocked) return;
+          checkBtn.hidden = true;
+          const ok = selectedOption === ex.answer;
+          for (const b of optionButtons) {
+            if (b.dataset.val === ex.answer) b.classList.add('is-correct');
+            else if (b.dataset.val === selectedOption && !ok) b.classList.add('is-wrong');
+            b.disabled = true;
+          }
+          handleStepOutcome(ok, ex.explanation, ex.answer);
+        },
+      });
+
+      for (const opt of ex.options) {
+        const btn = el(
+          'button',
+          {
+            type: 'button',
+            class: 'lp-choice-btn',
+            dataset: { val: opt },
+            onClick: () => {
+              if (stepLocked) return;
+              selectedOption = opt;
+              for (const b of optionButtons) {
+                b.classList.toggle('is-selected', b === btn);
+              }
+              checkBtn.disabled = false;
+            },
+          },
+          [el('span', { text: opt })],
+        );
+        optionButtons.push(btn);
+      }
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('div', { class: 'lp-speech-bubble' }, [
+          el('span', { class: 'lp-speaker-icon', 'aria-hidden': 'true', text: '💬' }),
+          el('strong', { class: 'lp-source-phrase', text: ex.sourcePhrase }),
+        ]),
+        el('div', { class: 'lp-choices-grid' }, optionButtons),
+        el('div', { class: 'lp-check-row' }, [checkBtn]),
+      ]);
+    } else if (ex.type === 'fill-blank') {
+      let selectedWord = null;
+      const blankChip = el('span', { class: 'lp-blank-slot', text: '______' });
+      const optionBtns = [];
+      const checkBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        disabled: 'disabled',
+        text: 'Check Answer',
+        onClick: () => {
+          if (!selectedWord || stepLocked) return;
+          checkBtn.hidden = true;
+          const ok = selectedWord === ex.answer;
+          blankChip.classList.add(ok ? 'is-correct' : 'is-wrong');
+          for (const b of optionBtns) {
+            if (b.dataset.val === ex.answer) b.classList.add('is-correct');
+            else if (b.dataset.val === selectedWord && !ok) b.classList.add('is-wrong');
+            b.disabled = true;
+          }
+          handleStepOutcome(ok, ex.explanation, ex.answer);
+        },
+      });
+
+      for (const opt of ex.options) {
+        const btn = el('button', {
+          type: 'button',
+          class: 'lp-word-tile',
+          dataset: { val: opt },
+          text: opt,
+          onClick: () => {
+            if (stepLocked) return;
+            selectedWord = opt;
+            blankChip.textContent = opt;
+            blankChip.classList.add('is-filled');
+            for (const b of optionBtns) b.classList.toggle('is-selected', b === btn);
+            checkBtn.disabled = false;
+          },
+        });
+        optionBtns.push(btn);
+      }
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('div', { class: 'lp-sentence-card' }, [
+          el('p', { class: 'lp-fill-sentence' }, [
+            el('span', { text: `${ex.sentenceBefore} ` }),
+            blankChip,
+            el('span', { text: ` ${ex.sentenceAfter}` }),
+          ]),
+          ex.translationHint
+            ? el('p', { class: 'muted small', text: `Meaning: "${ex.translationHint}"` })
+            : null,
+        ]),
+        el('div', { class: 'lp-word-bank' }, optionBtns),
+        el('div', { class: 'lp-check-row' }, [checkBtn]),
+      ]);
+    } else if (ex.type === 'word-bank') {
+      const chosenIndices = [];
+      const answerArea = el('div', {
+        class: 'lp-answer-tray',
+        'aria-label': 'Your built sentence',
+      });
+      const bankArea = el('div', {
+        class: 'lp-word-bank',
+        'aria-label': 'Available word tiles',
+      });
+
+      const checkBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        disabled: 'disabled',
+        text: 'Check Sentence',
+        onClick: () => {
+          if (chosenIndices.length === 0 || stepLocked) return;
+          checkBtn.hidden = true;
+          const userSentence = chosenIndices.map((i) => ex.tokens[i]).join(' ');
+          const expectedSentence = ex.answerTokens.join(' ');
+          const ok = userSentence === expectedSentence;
+          answerArea.classList.add(ok ? 'is-correct' : 'is-wrong');
+          handleStepOutcome(ok, ex.explanation, expectedSentence);
+        },
+      });
+
+      function syncWordBankUI() {
+        checkBtn.disabled = chosenIndices.length === 0;
+        if (chosenIndices.length === 0) {
+          render(
+            answerArea,
+            el('span', {
+              class: 'muted small lp-tray-placeholder',
+              text: 'Tap word tiles below in order to build your translation...',
+            }),
+          );
+        } else {
+          render(
+            answerArea,
+            chosenIndices.map((tokenIdx, pos) =>
+              el('button', {
+                type: 'button',
+                class: 'lp-word-tile is-placed',
+                text: ex.tokens[tokenIdx],
+                'aria-label': `Remove "${ex.tokens[tokenIdx]}" from sentence`,
+                onClick: () => {
+                  if (stepLocked) return;
+                  chosenIndices.splice(pos, 1);
+                  syncWordBankUI();
+                },
+              }),
+            ),
+          );
+        }
+
+        render(
+          bankArea,
+          ex.tokens.map((tok, idx) => {
+            const isUsed = chosenIndices.includes(idx);
+            return el('button', {
+              type: 'button',
+              class: `lp-word-tile${isUsed ? ' is-used' : ''}`,
+              disabled: isUsed ? 'disabled' : null,
+              text: tok,
+              onClick: () => {
+                if (stepLocked || isUsed) return;
+                chosenIndices.push(idx);
+                syncWordBankUI();
+              },
+            });
+          }),
+        );
+      }
+
+      syncWordBankUI();
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('div', { class: 'lp-speech-bubble' }, [
+          el('span', { class: 'lp-speaker-icon', 'aria-hidden': 'true', text: '🗣️' }),
+          el('strong', { class: 'lp-source-phrase', text: ex.sourcePhrase }),
+        ]),
+        answerArea,
+        bankArea,
+        el('div', { class: 'lp-check-row' }, [checkBtn]),
+      ]);
+    } else if (ex.type === 'match-pairs') {
+      const pairs = ex.pairs ?? [];
+      const matchedSet = new Set();
+      let selectedLeftIdx = null;
+      let selectedRightIdx = null;
+
+      // Deterministic shuffle of right column
+      const rightOrder = pairs.map((p, idx) => ({ text: p.right, pairIdx: idx }));
+      for (let i = rightOrder.length - 1; i > 0; i -= 1) {
+        const j = (i * 3 + 1) % (i + 1);
+        [rightOrder[i], rightOrder[j]] = [rightOrder[j], rightOrder[i]];
+      }
+
+      const gridWrap = el('div', { class: 'lp-match-grid' });
+
+      function tryMatch() {
+        if (selectedLeftIdx === null || selectedRightIdx === null) return;
+        if (selectedLeftIdx === selectedRightIdx) {
+          matchedSet.add(selectedLeftIdx);
+          selectedLeftIdx = null;
+          selectedRightIdx = null;
+          renderMatchColumns();
+          if (matchedSet.size === pairs.length) {
+            handleStepOutcome(true, ex.explanation, '');
+          }
+        } else {
+          hearts = Math.max(0, hearts - 1);
+          const headerHearts = container.querySelector('.lp-hearts-wrap');
+          if (headerHearts) render(headerHearts, renderheartsBar());
+          selectedLeftIdx = null;
+          selectedRightIdx = null;
+          renderMatchColumns();
+          if (hearts <= 0) {
+            renderSummaryScreen(false);
+          }
+        }
+      }
+
+      function renderMatchColumns() {
+        const leftCol = el(
+          'div',
+          { class: 'lp-match-col' },
+          pairs.map((p, idx) => {
+            const isDone = matchedSet.has(idx);
+            const isSel = selectedLeftIdx === idx;
+            return el('button', {
+              type: 'button',
+              class: `lp-match-tile${isDone ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}`,
+              disabled: isDone ? 'disabled' : null,
+              text: p.left,
+              onClick: () => {
+                if (stepLocked || isDone) return;
+                selectedLeftIdx = idx;
+                renderMatchColumns();
+                tryMatch();
+              },
+            });
+          }),
+        );
+
+        const rightCol = el(
+          'div',
+          { class: 'lp-match-col' },
+          rightOrder.map((item) => {
+            const isDone = matchedSet.has(item.pairIdx);
+            const isSel = selectedRightIdx === item.pairIdx;
+            return el('button', {
+              type: 'button',
+              class: `lp-match-tile${isDone ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}`,
+              disabled: isDone ? 'disabled' : null,
+              text: item.text,
+              onClick: () => {
+                if (stepLocked || isDone) return;
+                selectedRightIdx = item.pairIdx;
+                renderMatchColumns();
+                tryMatch();
+              },
+            });
+          }),
+        );
+
+        render(gridWrap, [leftCol, rightCol]);
+      }
+
+      renderMatchColumns();
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('p', {
+          class: 'muted small',
+          text: `Tap a ${course.targetLanguageLabel} item on the left, then tap its matching translation on the right.`,
+        }),
+        gridWrap,
+      ]);
+    }
+
+    render(
+      container,
+      el('section', { class: 'lp-lesson-runner' }, [
+        // Lesson Top Bar: Quit, Progress Bar, Hearts, Infinite Time Badge
+        el('div', { class: 'lp-lesson-topbar' }, [
+          el('button', {
+            type: 'button',
+            class: 'ghost small',
+            text: '✕ Exit Lesson',
+            onClick: () => onAbandon(),
+          }),
+          el('div', { class: 'lp-progress-track', 'aria-label': `Exercise ${stepIndex + 1} of ${exercises.length}` }, [
+            el('div', { class: 'lp-progress-fill', style: `width: ${progressPct}%;` }),
+          ]),
+          el('div', { class: 'lp-hearts-wrap' }, [renderheartsBar()]),
+          el('span', { class: 'badge', title: 'Unlimited time for learning', text: '∞ Time' }),
+        ]),
+
+        // Grammar Tip Bar
+        el('div', { class: 'lp-lesson-tip-bar' }, [
+          el('span', { class: 'badge badge-accent', text: `${course.flag} ${lesson.title}` }),
+          el('span', { class: 'muted small', text: `💡 Tip: ${lesson.tip}` }),
+        ]),
+
+        // Exercise Prompt Heading
+        el('div', { class: 'lp-exercise-card' }, [
+          el('span', {
+            class: 'section-label',
+            text: `Exercise ${stepIndex + 1} of ${exercises.length}`,
+          }),
+          el('h2', { class: 'lp-exercise-prompt', text: ex.prompt }),
+          exerciseBody,
+          feedbackSlot,
+        ]),
+      ]),
+    );
+  }
+
+  renderStep();
 }
 
 export { render };

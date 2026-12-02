@@ -1,6 +1,6 @@
 # Product Brief — LearningHub
 
-**Status:** Draft v5
+**Status:** Final v6 (reconciled with built application)
 **Author:** Daniel Skotheimsvik, with AI support (BMAD Analyst role)
 **Course:** IBE160 Programmering med KI, Høgskolen i Molde, autumn 2026
 **Supersedes:** the earlier GameHub concept — see §14 Project history
@@ -9,19 +9,16 @@
 
 ## 0. Executive Summary
 
-LearningHub is a browser-based training site where you practise everyday skills in short, score-driven rounds and watch your numbers go up.
+LearningHub is a browser-based training and learning platform where you practise everyday skills in short, score-driven daily rounds and structured long-term lessons, and watch your numbers and mastery grow over time.
 
-The site is organised into **categories** — Math, Memory and Geography — and each category holds several **trainers**, which are the individual games. Geography alone has three: guess the country from its flag, from its outline, or name its capital.
+The site is organised into two complementary spaces:
 
-Every trainer offers all four difficulty bands, from **Beginner to Expert**, and each band is its own puzzle with its own daily attempt. Pick Intermediate in the morning and Expert in the evening if you like — they are separate puzzles and separate records. Within a band, **everyone in the world gets the same puzzle that day**, so a score actually means something. Miss a day? The **archive** lets you play any previous day you have not yet attempted.
+1. **Daily Drills (`Today` tab):** Twelve competitive daily trainers grouped across categories — **Word Rush**, **Word Chain**, **Timeline Sort**, **ConnectionGrid**, **Math Blitz**, **Memory** (*Pattern Memory*, *Figure Pairs*), **Geography** (*Flag Guesser*, *Country Guesser*, *Capital Guesser*, *Border Hop*), and **People Guesser**.
+2. **Learning Path (`Learning Path` tab):** A Duolingo-inspired stepping-stone curriculum designed for **learning over time** rather than speed. Players can select between **Norwegian (`Norsk`)** and **English**, switch between languages at any time with independent saved progress, and complete one untimed lesson per day per language with 5 hearts (lives), interactive exercises (word-bank sentence building, multiple-choice translation, fill-in-the-blank, and vocabulary pair matching), grammar tips, and a personal vocabulary bank.
 
-Alongside the daily puzzles there is a **practice mode**: unlimited, unscored, and fully configurable. This is where the filters live. Want only algebra and trigonometry? Want a 6×6 memory board? Practice mode gives you every knob. Daily puzzles deliberately give you none, because a shared puzzle stops being shared the moment two players configure it differently.
+Within every daily drill variant, **everyone in the world gets the exact same puzzle that day**, generated deterministically from trainer + variant + date, so a score on the **real-time multi-device Daily & All-Time Leaderboards** genuinely compares like with like. Miss a day? The **archive** lets you play any previous day you have not yet attempted.
 
-Every trainer runs on one reusable **Drill Engine** with the same core loop — prompt → answer → instant feedback → score/streak → next — but each trainer decides how its round *ends*: against a clock, or against a limited number of lives.
-
-The problem it solves: people who want to get better at a concrete, useful skill are stuck between full courses that are too slow and single-purpose apps that do not talk to each other. LearningHub gives many skills one consistent practice loop, one progress history, and a daily rhythm that turns practice into a habit.
-
-Version 1 is a static site — HTML, CSS, JavaScript, content in JSON files, progress in `localStorage`. No third-party APIs, no paid services, no login. A reviewer can clone the repository, open the page, and use the whole application.
+Alongside the daily puzzles there is a **practice mode**: unlimited, unscored, and fully configurable. Every daily trainer runs on one reusable **Drill Engine** with the same core loop — prompt → answer → instant feedback → score/streak → next.
 
 ---
 
@@ -224,16 +221,23 @@ The cast is deliberately international: Fela Kuti and Ravi Shankar alongside Mic
 
 Answers are typed rather than picked from a list. Four options would give a clue this specific away, and the point of seeing the name after a wrong guess is that you did not already have it in front of you. A surname on its own is accepted, and spelling is forgiving about accents — *Pele* passes for *Pelé*.
 
-### 6.5 Later phases
+### 6.5 Word, Logic & Chronology Trainers (Implemented in v6)
 
-| Category | Trainer | Phase |
-|---|---|---|
-| Language | Spelling and vocabulary | 2 |
-| Music | Note reading, ear training | 2 |
-| Chess | Tactical pattern trainer | 2 |
-| Math | Unit conversion, estimation | 2 |
-| Geography | Population and area comparison | 3 |
-| Code | Syntax trainer | 3 |
+| Category / Trainer | Round mode | What you do | Phase |
+|---|---|---|---|
+| **Word Rush** | Timed (30s per word, reset on hit) | Name as many certified items as possible in today's category starting with today's required letter (first name / stage name must start with the required letter) | 1 |
+| **Word Chain** | Timed (20s per link) | Build the longest unbroken chain where each word in the category starts with the last letter of the previous word | 1 |
+| **Timeline Sort** | Lives (3) | Place historical, scientific, and cultural events in chronological order on a responsive, accessible timeline | 1 |
+| **ConnectionGrid** | Lives (4) | Group 16 words into 4 hidden 4-word thematic categories | 1 |
+| **Border Hop** (Geography) | Lives (3) | Travel overland from a starting country to a destination country by naming each neighbouring border crossing along the shortest path | 1 |
+
+### 6.6 Learning Path — Long-Term Language Curriculum (Implemented in v6)
+
+Separated into its own top-level **Learning Path** tab so players have both quick daily competitive drills (`Today`) and calm, cumulative skill building (`Learning Path`):
+
+- **Languages:** **Norwegian (`Norsk Bokmål`)** and **English (`Fluency & Idioms`)**, switchable at any time with independent saved progress, XP, crowns, daily streaks, and vocabulary banks.
+- **Pacing:** 1 lesson round per day per language (unlimited in Admin Mode), **infinite time** (no countdown clock), and **5 hearts (lives)** per lesson.
+- **Duolingo-inspired exercise formats:** Word-bank sentence construction, multiple-choice translation, contextual fill-in-the-blank, and 4-pair vocabulary matching, accompanied by grammar tips and instant explanatory feedback.
 
 ---
 
@@ -404,5 +408,6 @@ Phase 1 is the only committed scope for this course.
 | 2026-10-10 | Brief revised to v4: **difficulty selection removed**, with the date assigning the band; **Memory redefined** as an endless visual tile grid; added comparison against previous attempt and all-time best |
 | 2026-11-02 | v1 implemented, tested and published to Vercel. Product name confirmed as LearningHub; Memory confirmed as a set-based rather than sequence-based task |
 | 2026-11-02 | Brief revised to v5 after a structural redesign. **Difficulty selection returns**, reversing v4 — but in a stronger form: rather than the date assigning one band to everyone, every trainer offers all four bands, and **each band is an independent daily puzzle with its own attempt and its own record**. Comparability is preserved within a band, while the player regains control. Trainers are now grouped into **categories**, and the catalogue grows from three trainers to six: Math holds Mental Math Sprint with algebra and trigonometry at Expert; Memory holds Pattern Memory and the new Figure Pairs; Geography splits into Flag, Outline and Capital guessers, taking the hint mechanic from Worldle. **Practice mode** is introduced as the home for all filters, keeping daily puzzles configuration-free and therefore comparable. **Memory drops difficulty bands entirely** in favour of board sizes, because a random pattern cannot meaningfully be authored as "intermediate" |
+| 2026-11-15 | Brief revised to **Final v6** to reconcile with the complete deployed application: 12 daily trainers across 10 categories (adding **Word Rush**, **Word Chain**, **Timeline Sort**, **ConnectionGrid**, and **Border Hop**), GitHub OAuth sign-in, real-time multi-device **Daily & All-Time Leaderboards**, strict first-name/certified-entry validation in Word Rush & Word Chain, responsive mobile/accessibility (UU) timeline layout, and the dedicated **Learning Path** tab for Duolingo-inspired long-term **Norwegian** and **English** language learning |
 
-**Where the BMAD flow stands:** brief v5 is complete. The PRD is being rewritten to match, after which the implementation is rebuilt against it.
+**Where the BMAD flow stands:** Product Brief v6, PRD v5, implementation, automated test suite, and Reflection Report (`docs/refleksjonsrapport.md`) are complete and synchronised.

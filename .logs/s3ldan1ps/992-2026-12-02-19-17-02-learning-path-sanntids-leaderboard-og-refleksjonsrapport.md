@@ -30,7 +30,7 @@ Brukeren ba om fem hovedleveranser før ferdigstilling:
 - **Ny Learning Path-fane (`src/core/learning-path.js`, `src/core/storage.js`, `index.html`, `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
   - Implementert Duolingo-inspirert språklæringssti med **Norwegian (`Norsk Bokmål`)** og **English (`Fluency & Idioms`)**, språkbytte når som helst med lagret progresjon (`learninghub.v1.learningPath`), 1 leksjon per dag per språk, uendelig tid (`∞ Time`), 5 hjerter (`❤️`), grammatikktips, ordforrådsbank og 4 oppgavetyper (`word-bank`, `multiple-choice`, `fill-blank`, `match-pairs`).
 - **Dokumentasjon og Refleksjonsrapport (`docs/refleksjonsrapport.md`, `product-brief.md`, `docs/PRD.md`, `README.md`):**
-  - Skrev komplett refleksjonsrapport i `docs/refleksjonsrapport.md` etter vurderingskriteriene (utviklingsprosess/utfordringer/løsninger, kritisk vurdering av KI, og etiske/teknologiske implikasjoner).
+  - Skrev komplett refleksjonsrapport i `docs/refleksjonsrapport.md` etter vurderingskriteriene (utviklingsprosess/utfordringer/løsninger, kritisk vurdering av KI, etiske/teknologiske implikasjoner, samt personlig læringsutbytte rundt KI-kommunikasjon/prompting, GitHub og produkt-tenkning).
   - Oppdaterte `product-brief.md` (Final v6), `docs/PRD.md` (Final v5.0, inkl. alle punkter fra `docs/tilbakemelding-prd.md`) og `README.md`.
 - **Tester (`tests/trainers.test.js`):**
   - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).

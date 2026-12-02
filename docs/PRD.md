@@ -1,22 +1,33 @@
 # Product Requirements Document — LearningHub v1
 
-**Status:** Draft v4
+**Status:** Final v5.0 (reconciled with built application & PRD feedback)
 **Author:** Daniel Skotheimsvik, with AI support (BMAD Product Manager role)
 **Course:** IBE160 Programmering med KI, Høgskolen i Molde, autumn 2026
-**Source document:** [product-brief.md](../product-brief.md) (Draft v5)
-**Date:** 2026-11-02
+**Source document:** [product-brief.md](../product-brief.md) (Final v6)
+**Date:** 2026-11-15
 
-> Written in English to match the product brief. The README is in Norwegian for the course.
+> Written in English to match the product brief. The README and Reflection Report are in Norwegian for the course.
 
 ---
 
 ## 1. Purpose and Scope
 
-This document turns the LearningHub product brief into numbered, testable requirements that architecture, stories and tests trace back to.
+This document turns the LearningHub product brief into numbered, testable requirements that architecture, stories and tests trace back to. It is self-contained so that UX, architecture, and test cases can be verified directly against this specification.
 
-**In scope:** everything listed as v1 in brief §7 — the Drill Engine with three round modes, the category/trainer/topic hierarchy, player-chosen difficulty bands, board sizes for Memory, deterministic daily puzzles, one attempt per trainer per variant per day, the archive, practice mode with filters, six trainers across three categories, results comparison, progress charts, weak-topic tracking, `localStorage` persistence, theming and accessibility.
+**In scope:**
+- The shared **Drill Engine** with three round modes (`timed`, `lives`, `completion`)
+- The **category / trainer / topic** hierarchy across **12 trainers in 10 categories**:
+  - *Word Rush*, *Word Chain*, *Timeline Sort*, *ConnectionGrid*, *Math Blitz (Mental Math)*, *Pattern Memory*, *Figure Pairs*, *Flag Guesser*, *Country Guesser (Outline Guesser)*, *Capital Guesser*, *Border Hop*, and *People Guesser (Famous People)*
+- Separate **Learning Path** tab for Duolingo-inspired long-term language learning (**Norwegian** and **English** courses, switchable anytime with saved progress, 1 untimed lesson per day per language, 5 hearts)
+- Deterministic daily puzzles, one scored attempt per trainer per variant per day, the archive (back to `2026-10-01`), and practice mode with filters
+- GitHub OAuth sign-in and real-time multi-device **Daily & All-Time Leaderboards**
+- Results comparison, SVG progress charts, weak-topic tracking, `localStorage` persistence, dark/light theming, and full keyboard/mobile accessibility (UU).
 
-**Out of scope:** everything in brief §7 "Deferred" and "Explicitly out of scope" — accounts, server storage, enforced daily limits, filters inside daily puzzles, difficulty bands for Memory, recorded practice statistics, leaderboards, day-streak tracking, spaced repetition, third-party APIs, AI features inside the app.
+**Non-Goals (Explicitly Out of Scope):**
+- Paid third-party APIs or proprietary SDKs that prevent a reviewer from running the repository locally after cloning
+- Generative AI or LLM inference inside the runtime application (AI is used to *build* and *verify* the repository, keeping the app deterministic and fast)
+- Filters inside daily puzzles (a configurable daily puzzle is no longer a shared competitive puzzle)
+- Difficulty bands for Memory trainers (replaced by board sizes grounded in the Corsi block-tapping test)
 
 **Primary user:** the everyday self-improver, per brief §4.
 
@@ -28,9 +39,39 @@ This document turns the LearningHub product brief into numbered, testable requir
 | `NFR-n` | Non-functional requirement |
 | `E-n` | Epic |
 | `US-n.n` | User story |
-| `S-n` | Success criterion from brief §9 |
+| `S-n` | Success criterion (§1.2) |
 
 Priority uses MoSCoW: **M** = must, **S** = should, **C** = could. Every **M** requirement must be implemented for v1 to be done.
+
+### 1.2 Normative Success Criteria (S1–S25)
+
+| ID | Measurable Success Criterion |
+|---|---|
+| **S1** | A round records the exact score, accuracy, and best streak, and the result survives a page reload. |
+| **S2** | All 12 trainers run the full loop without errors across every variant they offer. |
+| **S3** | Question generators produce only valid questions (Mental Math never divides by zero; algebra solutions are integers; trigonometry uses exact values). |
+| **S4** | Answer checking accepts correct answers and rejects invalid ones, enforcing first-name/stage-name matching and certified entries in Word Rush & Word Chain. |
+| **S5** | Each round ends on its declared end condition (`timed`, `lives`, or `completion`) and ignores late submissions. |
+| **S6** | After five completed puzzles, the SVG progress chart plots five points in puzzle-date order. |
+| **S7** | Weak-area tracking identifies the lowest hit-rate topic with at least 3 prompts asked. |
+| **S8** | Personal best updates only when a round strictly beats the stored best in the trainer's declared `scoreDirection`. |
+| **S9** | Core trainers and bundled assets work without paid keys or external runtime dependencies; network failures degrade gracefully. |
+| **S10** | Every screen (including tile grids and Timeline Sort on mobile and desktop) is operable by keyboard and touch and passes accessibility checks. |
+| **S11** | A reviewer can clone the repository and run `npm run serve` and `npm test` with zero external setup. |
+| **S12** | Identical `(trainerId, variantKey, puzzleDate)` tuples always generate identical prompt sequences. |
+| **S13** | Each `(trainerId, variantKey, puzzleDate)` holds an independent daily attempt; starting a daily round commits the attempt. |
+| **S14** | An archive puzzle is recorded against its own `puzzleDate`, not the date it was played. |
+| **S15** | Pattern Memory generates levels deterministically (+1 tile per level) up to the 67 % Corsi fill ceiling. |
+| **S16** | Results screen accurately reports delta against both the previous attempt and the all-time personal best. |
+| **S17** | Practice and Admin Mode rounds never write to progress history or alter personal bests or leaderboards. |
+| **S18** | Practice-mode filters strictly exclude disabled topics or regions. |
+| **S19** | Figure Pairs ends when all pairs are matched and ranks by fewest mistakes (`scoreDirection: 'lower'`), with time as tie-breaker. |
+| **S20** | Country Guesser reports accurate Haversine distance (km), 8-point compass direction, and proximity percentage. |
+| **S21** | Adding a trainer via `registry.js` requires zero modifications to core engine files. |
+| **S22** | Famous People rounds present 15 distinct people with name-redacted clues and documented CC BY-SA Wikipedia attribution. |
+| **S23** | Every bundled portrait in `portraits.json` has verified free licensing (PD, CC0, CC BY, CC BY-SA) and photographer attribution. |
+| **S24** | Leaderboard scores sync across users and devices in real time via `/api/leaderboard` with automatic background polling. |
+| **S25** | The Learning Path tab provides switchable Norwegian and English courses with saved progress, 1 untimed lesson per day per language, and 5 hearts. |
 
 ---
 
@@ -38,15 +79,17 @@ Priority uses MoSCoW: **M** = must, **S** = should, **C** = could. Every **M** r
 
 | Term | Definition |
 |---|---|
-| **Category** | A skill area holding one or more trainers. v1 ships Math, Memory and Geography |
-| **Trainer** | One game inside a category. v1 ships six |
-| **Topic** | A tagged sub-type of prompt within a trainer, used both for weak-area analysis and as a practice-mode filter. Replaces the term *category* used in earlier versions of this document |
+| **Category** | A skill area holding one or more trainers. The application ships 10 categories on the Today screen |
+| **Trainer** | One daily game inside a category. The application ships 12 daily trainers |
+| **Learning Path** | A dedicated long-term curriculum tab (`Learning Path`) where learners progress through language units (Norwegian & English) at 1 untimed lesson per day per language |
+| **Topic** | A tagged sub-type of prompt within a trainer, used both for weak-area analysis and as a practice-mode filter |
 | **Drill Engine** | Shared runtime owning the loop, answer checking, scoring, streaks, round end conditions, results, persistence, daily attempts and the archive |
 | **Round mode** | How a round ends: `timed`, `lives` or `completion` |
 | **Completion round** | Ends when the board is finished. Used by Figure Pairs |
-| **Band** | A difficulty level — `beginner`, `intermediate`, `advanced` or `expert`. **Chosen by the player** |
+| **Band** | A difficulty level — `beginner`, `intermediate`, `advanced`, `expert` (plus `daily` for single-seed competitive modes). **Chosen by the player** |
 | **Board size** | Memory's replacement for bands, e.g. `4x4`. Chosen by the player |
-| **Variant** | The generic term for whichever axis a trainer uses to split its daily puzzles — a **band** for most trainers, a **board size** for Memory, a **pool** (subject category) for Famous People. A trainer declares which kind it uses |
+| **Pool** | Subject category chosen by the player in Famous People (`all`, `music`, `film`, `sport`, `science`, `history`) |
+| **Variant** | The generic term for whichever axis a trainer uses to split its daily puzzles — a **band**, a **board size**, or a **pool** |
 | **Variant key** | The stable string identifying a variant, e.g. `expert` or `5x5` |
 | **Puzzle** | The deterministic prompt sequence for a given trainer, variant and date |
 | **Puzzle date** | The calendar date a puzzle belongs to, in the user's local time zone |
@@ -428,16 +471,39 @@ The key version moves from `v1` to `v2` because the shape has changed incompatib
 
 ### 4.19 Presentation, theming and accessibility
 
+*(Renumbered to unique IDs FR-175..FR-182 so they do not collide with §4.18b FR-156..FR-174.)*
+
 | ID | Requirement | Priority | Traces to |
 |---|---|---|---|
-| FR-156 | Dark and light mode, with the choice persisted and defaulting to the OS preference | M | — |
-| FR-157 | Every screen is usable with the keyboard alone | M | S10 |
-| FR-158 | Focus moves to the answer input or grid when a round starts and after each answer | M | S10 |
-| FR-159 | Visible focus indicators on all interactive elements, including individual tiles and cards | M | S10 |
-| FR-160 | The layout is usable down to 360 px width, including a 6×6 board | M | — |
-| FR-161 | Feedback, life loss and match results are conveyed by text or icon as well as colour | M | S10 |
-| FR-162 | Score, level, lives and pairs-remaining updates are announced via an ARIA live region | S | S10 |
-| FR-163 | Reduced-motion preference is respected, including card-flip animation | S | S10 |
+| FR-175 | Dark and light mode, with the choice persisted and defaulting to the OS preference | M | — |
+| FR-176 | Every screen is usable with the keyboard alone | M | S10 |
+| FR-177 | Focus moves to the answer input or grid when a round starts and after each answer | M | S10 |
+| FR-178 | Visible focus indicators on all interactive elements, including individual tiles, cards and timeline drop slots | M | S10 |
+| FR-179 | The layout is usable down to 360 px width, including a 6×6 board and vertical mobile Timeline Sort | M | S10 |
+| FR-180 | Feedback, life loss and match results are conveyed by text or icon as well as colour | M | S10 |
+| FR-181 | Score, level, lives and pairs-remaining updates are announced via an ARIA live region | S | S10 |
+| FR-182 | Reduced-motion preference is respected, including card-flip animation | S | S10 |
+
+### 4.20 Word, Logic & Chronology Trainers (FR-183..FR-187)
+
+| ID | Requirement | Priority | Traces to |
+|---|---|---|---|
+| FR-183 | **Word Rush** (`id: 'word-rush'`) and **Word Chain** (`id: 'word-chain'`) enforce that for person/artist categories (Musicians, Famous People, Athletes, Fictional Characters), only the **first name or stage name** determines the required starting letter. Matching by surname alone (e.g. typing `Eric Clapton` or `Clapton` for letter `C`) is rejected | M | S4 |
+| FR-184 | **Word Rush** validates answers against the curated category bank and strict Wikipedia REST Summary / Wikidata entity descriptions (`verifyWordRushCandidateOnline`), rejecting non-certified generic nouns (`moped`, `brick`, `asphalt`, `aspalt`, `ms`, `mp`, etc.) | M | S4 |
+| FR-185 | **Timeline Sort** (`id: 'timeline-sort'`) runs as a 3-lives chronological placement round where each event card can be placed via accessible `<button>` drop slots with keyboard arrow navigation (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`/`Home`/`End`) and vertical mobile layout | M | S5, S10 |
+| FR-186 | **ConnectionGrid** (`id: 'connections'`) presents 16 shuffled terms from 4 daily categories (`Easy`, `Medium`, `Hard`, `Tricky`) with 4 lives and a `"One away!"` hint when 3 of 4 selected tiles match | M | S2, S5 |
+| FR-187 | **Border Hop** (`id: 'border-hop'`) computes a shortest overland country path using BFS over the land-border graph (`borders.js`) and requires the player to name each intermediate and destination country in sequence with 3 lives and SVG neighbour outlines | M | S2, S5 |
+
+### 4.21 Real-Time Multi-Device Leaderboards & Learning Path (FR-188..FR-193)
+
+| ID | Requirement | Priority | Traces to |
+|---|---|---|---|
+| FR-188 | `/api/leaderboard` persists and merges all players' daily and all-time scores across devices using URL-safe hex-encoded chunk keys and `cache: 'no-store'`, so no device overwrites or hides another user's entries | M | S24 |
+| FR-189 | The client leaderboard store (`src/core/leaderboard.js`) automatically backfills local daily round history when signed in via GitHub OAuth and polls `/api/leaderboard` every 12 seconds (plus on tab focus/visibility change and manual `↻ Sync Now`) | M | S24 |
+| FR-190 | The **Learning Path** tab (`src/core/learning-path.js`) provides a Duolingo-inspired stepping-stone curriculum supporting **Norwegian (`no`)** and **English (`en`)** | M | S25 |
+| FR-191 | Learners can switch between **Norwegian** and **English** at any time while preserving independent progress (`XP`, `crowns`, `streak`, `completedLessons`, `masteredWords`) in `localStorage` (`learninghub.v1.learningPath`) | M | S25 |
+| FR-192 | Each language in the Learning Path allows **1 completed lesson round per calendar day** (bypassable in Admin Mode), with **infinite time** (no countdown clock) and **5 hearts (lives)** per lesson | M | S25 |
+| FR-193 | Learning Path lessons combine 4 interactive exercise formats: `word-bank` sentence building, `multiple-choice`, `fill-blank`, and `match-pairs`, plus unit grammar tips and a personal mastered-vocabulary drawer | M | S25 |
 
 ---
 
@@ -454,8 +520,9 @@ The key version moves from `v1` to `v2` because the shape has changed incompatib
 | NFR-7 | No unhandled exception reaches the user; failures degrade to a readable message | Fault-injection tests | S9 |
 | NFR-8 | The application works fully offline after first load | DevTools offline mode | S9 |
 | NFR-8a | Portraits are the exception: they are fetched per prompt, so one not yet seen is unavailable offline. The round degrades to clue-only rather than failing | Manual test offline | FR-170 |
-| NFR-9 | No third-party runtime dependencies, no external network requests, no API keys | Dependency review and network inspection | S9, S11 |
-| NFR-10 | Bundled outline data stays under 400 kB total and is loaded only by the trainer that needs it | Build inspection and network panel | FR-146 || NFR-11 | Stored progress stays below 2 MB after two years of daily play across all trainers and variants | Calculation plus generated-data test | FR-99 |
+| NFR-9 | No third-party runtime npm dependencies; optional serverless sync degrades gracefully offline | Dependency review and network inspection | S9, S11 |
+| NFR-10 | Bundled outline data stays under 400 kB total and is loaded only by the trainer that needs it | Build inspection and network panel | FR-146 |
+| NFR-11 | Stored progress stays below 2 MB after two years of daily play across all trainers and variants | Calculation plus generated-data test | FR-99 |
 | NFR-12 | The app runs in current Chrome, Firefox and Edge | Manual cross-browser check | S11 |
 | NFR-13 | The app runs from a clone with no build step | Fresh-clone test | S11 |
 | NFR-14 | No personal data is collected, transmitted or stored | Code review | — |
@@ -486,6 +553,8 @@ The key version moves from `v1` to `v2` because the shape has changed incompatib
 | E-9 | Weak-topic tracking | Topic aggregation and plain-language analysis | E-2, E-8 |
 | E-10 | UI shell, theming and accessibility | Navigation, archive view, dark/light, keyboard-first, responsive | E-2, E-3 |
 | E-11 | Quality, documentation and release | Cross-browser, accessibility audit, README, deployment | all |
+| E-12 | People category & Famous People trainer | 1134-person international dataset, subject pools, name-redacted clues, and 400 freely licensed bundled portraits | E-2, E-3 |
+| E-13 | Word, Logic, Chronology, Real-Time Leaderboards & Learning Path | Word Rush, Word Chain, Timeline Sort, ConnectionGrid, Border Hop, real-time multi-device Leaderboard sync, and Duolingo-inspired Language Learning Path | E-2, E-3, E-8, E-10 |
 
 **Build order rationale.** E-5 and E-6 are built before the engine contract is frozen, and they stress it in deliberately different ways — a timed round with band-derived parameters against a completion round with a lower-is-better score. That combination is what exposes whether the abstraction holds. E-7 then adds three trainers at once and must require no engine change, which is the real proof.
 
@@ -853,6 +922,28 @@ Format: *As a learner, I want … so that …* Acceptance criteria are Given/Whe
 **US-11.8** — Timer accuracy
 *Given* a mocked clock, *when* a 90 s round runs, *then* the measured duration is within 100 ms. · NFR-2 · *Verifies:* S5
 
+### E-12 — People category & Famous People trainer
+
+**US-12.1** — 15 distinct, fairly clued people per round
+*Given* any subject pool in Famous People (`all`, `music`, `film`, `sport`, `science`, `history`), *when* a daily or archive round is generated, *then* it presents 15 distinct people whose clues contain no unredacted tokens of their name, accepts surname or full name (accent-insensitive), and reveals the full name after a wrong guess. · FR-156 to FR-166, FR-171 to FR-174 · *Verifies:* S22
+
+**US-12.2** — Freely licensed bundled portraits with attribution
+*Given* the 400 bundled portraits in `src/trainers/people/portraits/`, *when* a prompt with a portrait renders, *then* the image loads from the application's own origin with photographer and free-licence attribution displayed, and any person without a portrait remains fully playable by clue alone. · FR-167 to FR-170, NFR-23 · *Verifies:* S23
+
+### E-13 — Word, Logic, Chronology, Real-Time Leaderboards & Learning Path
+
+**US-13.1** — First-name/stage-name matching & certified entries in Word Rush and Word Chain
+*Given* a person category in Word Rush or Word Chain (e.g. Musicians starting with `C`), *when* I submit `Eric Clapton` or `Clapton` or an uncertified common noun (`moped`, `brick`, `asphalt`), *then* it is rejected; *when* I submit `Cher` or `Celine Dion`, *then* it is accepted. · FR-183, FR-184 · *Verifies:* S4
+
+**US-13.2** — Mobile & keyboard-accessible Timeline Sort
+*Given* Timeline Sort on a mobile screen (`≤768 px`) or using only a keyboard, *when* I navigate drop slots with arrow keys or tap vertical timeline slots, *then* I can place every event card without horizontal scrolling or mouse drag-and-drop. · FR-178, FR-179, FR-185 · *Verifies:* S5, S10
+
+**US-13.3** — Real-time multi-device Leaderboard sync
+*Given* multiple signed-in users across different devices, *when* any player finishes a daily round or opens the Leaderboards tab, *then* `/api/leaderboard` merges and serves all users' entries in real time with automatic 12-second polling and zero overwritten records. · FR-188, FR-189 · *Verifies:* S24
+
+**US-13.4** — Duolingo-inspired Language Learning Path
+*Given* the **Learning Path** tab, *when* I select **Norwegian** or **English**, *then* I can complete 1 untimed lesson per day per language with 5 hearts across word-bank, multiple-choice, fill-blank, and match-pairs exercises, and switch languages at any time with all progress saved independently. · FR-190 to FR-193 · *Verifies:* S25
+
 ---
 
 ## 8. Traceability to Brief Success Criteria
@@ -860,15 +951,15 @@ Format: *As a learner, I want … so that …* Acceptance criteria are Given/Whe
 | Criterion | Requirements | Stories |
 |---|---|---|
 | S1 — statistics correct and persisted | FR-22, FR-68–73, FR-77, FR-99 | US-2.8, US-2.9, US-8.1, US-8.7 |
-| S2 — all six trainers run across all variants | FR-1, FR-11, FR-12, FR-105, FR-137, FR-138 | US-5.2, US-7.2, US-11.1 |
+| S2 — all trainers run across all variants | FR-1, FR-11, FR-12, FR-105, FR-137, FR-138, FR-186, FR-187 | US-5.2, US-7.2, US-11.1, US-13.2 |
 | S3 — generators produce only valid questions | FR-106–110 | US-5.1, US-5.3, US-5.4 |
-| S4 — answer checking correct and tolerant | FR-63–66, FR-111, FR-115, FR-116, FR-155 | US-2.6, US-5.5, US-6.2, US-7.14 |
-| S5 — rounds end on their own condition | FR-14, FR-16, FR-18, FR-114, FR-140, NFR-2, NFR-3 | US-2.2, US-2.3, US-2.4, US-6.3, US-7.4, US-11.8 |
+| S4 — answer checking correct and tolerant | FR-63–66, FR-111, FR-115, FR-116, FR-155, FR-183, FR-184 | US-2.6, US-5.5, US-6.2, US-7.14, US-13.1 |
+| S5 — rounds end on their own condition | FR-14, FR-16, FR-18, FR-114, FR-140, FR-185–187, NFR-2, NFR-3 | US-2.2, US-2.3, US-2.4, US-6.3, US-7.4, US-11.8, US-13.2 |
 | S6 — progress chart correct | FR-86, FR-87, FR-88 | US-8.9, US-8.10 |
 | S7 — weak topic identified correctly | FR-92–98 | US-9.2, US-9.3 |
 | S8 — personal best per variant, direction-aware | FR-74, FR-75, FR-76, FR-81 | US-6.11, US-8.2, US-8.3, US-8.5 |
-| S9 — offline, no third-party requests | NFR-7, NFR-8, NFR-9, FR-100, FR-143, FR-146 | US-7.1, US-7.5, US-7.8, US-8.14, US-11.2 |
-| S10 — keyboard-only and accessible | FR-61, FR-62, FR-123, FR-133, FR-157–163, NFR-19 | US-6.7, US-10.4, US-10.5, US-11.3 |
+| S9 — offline, no third-party runtime dependencies | NFR-7, NFR-8, NFR-9, FR-100, FR-143, FR-146 | US-7.1, US-7.5, US-7.8, US-8.14, US-11.2 |
+| S10 — keyboard-only and accessible | FR-61, FR-62, FR-123, FR-133, FR-176–182, FR-185, NFR-19 | US-6.7, US-10.4, US-10.5, US-11.3, US-13.2 |
 | S11 — runs from README, no keys | NFR-13, NFR-18, NFR-20, NFR-21 | US-11.5, US-11.6 |
 | S12 — deterministic puzzles | FR-29–33, NFR-4 | US-3.3, US-3.4, US-3.5, US-3.6 |
 | S13 — one attempt per trainer, variant and day | FR-10, FR-10a, FR-10b, FR-27, FR-35–38, FR-41, FR-85 | US-2.11, US-2.11b, US-3.1, US-3.7, US-3.8, US-8.8 |
@@ -882,6 +973,8 @@ Format: *As a learner, I want … so that …* Acceptance criteria are Given/Whe
 | S21 — trainers reachable, engine untouched | FR-2, FR-6, FR-7 | US-1.3, US-7.15 |
 | S22 — Famous People rounds are 15 distinct, fairly clued people | FR-156 to FR-166, FR-171 to FR-174 | US-12.1 |
 | S23 — every bundled portrait is freely licensed and attributed | FR-167 to FR-170, NFR-23 | US-12.2 |
+| S24 — real-time multi-device leaderboard sync | FR-188, FR-189 | US-13.3 |
+| S25 — Duolingo-inspired Language Learning Path | FR-190 to FR-193 | US-13.4 |
 
 Every success criterion is covered by at least one requirement and one story. No requirement exists without a traceable origin in the brief.
 
@@ -928,7 +1021,10 @@ Chosen in the absence of a stated preference, and flagged so they can be overrul
 | v3.2 | 2026-11-02 | Product name and the set-based Memory rule confirmed |
 | v4 | 2026-11-02 | Rewritten against brief v5. **Difficulty selection restored** in a stronger form — four bands per trainer, each an independent daily puzzle with its own record (FR-26 to FR-37). Introduced the **category / trainer / topic hierarchy**, renaming the old weak-area "category" to **topic**. Added **practice mode** as the sole home of filters (FR-45 to FR-58). Added **completion** as a third round mode and **score direction** so a lower score can be better. Catalogue grows from three trainers to six, adding **Figure Pairs**, **Flag Guesser**, **Outline Guesser** and **Capital Guesser**, with Worldle-style distance, direction and proximity hints (FR-148 to FR-152) and bundled Natural Earth outline data. Storage keys move to `v2`. FRs 125 → 163, NFRs 20 → 22, epics 10 → 11, stories 75 → 93, success criteria 17 → 21 |
 | v4.1 | 2026-11-02 | **Starting a daily round now commits the attempt** (FR-10, FR-10a to FR-10d). Quitting records the round as `abandoned` and spends it; switching variant mid-round does the same to the round being left, so it is never a free restart. Practice is exempt. This reverses the previous no-penalty rule, which would otherwise have made the switching rule trivially avoidable. Pattern Memory's fixed board confirmed as intended design rather than an assumption |
-| v4.2 | 2026-11-02 | Reconciled with the built application. **FR-148 rewritten**: the Outline Guesser shows each country up to three times, because a distance hint is worthless if a wrong answer moves straight on to the next shape. Added **FR-10e**, so header navigation cannot be used to walk out of a round for free, and **FR-44a**, documenting that a mid-round reload escapes the commitment rule — the same class of limitation as the soft daily limit || v4.3 | 2026-11-02 | Added the **People** category and the **Famous People** trainer (FR-156 to FR-166, S22): fifteen clues a day, three lives, and a subject chosen before play. This introduced a third variant axis, **pool**, alongside bands and board sizes — the engine already treated a variant as an opaque list of keys, so it needed only the new kind registering. Pattern Memory's limits were re-grounded in the **Corsi block-tapping test**: starting tiles 3 → 2 and the fill ceiling 55 % → 67 %, because Corsi reports an average span of five to six on nine blocks and the old cap stopped a 3×3 board at four tiles, below where an average player would fail. Text matching is now accent-insensitive as FR-64 always required |
+| v4.2 | 2026-11-02 | Reconciled with the built application. **FR-148 rewritten**: the Outline Guesser shows each country up to three times, because a distance hint is worthless if a wrong answer moves straight on to the next shape. Added **FR-10e**, so header navigation cannot be used to walk out of a round for free, and **FR-44a**, documenting that a mid-round reload escapes the commitment rule — the same class of limitation as the soft daily limit |
+| v4.3 | 2026-11-02 | Added the **People** category and the **Famous People** trainer (FR-156 to FR-166, S22): fifteen clues a day, three lives, and a subject chosen before play. This introduced a third variant axis, **pool**, alongside bands and board sizes — the engine already treated a variant as an opaque list of keys, so it needed only the new kind registering. Pattern Memory's limits were re-grounded in the **Corsi block-tapping test**: starting tiles 3 → 2 and the fill ceiling 55 % → 67 %, because Corsi reports an average span of five to six on nine blocks and the old cap stopped a 3×3 board at four tiles, below where an average player would fail. Text matching is now accent-insensitive as FR-64 always required |
 | v4.4 | 2026-11-02 | **Portraits added to Famous People** (FR-167 to FR-170, NFR-23, S23). 133 of 134 people now show a picture, bundled in the repository and served from our own origin. Only public-domain or reuse-permitting licences are included; the one exception, a GFDL image, was excluded because that licence would require shipping its full text. The people list was broadened from 90 to 134 with international coverage. Added **NFR-8a**, admitting that portraits are fetched per prompt and so are not available offline before they have been seen |
 | v4.5 | 2026-11-02 | **Famous People grows from 134 people to 1134** (FR-171 to FR-174). Hand-writing a thousand clues is not realistic, so the bulk is generated: Wikidata ranks people by how many Wikipedias carry an article about them, which is a fame measure that does not favour any one country's press, and the Wikipedia intro becomes the clue once every form of the name is redacted. The 134 hand-written entries move to `people.curated.json` and keep precedence. A person is filed by what their article says rather than by the occupation that found them, because Wikidata has Shakespeare as an actor and Nietzsche as a composer — accurate, but not where a player would look. Portraits are capped at **400**, since picturing all 1134 would add roughly 29 MB to the repository for a game that shows fifteen a day; the cap follows the fame ordering, and FR-170 already covers the rest. **NFR-23** raised from 5 MB to 15 MB to match. Two clue faults found and fixed in the hand-written set and the generator alike: a clue that said "lightning-bolt pose" about Usain Bolt, and pronunciation guides surviving because their parentheses were nested |
+| v5.0 | 2026-11-15 | Resolved all PRD feedback (`docs/tilbakemelding-prd.md`): added normative Success Criteria table S1–S25 (§1.2), explicit Non-Goals (§1), renumbered §4.19 to FR-175..FR-182, fixed NFR-10/11 and v4.2/4.3 table linebreaks, and added Epics **E-12** & **E-13** with stories **US-12.1..12.2** and **US-13.1..13.4** covering the 12 daily trainers, strict first-name/certified Word Rush & Word Chain validation, mobile/UU Timeline Sort, real-time multi-device Leaderboard sync, and the Duolingo-inspired **Learning Path** tab (**Norwegian** & **English**) |
+
 **Status:** implemented and deployed. The application at <https://g138-skotheimsvik.vercel.app/> reflects this document.

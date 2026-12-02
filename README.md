@@ -12,45 +12,55 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Prosjekt: LearningHub
 
-**LearningHub** er en nettside der du trener hverdagsferdigheter i korte, poengdrevne runder. Alle trenerne bruker den samme kjerneløkken:
+**LearningHub** er en nettside der du trener hverdagsferdigheter i korte, poengdrevne dagsrunder (`Today`) og bygger langsiktig språkkompetanse over tid (`Learning Path`). Alle daglige trenere bruker den samme kjerneløkken:
 
 > prompt → svar → umiddelbar tilbakemelding → poeng/streak → neste
 
-Innholdet er delt i tre nivåer: **kategori → trener → tema**.
+Innholdet er delt i to hovedområder:
 
-| Kategori | Trenere |
+1. **Daily Drills (`Today`):** 12 daglige trenere fordelt på kategorier der alle i verden får nøyaktig samme oppgave hver dag.
+2. **Learning Path (`Learning Path`):** En Duolingo-inspirert læringssti der fokuset er **læring over tid** fremfor fart. Du kan velge mellom **Norsk (`Norwegian`)** og **Engelsk (`English`)**, bytte språk når som helst med lagret progresjon, og fullføre én runde per dag per språk med **uendelig tid (`∞ Time`)** og **5 liv (`❤️`)**.
+
+| Kategori / Fane | Trenere / Moduser |
 |---|---|
-| **Word Rush** | Word Rush |
-| **Math** | Mental Math Sprint |
+| **Word Rush** | Word Rush (30 s per ord, kun fornavn/artistnavn og verifiserte svar teller) |
+| **Word Chain** | Word Chain (20 s per ord, kjede der neste ord starter på siste bokstav, kun fornavn/artistnavn) |
+| **Timeline Sort** | Timeline Sort (plasser historiske hendelser kronologisk, tilpasset mobil og tastatur/UU) |
+| **ConnectionGrid** | ConnectionGrid (grupper 16 ord i 4 skjulte kategorier på 4 liv) |
+| **Math Blitz** | Math Blitz / Mental Math Sprint (hoderegning, brøk, røtter, algebra og trigonometri) |
 | **Memory** | Pattern Memory, Figure Pairs |
-| **Geography** | Flag Guesser, Outline Guesser, Capital Guesser |
-| **People** | Famous People |
+| **Geography** | Flag Guesser, Country Guesser (Outline), Capital Guesser, Border Hop |
+| **People Guesser** | People Guesser / Famous People (1134 personer med portrett og navnesladdet hint) |
+| **Learning Path (egen fane)** | Language Learning Path — **Norwegian (Bokmål)** & **English (Fluency & Idioms)** |
 
 ### Du velger nivået selv
 
-Hver trener tilbyr fire vanskelighetsgrader — Beginner, Intermediate, Advanced og Expert — og **hver grad er sin egen dagsoppgave** med eget forsøk og egen rekord. Du kan spille Beginner om morgenen og Expert om kvelden; det er to forskjellige oppgaver.
+Hver trener tilbyr sine egne varianter (vanskelighetsgrader som Beginner–Expert, brettstørrelser i Memory, emner i People Guesser eller konkurransevarianten Daily) — og **hver variant er sin egen dagsoppgave** med eget forsøk og egen rekord. Du kan spille Beginner om morgenen og Expert om kvelden; det er to forskjellige oppgaver.
 
-Innenfor én grad er oppgaven **den samme for alle i hele verden den dagen**. Det er det som gjør en poengsum verdt å ha. Oppgavene genereres deterministisk fra treneren, nivået og datoen.
+Innenfor én variant er oppgaven **den samme for alle i hele verden den dagen**. Det er det som gjør en poengsum verdt å ha. Oppgavene genereres deterministisk fra treneren, nivået og datoen.
 
-**Word Rush** gir deg 2 minutter til å gjette så mange ord som mulig i dagens kategori som begynner på dagens startbokstav (eller innenfor 12 spesifikke kategorier som Sport, Video Games, Weapons & Items in Fortnite, Rockstar Games, Food, Music, Movies, Countries, Capitals, Actors, Musicians og Athletes). Startbokstaven er alltid garantert å ha minst 5 gyldige svar i kategorien, ordhjelp/autocomplete er deaktivert slik at du må stave riktig selv, og etter at tiden er ute vises hele fasiten med alle mulige svar.
+**Word Rush og Word Chain** krever at svar i person-/artistkategorier (Musicians, Famous People, Athletes, Fictional Characters) alltid må matche på **fornavn eller offisielt artistnavn** — etternavn alene eller etternavnsforbokstav godtas ikke (er bokstaven `C` i Musicians, godtas f.eks. `Cher` eller `Celine Dion`, men ikke `Eric Clapton` eller `Clapton`). I tillegg sjekkes svar mot kuratert database og streng Wikipedia/Wikidata-verifisering slik at uverifiserte hverdagsord (`moped`, `brick`, `asphalt`, `ms`, `mp` osv.) avvises.
 
-Hukommelse er et annet unntak: et tilfeldig mønster kan ikke meningsfullt forfattes som «intermediate», så der velger du **brettstørrelse** i stedet. Hver størrelse er sin egen dagsoppgave med sin egen rekord.
+**Timeline Sort** har et responsivt og universelt utformet (UU) grensesnitt som fungerer sømløst både på mobil (vertikal tidslinje med tydelige plasseringsknapper) og med tastatur (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown` mellom plasseringsfeltene).
 
-Famous People lar deg velge **emne** — alt, musikk, film, sport, vitenskap eller historie. Hvert emne er sin egen dagsoppgave, så å være god på musikk telles for seg. Lista er på 1134 personer, og **100 % av personene** vises med portrettbilde (enten bundlet WebP eller Wikimedia Commons `Special:FilePath` med SVG-monogram som nettverks-fallback) i tillegg til hintet.
+**Learning Path** skiller seg fra de raske dagsrundene ved at målet er varig læring over tid:
+- Velg mellom **Norsk** og **Engelsk** og bytt fritt mellom språkene når som helst — progresjon (`XP`, `crowns`, `streak`, fullførte leksjoner og ordforråd) lagres separat per språk.
+- Én leksjonsrunde per dag per språk (ubegrenset i Admin Mode), **uendelig tid** og **5 hjerter (liv)**.
+- Fire interaktive oppgavetyper inspirert av Duolingo: setningsbygging med ordbank (`word-bank`), flervalg (`multiple-choice`), fyll inn manglende ord (`fill-blank`) og ordpar-matching (`match-pairs`), kombinert med grammatikktips og egen ordliste.
 
 ### Rundene slutter på tre måter
 
 | Modus | Slutter når | Brukes av |
 |---|---|---|
-| **Timed** | Tiden går ut | Word Rush (120 s), Mental Math Sprint |
-| **Lives** | Du er tom for liv | Geografi-trenerne (3 liv), Famous People (3 liv), Pattern Memory (1 liv) |
+| **Timed** | Tiden går ut | Word Rush (30 s per ord, nullstilles ved treff), Word Chain (20 s per ord), Math Blitz |
+| **Lives** | Du er tom for liv | Geografi-trenerne (3 liv), Border Hop (3 liv), Timeline Sort (3 liv), ConnectionGrid (4 liv), People Guesser (3 liv), Pattern Memory (1 liv), Learning Path (5 hjerter) |
 | **Completion** | Brettet er tomt | Figure Pairs |
 
-Figure Pairs scorer **feil**, ikke riktige — der er lavest best. Famous People gir deg 15 personer per dag: gjetter du feil, får du se navnet før du går videre. I Geografi og Famous People får du i fritekst-modus en live **autocomplete-liste** (skriv f.eks. `AL` for å se `Albania`, `Algeria`) og **autokorrektur** som retter små tastefeil til nærmeste gyldige svar ved innsending.
+Figure Pairs scorer **feil**, ikke riktige — der er lavest best. People Guesser gir deg 15 personer per dag: gjetter du feil, får du se navnet før du går videre. I Geografi og People Guesser får du i fritekst-modus en live **autocomplete-liste** (skriv f.eks. `AL` for å se `Albania`, `Algeria`) og **autokorrektur** som retter små tastefeil til nærmeste gyldige svar ved innsending.
 
-### GitHub-innlogging og Leaderboards
+### GitHub-innlogging og sanntids Leaderboards på tvers av enheter
 
-Før man spiller logger man inn med GitHub-brukernavnet sitt (`src/core/auth.js`). Innloggingen henter profil og avatar fra GitHub API (med offline-fallback) og knytter rundene dine til **Daily** og **All-Time Leaderboards** (`src/core/leaderboard.js`), der kun ekte spilte runder rangeres.
+Spillere logger inn med GitHub OAuth (`src/core/auth.js`, `/api/github-auth`). Rundene synkroniseres automatisk til skybasert **Daily** og **All-Time Leaderboards** (`src/core/leaderboard.js`, `/api/leaderboard`). Leaderboardet støtter sanntidsoppdatering på tvers av alle brukere og enheter med automatisk bakgrunnssynkronisering hvert 12. sekund, synkronisering ved fanebytte, manuell `↻ Sync Now`-knapp og automatisk etterfylling av tidligere spilte lokale runder.
 
 ### Å starte en runde forbruker forsøket
 
@@ -125,11 +135,15 @@ Oppsettet ligger i [vercel.json](vercel.json):
 
 ```
 index.html              Inngangsside
-src/core/               Drill Engine — ren logikk, ingen DOM
+api/                    Vercel Serverless Functions (GitHub OAuth og sanntids Leaderboard-API)
+docs/                   Dokumentasjon, PRD og Refleksjonsrapport
+  PRD.md                Product Requirements Document (v5.0)
+  refleksjonsrapport.md Refleksjonsrapport (30 % av sluttmappe i IBE160)
+src/core/               Drill Engine & Learning Path — ren logikk, ingen DOM
   rng.js                Deterministisk tilfeldighet (mulberry32 + FNV-1a)
   clock.js              Injiserbar klokke og lokale datoer
-  variants.js           Nivåer og brettstørrelser — aksen en trener deler oppgavene sine langs
-  answer.js             Svarsjekking og normalisering
+  variants.js           Nivåer, brettstørrelser og emner — aksen en trener deler oppgavene sine langs
+  answer.js             Svarsjekking, normalisering og fornavn-/artistnavnsregler
   scoring.js            Poeng, nøyaktighet, streaks og score-retning
   round.js              Rundeløkke med timed-, lives- og completion-modus
   progress.js           Forsøk, rekorder per nivå og sammenligning
@@ -138,21 +152,25 @@ src/core/               Drill Engine — ren logikk, ingen DOM
   weak-areas.js         Analyse av svake temaer
   archive.js            Arkiv over tidligere dager
   registry.js           Registreringskontrakt for kategorier og trenere
-  auth.js               GitHub-innlogging og sesjonslagring
-  leaderboard.js        Daily og All-Time Leaderboards for ekte spillere
+  auth.js               GitHub OAuth-innlogging og sesjonslagring
+  leaderboard.js        Sanntids Daily og All-Time Leaderboards på tvers av enheter
+  learning-path.js      Duolingo-inspirert språk-læringssti (Norsk og Engelsk)
 src/trainers/           En mappe per kategori
-  index.js              Eneste sted som kjenner hele katalogen
-  word-rush/            Word Rush (2-minutters ordjakt med daglig kategori og startbokstav)
-  math/                 Mental Math Sprint
+  index.js              Eneste sted som kjenner hele katalogen (12 trenere)
+  word-rush/            Word Rush (ordjakt med fornavn-regel og streng online-verifisering)
+  word-chain/           Word Chain (ordkjede der neste ord starter på siste bokstav)
+  timeline/             Timeline Sort (kronologisk plassering, mobil- og UU-tilpasset)
+  connections/          ConnectionGrid (grupper 16 ord i 4 kategorier)
+  math/                 Math Blitz / Mental Math Sprint
   memory/               Pattern Memory og Figure Pairs
-  geography/            Delt innhold, geo-matematikk og de tre trenerne
-  people/               Famous People, personlista og portrettene
+  geography/            Delt innhold, geo-matematikk, Flag, Country, Capital og Border Hop
+  people/               People Guesser / Famous People, personlista og portrettene
 src/ui/                 DOM, visninger, rundevisning og stilark
-tests/                  Testsuite
+tests/                  Testsuite (engine, matrix og trainers)
 tools/build-outlines.js Forfatterverktøy: TopoJSON → SVG-omriss
 tools/build-people.js   Forfatterverktøy: personlista fra Wikidata og Wikipedia
 tools/build-people-images.js  Forfatterverktøy: fritt lisensierte portretter
-tools/serve.js          Lokal statisk server
+tools/serve.js          Lokal utviklingsserver (inkl. lokal emulering av /api/leaderboard)
 vercel.json             Publiseringsoppsett
 ```
 
@@ -162,11 +180,12 @@ Skillet mellom `src/core/` og `src/ui/` er bevisst: all logikk som er verdt å t
 
 | Fase | Status |
 |---|---|
-| Product brief | Ferdig (v5) — [product-brief.md](product-brief.md) |
-| PRD | Ferdig (v4.6) — [docs/PRD.md](docs/PRD.md) |
+| Product brief | Ferdig (Final v6) — [product-brief.md](product-brief.md) |
+| PRD | Ferdig (Final v5.0) — [docs/PRD.md](docs/PRD.md) |
+| Refleksjonsrapport | Ferdig — [docs/refleksjonsrapport.md](docs/refleksjonsrapport.md) |
 | Arkitektur | Avklart i koden — se §9-beslutningene nedenfor |
-| Epics og stories | Definert i PRD |
-| Implementasjon | Implementert — motor, åtte trenere i fem kategorier, GitHub-innlogging, leaderboards, arkiv, practice mode, progresjon og UI |
+| Epics og stories | Definert i PRD (E-1 til E-13) |
+| Implementasjon | Implementert — motor, 12 daglige trenere, egen **Learning Path**-fane (Norsk og Engelsk), GitHub OAuth, sanntids multi-enhets leaderboards, arkiv, practice mode, progresjon og UI |
 | Publisering | Publisert — <https://g138-skotheimsvik.vercel.app/> |
 
 PRD-en inneholder funksjonelle og ikke-funksjonelle krav, epics og brukerhistorier med akseptansekriterier, samt en sporbarhetsmatrise mot suksesskriteriene i briefen.

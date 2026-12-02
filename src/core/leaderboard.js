@@ -62,6 +62,17 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
   }
   // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}> }
   let state = storage.read(STORAGE_KEYS.leaderboard, { entries: [] });
+  const listeners = new Set();
+
+  function notifyListeners() {
+    for (const fn of listeners) {
+      try {
+        fn(state.entries);
+      } catch {
+        /* ignore listener errors */
+      }
+    }
+  }
   if (!Array.isArray(state?.entries)) {
     state = { entries: [] };
   } else {
@@ -128,6 +139,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
 
     if (changed) {
       persist();
+      notifyListeners();
     }
     return state.entries;
   }
@@ -303,5 +315,11 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     dailyLeaderboard,
     allTimeLeaderboard,
     allEntries: () => [...state.entries],
+    subscribe(listener) {
+      if (typeof listener === 'function') {
+        listeners.add(listener);
+      }
+      return () => listeners.delete(listener);
+    },
   };
 }
