@@ -1,0 +1,39 @@
+# Learning Path, sanntids Leaderboard, Word Rush-validering, mobil/UU Timeline Sort og Refleksjonsrapport
+
+## 2026-12-02 kl. 19:17 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om fem hovedleveranser før ferdigstilling:
+1. Oppdatere og samkjøre dokumentasjonen (`product-brief.md`, `docs/PRD.md`, `README.md`) med den ferdige applikasjonen og rette alle punkter fra `docs/tilbakemelding-prd.md`.
+2. Skrive og legge inn **Refleksjonsrapporten (30 %)** i repoet (`docs/refleksjonsrapport.md`).
+3. Lage en ny toppfane **Learning Path** inspirert av Duolingo for langsiktig læring over tid, med språklæring i **Norsk** og **Engelsk** (mulighet til å bytte språk når som helst med lagret progresjon, 1 runde per dag per språk, uendelig tid og 5 liv).
+4. Fikse sanntids **Leaderboard**-synkronisering slik at alle brukere og enheter ser hverandres oppdaterte poengsummer i sanntid, ikke bare siste tilkoblede enhet.
+5. Oppdatere eksisterende spillmoduser: i **Word Rush** og **Word Chain** skal kun fornavn/artistnavn telle for startbokstav (ikke etternavn som *Eric Clapton* under `C`), og kun sertifiserte/verifiserte svar skal godkjennes (avvise ord som `moped`, `brick`, `asphalt`, `ms`, `mp`); i **Timeline Sort** skal UI og universell utforming (UU) forbedres for mobil og tastatur.
+
+### Plan
+- Stramme inn `buildPersonEntry` og `matchWordRushEntry` i `src/core/answer.js` samt `wordsForCategoryAndLetter` og `verifyWordRushCandidateOnline` i `src/trainers/word-rush/index.js`.
+- Fikse sky-lagringen i `api/leaderboard.js` (bytte fra URL-ustabil `base64url` i sti-segmenter til URL-sikker heksadesimal koding + `cache: 'no-store'`), legge til reaktiv `subscribe()` i `src/core/leaderboard.js`, automatisk tilbakefylling av lokal progresjon og 12-sekunders sanntids-polling i `src/ui/app.js`.
+- Redesigne `renderTimelineSort` i `src/ui/round-view.js` og `src/ui/styles.css` med semantiske `<button>`-plasseringsfelt, full piltastnavigasjon (`ArrowLeft`/`Right`/`Up`/`Down`/`Home`/`End`), skjermleser-etiketter og vertikal mobil-tidslinje ved `@media (max-width: 768px)`.
+- Bygge `src/core/learning-path.js` med kurs i **Norwegian (Bokmål)** og **English (Fluency & Idioms)** og koble det inn som egen toppfane (`Learning Path`) i `index.html`, `src/ui/views.js`, `src/ui/app.js` og `src/ui/styles.css`.
+- Skrive `docs/refleksjonsrapport.md` og oppdatere `product-brief.md`, `docs/PRD.md` og `README.md`.
+- Utvide testsuiten i `tests/trainers.test.js` og verifisere med `npm test`.
+
+### Resultat
+- **Word Rush & Word Chain (`src/core/answer.js`, `src/trainers/word-rush/index.js`):**
+  - Fjernet automatisk etternavnssplitting slik at kun fornavn eller offisielt artistnavn bestemmer startbokstaven (*Eric Clapton* er kun gyldig på `E`, aldri `C`, og `Clapton` alene avvises).
+  - Fjernet løse iTunes- og Wikipedia-fritekstsøk i `verifyWordRushCandidateOnline`. Krever nå eksakt tittelmatch mot Wikipedia REST Summary API eller Wikidata-entiteter med ordgrense-sjekk mot sertifiserte kategorinøkkelord, samt blokkliste (`NON_CERTIFIED_BLOCKLIST`) for hverdagsord og forkortelser (`moped`, `brick`, `asphalt`, `aspalt`, `ms`, `mp` osv.). Økte lagringsnøkkel til `learninghub.v3.learnedWords`.
+- **Sanntids multi-enhets Leaderboard (`api/leaderboard.js`, `src/core/leaderboard.js`, `src/ui/app.js`, `src/ui/views.js`):**
+  - Byttet KV-koding i `api/leaderboard.js` til ren lowercase hex (`encodeSafeHex` / `decodeSafeText`) med `cache: 'no-store'` og parallell chunk-lesing/skriving.
+  - La til `subscribe(listener)` i `createLeaderboardStore`, automatisk `backfillLocalProgressToLeaderboard()` ved oppstart/innlogging, 12-sekunders bakgrunns-polling + synk ved `visibilitychange`/`focus`, samt `Live Sync`-indikator og `↻ Sync Now`-knapp i UI.
+- **Timeline Sort mobil-UI og UU (`src/ui/round-view.js`, `src/ui/styles.css`):**
+  - Erstattet horisontale `div`-elementer med tilgjengelige `<button class="timeline-drop-zone">`-knapper, full tastaturnavigasjon, beskrivende `aria-label` og vertikal tidslinjelayout på skjermer `≤ 768 px`.
+- **Ny Learning Path-fane (`src/core/learning-path.js`, `src/core/storage.js`, `index.html`, `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - Implementert Duolingo-inspirert språklæringssti med **Norwegian (`Norsk Bokmål`)** og **English (`Fluency & Idioms`)**, språkbytte når som helst med lagret progresjon (`learninghub.v1.learningPath`), 1 leksjon per dag per språk, uendelig tid (`∞ Time`), 5 hjerter (`❤️`), grammatikktips, ordforrådsbank og 4 oppgavetyper (`word-bank`, `multiple-choice`, `fill-blank`, `match-pairs`).
+- **Dokumentasjon og Refleksjonsrapport (`docs/refleksjonsrapport.md`, `product-brief.md`, `docs/PRD.md`, `README.md`):**
+  - Skrev komplett refleksjonsrapport i `docs/refleksjonsrapport.md` etter vurderingskriteriene (utviklingsprosess/utfordringer/løsninger, kritisk vurdering av KI, og etiske/teknologiske implikasjoner).
+  - Oppdaterte `product-brief.md` (Final v6), `docs/PRD.md` (Final v5.0, inkl. alle punkter fra `docs/tilbakemelding-prd.md`) og `README.md`.
+- **Tester (`tests/trainers.test.js`):**
+  - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
