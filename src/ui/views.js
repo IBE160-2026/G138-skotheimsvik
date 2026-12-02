@@ -1528,18 +1528,6 @@ export function leaderboardView({
     .sort((a, b) => (a > b ? -1 : a < b ? 1 : 0))
     .slice(0, 12);
 
-  const syncSchedule =
-    typeof leaderboard.getSyncSchedule === 'function' ? leaderboard.getSyncSchedule() : null;
-  const nextUpdateMinutes = syncSchedule
-    ? Math.max(1, Math.ceil((syncSchedule.msUntilNextUpdate ?? 0) / 60000))
-    : 120;
-  const nextUpdateHours = Math.floor(nextUpdateMinutes / 60);
-  const nextUpdateRemMinutes = nextUpdateMinutes % 60;
-  const nextUpdateLabel =
-    nextUpdateHours > 0
-      ? `${nextUpdateHours}h ${nextUpdateRemMinutes}m`
-      : `${nextUpdateRemMinutes}m`;
-
   return el('section', { class: 'leaderboards-screen' }, [
     el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
     el('div', { class: 'leaderboard-hero' }, [
@@ -1551,19 +1539,18 @@ export function leaderboardView({
               'span',
               {
                 class: 'live-sync-pill',
-                title:
-                  'Your rounds save locally right away and global rankings update every 2 hours',
+                title: 'Scores sync in real time across all connected devices',
               },
               [
                 el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
-                el('span', { text: `Global update every 2h · Next in ${nextUpdateLabel}` }),
+                el('span', { text: 'Real-time cloud sync' }),
               ],
             ),
             onRefresh
               ? el('button', {
                   type: 'button',
                   class: 'sync-inline-btn',
-                  title: 'Sync global leaderboard now',
+                  title: 'Refresh leaderboard now',
                   text: '↻ Sync',
                   onClick: () => onRefresh(),
                 })

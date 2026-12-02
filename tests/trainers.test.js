@@ -54,7 +54,7 @@ import { createPreferencesStore } from '../src/core/preferences.js';
 import { createLearningPathStore, LANGUAGE_COURSES } from '../src/core/learning-path.js';
 import { createStorage, createMemoryBackend } from '../src/core/storage.js';
 import { createRound } from '../src/core/round.js';
-import { createFixedClock } from '../src/core/clock.js';
+import { createClock, createFixedClock } from '../src/core/clock.js';
 import * as views from '../src/ui/views.js';
 import { createRoundView } from '../src/ui/round-view.js';
 import { formatDate } from '../src/ui/dom.js';
@@ -1451,17 +1451,17 @@ test('Learning Path store supports 12 source/target languages, 20 progressive le
   assert.equal(lp.getNextLesson('en', 'fr').id, 'level-2');
 });
 
-test('leaderboard migrates legacy v1/v2 entries for old users and cleans/notifies on recordEntry', async () => {
+test('leaderboard v4 starts from a clean slate by purging legacy v1/v2/v3 keys and syncs serverToday into clock', async () => {
   const backend = createMemoryBackend();
   const storage = createStorage({ backend });
+  const clock = createClock({ now: () => 0, date: () => new Date('2026-12-02T12:00:00Z') });
 
-  // Simulate an "old" user whose entries were stored under the legacy v2 key
-  storage.write('learninghub.v2.leaderboard', {
+  // Simulate legacy pre-reset keys in browser storage
+  storage.write('learninghub.v3.leaderboard', {
     entries: [
       {
-        login: 'OldUser123',
-        name: 'Old User Real Name',
-        avatarUrl: 'https://github.com/OldUser123.png?size=120',
+        login: 'LegacyUser',
+        avatarUrl: 'https://github.com/LegacyUser.png?size=120',
         puzzleDate: '2026-11-10',
         trainerId: 'word-rush',
         variantKey: 'daily',
@@ -1469,40 +1469,47 @@ test('leaderboard migrates legacy v1/v2 entries for old users and cleans/notifie
         elapsedMs: 54000,
         playedAt: 1794300000000,
       },
-      {
-        // Simulated community player should be stripped during migration
-        login: 'torvalds',
-        name: 'Linus Torvalds',
-        puzzleDate: '2026-11-10',
-        trainerId: 'word-rush',
-        variantKey: 'daily',
-        score: 25,
-        elapsedMs: 40000,
-      },
     ],
   });
+  storage.write('learninghub.v2.leaderboard', { entries: [{ login: 'OldV2' }] });
 
-  const lb = createLeaderboardStore({ storage });
+  const mockFetch = async (_url, options = {}) => {
+    const body = options.body ? JSON.parse(options.body) : {};
+    return {
+      ok: true,
+      json: async () => ({
+        entries: Array.isArray(body.entries) ? body.entries : [],
+        serverToday: '2026-04-16',
+      }),
+    };
+  };
 
-  // Legacy v2 key is removed after migration
+  const lb = createLeaderboardStore({
+    storage,
+    fetchImpl: mockFetch,
+    onServerToday: (isoDate) => clock.setServerToday(isoDate),
+  });
+
+  // Legacy v2 and v3 keys are purged so the v4 reset starts from 0
+  assert.equal(storage.read('learninghub.v3.leaderboard', null), null);
   assert.equal(storage.read('learninghub.v2.leaderboard', null), null);
+  assert.equal(lb.allTimeLeaderboard({ trainerId: 'word-rush' }).length, 0);
 
-  // OldUser123's entry is migrated into v3 leaderboard without sensitive 'name' field
-  const allTime = lb.allTimeLeaderboard({ trainerId: 'word-rush' });
-  assert.equal(allTime.length, 1);
-  assert.equal(allTime[0].login, 'OldUser123');
-  assert.equal(allTime[0].totalWords, 19);
+  // Syncing with server updates clock.today() to the shared serverToday UTC date
+  await lb.syncWithServer({ force: true });
+  assert.equal(clock.today(), '2026-04-16');
+  assert.equal(lb.getServerToday(), '2026-04-16');
 
-  // Subscribed listeners are notified when recordEntry adds a backfilled result with sync: false
+  // Subscribed listeners are notified when recordEntry records a new v4 round
   let notifiedCount = 0;
   lb.subscribe(() => {
     notifiedCount += 1;
   });
 
   lb.recordEntry({
-    user: { login: 'OldUser123', avatarUrl: 'https://github.com/OldUser123.png?size=120' },
+    user: { login: 'FreshUser', avatarUrl: 'https://github.com/FreshUser.png?size=120' },
     result: {
-      puzzleDate: '2026-11-12',
+      puzzleDate: clock.today(),
       trainerId: 'word-rush',
       variantKey: 'daily',
       score: 14,
@@ -1512,10 +1519,12 @@ test('leaderboard migrates legacy v1/v2 entries for old users and cleans/notifie
     sync: false,
   });
 
-  assert.equal(notifiedCount, 1, 'recordEntry notifies subscribers even when sync is false');
+  assert.equal(notifiedCount, 1, 'recordEntry notifies subscribers');
   const updatedAllTime = lb.allTimeLeaderboard({ trainerId: 'word-rush' });
-  assert.equal(updatedAllTime[0].totalWords, 33);
-  assert.equal(updatedAllTime[0].roundsPlayed, 2);
+  assert.equal(updatedAllTime.length, 1);
+  assert.equal(updatedAllTime[0].login, 'FreshUser');
+  assert.equal(updatedAllTime[0].totalWords, 14);
+  assert.equal(updatedAllTime[0].roundsPlayed, 1);
 });
 
 test('leaderboard saves rounds locally immediately and synchronizes globally on the 2-hour schedule', async () => {

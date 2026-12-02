@@ -43,7 +43,16 @@ const clock = createClock();
 const storage = createStorage();
 const progress = createProgressStore({ storage });
 const auth = createAuthStore({ storage });
-const leaderboard = createLeaderboardStore({ storage });
+const leaderboard = createLeaderboardStore({
+  storage,
+  onServerToday: (isoDate) => {
+    const prevToday = clock.today();
+    clock.setServerToday(isoDate);
+    if (leaderboardState.selectedDate === prevToday && prevToday !== isoDate) {
+      leaderboardState.selectedDate = isoDate;
+    }
+  },
+});
 const preferences = createPreferencesStore({ storage });
 const learningPath = createLearningPathStore(storage);
 
@@ -458,7 +467,6 @@ function goLeaderboard(nextState = {}) {
   requireAuth(() => {
     activeLearningLesson = false;
     updateNavActiveState('leaderboard');
-    backfillLocalProgressToLeaderboard();
     leaderboardState = {
       tab: nextState.tab ?? leaderboardState.tab ?? 'daily',
       selectedDate: nextState.selectedDate ?? leaderboardState.selectedDate ?? clock.today(),
@@ -486,7 +494,6 @@ function goLeaderboard(nextState = {}) {
               clock.today(),
             ),
           onRefresh: () => {
-            backfillLocalProgressToLeaderboard();
             leaderboard.syncWithServer({ force: true }).then(() => {
               if (currentViewRefresh === renderCurrentLeaderboard && !activeRound) {
                 renderCurrentLeaderboard();
@@ -813,27 +820,12 @@ function watchForNewDay() {
 }
 
 /**
- * Multi-device leaderboard synchronization:
- * 1. Backfills any local daily attempts from `progress` for the signed-in user into
- *    `leaderboard` so scores played earlier on this device are always included.
- * 2. Subscribes to `leaderboard` changes so any local round or global update
+ * Real-time multi-device leaderboard synchronization:
+ * 1. Subscribes to `leaderboard` changes so any local round or remote update
  *    immediately refreshes the active leaderboard/results view.
- * 3. Synchronizes the global leaderboard on the 2-hour schedule every day
- *    (00:00, 02:00, 04:00, ..., 22:00) while saving the player's own rounds locally right away.
+ * 2. Syncs immediately when a round completes, on tab focus/visibility, and via
+ *    lightweight background polling while the tab is visible.
  */
-function backfillLocalProgressToLeaderboard() {
-  const currentUser = auth.getUser();
-  if (!currentUser || !registry) return;
-  for (const trainerId of LEADERBOARD_TRAINER_IDS) {
-    const results = progress.fullHistory(trainerId);
-    for (const res of results) {
-      if (res && !res.isPractice && !res.isAdminMode) {
-        leaderboard.recordEntry({ user: currentUser, result: res, adminMode: false, sync: false });
-      }
-    }
-  }
-}
-
 function watchRealtimeLeaderboard() {
   leaderboard.subscribe(() => {
     if (!activeRound && !activeLearningLesson && typeof currentViewRefresh === 'function') {
@@ -841,34 +833,16 @@ function watchRealtimeLeaderboard() {
     }
   });
 
-  let nextWindowTimer = null;
-
-  const scheduleNextTwoHourWindow = () => {
-    if (nextWindowTimer) clearTimeout(nextWindowTimer);
-    const schedule =
-      typeof leaderboard.getSyncSchedule === 'function'
-        ? leaderboard.getSyncSchedule(Date.now())
-        : null;
-    const delayMs = Math.max(5_000, (schedule?.msUntilNextUpdate ?? 2 * 60 * 60 * 1000) + 250);
-    nextWindowTimer = setTimeout(() => {
-      if (!document.hidden && !activeRound && !activeLearningLesson) {
-        leaderboard.syncWithServer({ force: true });
-      }
-      scheduleNextTwoHourWindow();
-    }, delayMs);
-  };
-
-  const triggerScheduledSync = () => {
+  const triggerRealtimeSync = () => {
     if (document.hidden || activeRound || activeLearningLesson) return;
-    leaderboard.syncWithServer({ force: false });
+    leaderboard.syncWithServer({ force: true });
   };
 
-  scheduleNextTwoHourWindow();
-  setInterval(triggerScheduledSync, 60_000);
+  setInterval(triggerRealtimeSync, 15_000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) triggerScheduledSync();
+    if (!document.hidden) triggerRealtimeSync();
   });
-  globalThis.addEventListener?.('focus', triggerScheduledSync);
+  globalThis.addEventListener?.('focus', triggerRealtimeSync);
 }
 
 // --- Boot ------------------------------------------------------------------
@@ -916,9 +890,8 @@ async function boot() {
       }
     }
 
-    backfillLocalProgressToLeaderboard();
     watchRealtimeLeaderboard();
-    leaderboard.syncWithServer();
+    await leaderboard.syncWithServer({ force: true });
 
     setupChrome();
     watchForNewDay();

@@ -67,14 +67,15 @@ function cleanEntry(entry) {
 }
 
 /**
- * @param {{storage: object, fetchImpl?: typeof fetch}} options
+ * @param {{storage: object, fetchImpl?: typeof fetch, onServerToday?: (iso: string) => void}} options
  */
-export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }) {
-  // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}>, lastSyncedAt?: number|null, lastSyncedWindowIndex?: number|null }
+export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, onServerToday = null }) {
+  // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}>, lastSyncedAt?: number|null, lastSyncedWindowIndex?: number|null, serverToday?: string|null }
   let state = storage.read(STORAGE_KEYS.leaderboard, {
     entries: [],
     lastSyncedAt: null,
     lastSyncedWindowIndex: null,
+    serverToday: null,
   });
   const listeners = new Set();
 
@@ -88,17 +89,13 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     }
   }
 
-  // Migrate any real player entries from legacy v1/v2 leaderboard keys before removing them
-  const legacyEntries = [];
-  for (const legacyKey of ['learninghub.v2.leaderboard', 'learninghub.v1.leaderboard']) {
+  // Clean-slate v4 reset: purge all legacy v1/v2/v3 leaderboard keys so old entries are not re-imported
+  for (const legacyKey of [
+    'learninghub.v3.leaderboard',
+    'learninghub.v2.leaderboard',
+    'learninghub.v1.leaderboard',
+  ]) {
     try {
-      const legacyState = storage.read(legacyKey, null);
-      if (Array.isArray(legacyState?.entries)) {
-        for (const raw of legacyState.entries) {
-          const cleaned = cleanEntry(raw);
-          if (cleaned) legacyEntries.push(cleaned);
-        }
-      }
       storage.remove(legacyKey);
     } catch {
       /* ignore */
@@ -106,7 +103,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
   }
 
   if (!Array.isArray(state?.entries)) {
-    state = { entries: [], lastSyncedAt: null, lastSyncedWindowIndex: null };
+    state = { entries: [], lastSyncedAt: null, lastSyncedWindowIndex: null, serverToday: null };
   } else {
     let hadLegacyOrSensitive = false;
     const filtered = [];
@@ -124,6 +121,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
         entries: filtered,
         lastSyncedAt: state.lastSyncedAt ?? null,
         lastSyncedWindowIndex: state.lastSyncedWindowIndex ?? null,
+        serverToday: state.serverToday ?? null,
       };
       storage.write(STORAGE_KEYS.leaderboard, state);
     }
@@ -180,16 +178,9 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     return state.entries;
   }
 
-  if (legacyEntries.length > 0) {
-    mergeEntries(legacyEntries);
-  }
-
   /**
    * Synchronize local entries with the shared backend (`/api/leaderboard`) so
-   * every user sees all players' daily and all-time scores.
-   *
-   * When `force` is false, global sync runs on the 2-hour schedule (00:00, 02:00,
-   * 04:00, ..., 22:00) or on initial load if not yet synced in the current 2-hour window.
+   * every user sees all players' daily and all-time scores in real time.
    */
   async function syncWithServer({ force = true } = {}) {
     if (typeof fetchImpl !== 'function') return state.entries;
@@ -217,6 +208,10 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       const data = await response.json();
       state.lastSyncedAt = Date.now();
       state.lastSyncedWindowIndex = schedule.windowIndex;
+      if (typeof data?.serverToday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.serverToday)) {
+        state.serverToday = data.serverToday;
+        onServerToday?.(data.serverToday);
+      }
       persist();
       if (Array.isArray(data?.entries)) {
         mergeEntries(data.entries);
@@ -235,6 +230,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       ...schedule,
       lastSyncedAt: state.lastSyncedAt ?? null,
       lastSyncedWindowIndex: state.lastSyncedWindowIndex ?? null,
+      serverToday: state.serverToday ?? null,
     };
   }
 
@@ -307,6 +303,10 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
           const schedule = getTwoHourSyncSchedule(Date.now());
           state.lastSyncedAt = Date.now();
           state.lastSyncedWindowIndex = schedule.windowIndex;
+          if (typeof data?.serverToday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.serverToday)) {
+            state.serverToday = data.serverToday;
+            onServerToday?.(data.serverToday);
+          }
           persist();
           if (Array.isArray(data?.entries)) {
             mergeEntries(data.entries);
@@ -388,6 +388,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     mergeEntries,
     syncWithServer,
     getSyncSchedule,
+    getServerToday: () => state.serverToday,
     dailyLeaderboard,
     allTimeLeaderboard,
     allEntries: () => [...state.entries],

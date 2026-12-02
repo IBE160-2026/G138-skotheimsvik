@@ -20,16 +20,27 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
-const KV_KEY = 'learninghub:v3:leaderboard';
+const KV_KEY = 'learninghub:v4:leaderboard';
 const KV_WORDS_KEY = 'learninghub:v3:learned_words';
-const CLOUD_KV_APP_KEY = process.env.LEADERBOARD_KV_APP_KEY || 'xsmx36lv';
-const CLOUD_KV_PREFIX = 'lh_v3_clean';
-const LEGACY_CLOUD_KV_PREFIX = 'lh_v2_real';
+const CLOUD_KV_APP_KEY = process.env.LEADERBOARD_KV_APP_KEY || 'u6i8mqsf';
+const CLOUD_KV_PREFIX = 'lh_v4_clean';
 const CLOUD_WORDS_PREFIX = 'lh_v3_words';
 const CLOUD_CHUNK_SIZE = 200;
 const MAX_CLOUD_CHUNKS = 30;
 const MAX_ENTRIES = 500;
 export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+/**
+ * Return the canonical UTC date (`YYYY-MM-DD`) from the server so all connected
+ * devices share the exact same active "Today" leaderboard regardless of local
+ * timezone or device clock differences.
+ */
+export function getServerTodayIso(now = new Date()) {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 /**
  * Compute the current and next 2-hour global leaderboard sync window boundaries.
@@ -349,19 +360,18 @@ async function readCloudKvByPrefix(prefix) {
 }
 
 async function readBuiltInCloudKv() {
-  const primary = await readCloudKvByPrefix(CLOUD_KV_PREFIX);
-  if (primary.ok && primary.entries.length > 0) {
-    return primary;
-  }
-  const legacy = await readCloudKvByPrefix(LEGACY_CLOUD_KV_PREFIX);
-  return {
-    ok: primary.ok || legacy.ok,
-    entries: mergeLeaderboardEntries(primary.entries, legacy.entries),
-  };
+  return readCloudKvByPrefix(CLOUD_KV_PREFIX);
 }
 
 async function writeBuiltInCloudKv(entries) {
   try {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      const metaRes = await fetchKvWithRetry(
+        `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_KV_PREFIX}_meta/0`,
+        { method: 'POST', cache: 'no-store' },
+      );
+      return Boolean(metaRes?.ok);
+    }
     const compactRows = entries.map(packCompactEntry);
     const compressed = encodeSafeBase64Url(deflateRawSync(Buffer.from(JSON.stringify(compactRows))));
     const chunks = [];
@@ -499,19 +509,28 @@ export async function saveSharedEntries(incomingEntries) {
   return merged;
 }
 
+export async function resetSharedEntries() {
+  memoryEntries = [];
+  writeFileStore([]);
+  await Promise.all([writeKvStore([]), writeBuiltInCloudKv([])]);
+  return [];
+}
+
 export default async function handler(req, res) {
   if (typeof res.setHeader === 'function') {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   }
 
-  const syncSchedule = getTwoHourSyncSchedule(Date.now());
+  const nowMs = Date.now();
+  const syncSchedule = getTwoHourSyncSchedule(nowMs);
+  const serverToday = getServerTodayIso(new Date(nowMs));
 
   if (req.method === 'GET') {
     const [entries, learnedWords] = await Promise.all([
       loadSharedEntries(),
       loadSharedLearnedWords(),
     ]);
-    res.status(200).json({ entries, learnedWords, syncSchedule });
+    res.status(200).json({ entries, learnedWords, serverToday, serverTimeMs: nowMs, syncSchedule });
     return;
   }
 
@@ -532,7 +551,7 @@ export default async function handler(req, res) {
       incoming.length > 0 ? saveSharedEntries(incoming) : loadSharedEntries(),
       incomingWords.length > 0 ? saveSharedLearnedWords(incomingWords) : loadSharedLearnedWords(),
     ]);
-    res.status(200).json({ entries, learnedWords, syncSchedule });
+    res.status(200).json({ entries, learnedWords, serverToday, serverTimeMs: nowMs, syncSchedule });
     return;
   }
 

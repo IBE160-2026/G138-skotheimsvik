@@ -150,3 +150,31 @@ Brukeren påpekte at:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-02 kl. 21:38 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å nullstille Leaderboard fullstendig og bytte til en ny, optimalisert løsning etter egne preferanser:
+1. **Reset Scope:** Fullstendig «clean slate» (starte helt fra 0 oppføringer overalt).
+2. **Sync & Update Behavior:** Umiddelbar sanntidssynkronisering overalt ved hver fullførte runde (uten ventetid).
+3. **Cross-Device Date Sync:** Felles server-/UTC-dato (`serverToday`) på tvers av alle enheter slik at PC og andre enheter alltid deler nøyaktig samme «Today»-leaderboard.
+
+### Plan
+- Opprette en ny, ren sky-KV app-nøkkel (`u6i8mqsf` / `lh_v4_clean`) og oppdatere lagringsnøkkelen til `learninghub.v4.leaderboard` (`learninghub:v4:leaderboard`).
+- Slette gamle lokale nøkler (`learninghub.v3.leaderboard`, `learninghub.v2.leaderboard`, `learninghub.v1.leaderboard`), fjerne tilbakefylling fra gammel lokal `progress`-historikk i `src/ui/app.js`, og tømme `.data/leaderboard.json` til `entries: []`.
+- Returnere kanonisk `serverToday` (UTC `YYYY-MM-DD`) fra `/api/leaderboard` og koble den til `clock.setServerToday(isoDate)` i `src/core/clock.js` og `src/ui/app.js`.
+- Aktivere umiddelbar sanntidssynkronisering ved endt runde, ved fanebytte/fokus og hvert 15. sekund i bakgrunnen, og oppdatere UI-merket til `Real-time cloud sync`.
+
+### Resultat
+- **Fullstendig nullstilling til v4 Clean Slate (`api/leaderboard.js`, `src/core/storage.js`, `src/core/leaderboard.js`, `.data/leaderboard.json`):**
+  - Opprettet ny sky-KV nøkkel `u6i8mqsf` (`lh_v4_clean`), satte `lh_v4_clean_meta` til `0` og tømte `.data/leaderboard.json` (`0` oppføringer).
+  - Ved oppstart ryddes `learninghub.v3.leaderboard`, `learninghub.v2.leaderboard` og `learninghub.v1.leaderboard` automatisk ut av nettleserens `localStorage`, og gammel `progress`-backfill er fjernet slik at ingen eldre runder lekker inn igjen.
+- **Felles server-/UTC-dato på tvers av enheter (`api/leaderboard.js`, `src/core/clock.js`, `src/core/leaderboard.js`, `src/ui/app.js`):**
+  - `GET` og `POST /api/leaderboard` returnerer `serverToday` (`getServerTodayIso()`), og `createLeaderboardStore` oppdaterer `clock.setServerToday(isoDate)` slik at alle enheter bruker samme aktive dato for dagens oppgaver og Daily Leaderboard uavhengig av lokal systemklokke.
+- **Optimalisert sanntidssynkronisering (`src/core/leaderboard.js`, `src/ui/app.js`, `src/ui/views.js`):**
+  - Hver fullførte runde lagres lokalt og synkroniseres umiddelbart til skyen (`sync: true` med `force: true`), i tillegg til automatisk sanntidssynk hvert 15. sekund og ved fokus.
+  - Oppdaterte statusmerket i Leaderboard-toppen til `Real-time cloud sync` ved siden av `↻ Sync`-knappen.
+- **Tester (`tests/trainers.test.js`):** Oppdaterte v4-testen for clean-slate-sletting av eldre nøkler og `serverToday`-klokkesynk. Alle 85 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.

@@ -13,7 +13,7 @@ export const STORAGE_KEYS = Object.freeze({
   settings: 'learninghub.v2.settings',
   practice: 'learninghub.v2.practice',
   auth: 'learninghub.v2.auth',
-  leaderboard: 'learninghub.v3.leaderboard',
+  leaderboard: 'learninghub.v4.leaderboard',
   preferences: 'learninghub.v2.preferences',
   learnedWords: 'learninghub.v3.learnedWords',
   learningPath: 'learninghub.v1.learningPath',

@@ -66,14 +66,21 @@ export function addDays(iso, days) {
 export function createClock(options = {}) {
   const nowMs = options.now ?? (() => Date.now());
   const nowDate = options.date ?? (() => new Date());
+  let syncedTodayIso = null;
 
   return {
     /** Milliseconds, for measuring elapsed time within a round. */
     now: () => nowMs(),
     /** The current Date object. */
-    date: () => nowDate(),
-    /** Today's local calendar date as an ISO string. */
-    today: () => toLocalISODate(nowDate()),
+    date: () => (syncedTodayIso ? fromLocalISODate(syncedTodayIso) : nowDate()),
+    /** Today's calendar date as an ISO string (server-synced across devices when available). */
+    today: () => syncedTodayIso ?? toLocalISODate(nowDate()),
+    /** Synchronize today's active puzzle date across devices from the shared server. */
+    setServerToday(isoDate) {
+      if (typeof isoDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+        syncedTodayIso = isoDate;
+      }
+    },
   };
 }
 
