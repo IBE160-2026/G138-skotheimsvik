@@ -22,9 +22,11 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
 const KV_KEY = 'learninghub:v4:leaderboard';
 const KV_WORDS_KEY = 'learninghub:v3:learned_words';
+const KV_PREFS_KEY = 'learninghub:v4:preferences';
 const CLOUD_KV_APP_KEY = process.env.LEADERBOARD_KV_APP_KEY || 'u6i8mqsf';
 const CLOUD_KV_PREFIX = 'lh_v4_clean';
 const CLOUD_WORDS_PREFIX = 'lh_v3_words';
+const CLOUD_PREFS_KEY = 'lh_v4_prefs';
 const CLOUD_CHUNK_SIZE = 200;
 const MAX_CLOUD_CHUNKS = 30;
 const MAX_ENTRIES = 500;
@@ -64,10 +66,23 @@ const LOCAL_DATA_FILE = join(HERE, '..', '.data', 'leaderboard.json');
 const TMP_DATA_FILE = '/tmp/learninghub-leaderboard.json';
 const LOCAL_WORDS_FILE = join(HERE, '..', '.data', 'learned-words.json');
 const TMP_WORDS_FILE = '/tmp/learninghub-learned-words.json';
+const LOCAL_PREFS_FILE = join(HERE, '..', '.data', 'preferences.json');
+const TMP_PREFS_FILE = '/tmp/learninghub-preferences.json';
 
 /** In-memory cache shared across warm invocations. */
 let memoryEntries = null;
 let memoryLearnedWords = null;
+let memoryPreferences = null;
+
+export const SUPPORTED_LEADERBOARD_TRAINERS = new Set([
+  'word-rush',
+  'word-chain',
+  'timeline-sort',
+  'mental-math',
+  'pattern-memory',
+  'figure-pairs',
+  'famous-people',
+]);
 
 function isLowerBetterTrainer(trainerId) {
   return trainerId === 'figure-pairs';
@@ -84,7 +99,12 @@ function sanitizeEntry(raw) {
   const score = Number(raw.score);
   const playedAt = Number.isFinite(Number(raw.playedAt)) ? Number(raw.playedAt) : Date.now();
 
-  if (!login || !/^\d{4}-\d{2}-\d{2}$/.test(puzzleDate) || !trainerId || !Number.isFinite(score)) {
+  if (
+    !login ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(puzzleDate) ||
+    !SUPPORTED_LEADERBOARD_TRAINERS.has(trainerId) ||
+    !Number.isFinite(score)
+  ) {
     return null;
   }
 
@@ -472,6 +492,176 @@ export async function saveSharedLearnedWords(incomingWords = []) {
   return merged;
 }
 
+function sanitizePreferencesSnapshot(raw) {
+  const favoritesByUser = {};
+  const votesByCategory = {};
+
+  if (raw?.favoritesByUser && typeof raw.favoritesByUser === 'object') {
+    for (const [rawLogin, rawEntry] of Object.entries(raw.favoritesByUser)) {
+      const login = String(rawLogin ?? '').trim().toLowerCase();
+      if (!login) continue;
+      const items = Array.isArray(rawEntry)
+        ? rawEntry
+        : Array.isArray(rawEntry?.items)
+          ? rawEntry.items
+          : [];
+      const updatedAt = Number.isFinite(Number(rawEntry?.updatedAt))
+        ? Number(rawEntry.updatedAt)
+        : 0;
+      const cleanItems = Array.from(
+        new Set(
+          items
+            .map((id) => String(id ?? '').trim())
+            .filter((id) => id.length > 0 && id.length <= 48),
+        ),
+      ).slice(0, 24);
+      favoritesByUser[login] = { items: cleanItems, updatedAt };
+    }
+  }
+
+  if (raw?.votesByCategory && typeof raw.votesByCategory === 'object') {
+    for (const [rawCategory, rawVotes] of Object.entries(raw.votesByCategory)) {
+      const categoryId = String(rawCategory ?? '').trim();
+      if (!categoryId || !rawVotes || typeof rawVotes !== 'object') continue;
+      const categoryMap = {};
+      for (const [rawLogin, rawVote] of Object.entries(rawVotes)) {
+        const login = String(rawLogin ?? '').trim().toLowerCase();
+        if (!login) continue;
+        const voteVal = typeof rawVote === 'string' ? rawVote : rawVote?.vote;
+        const updatedAt = Number.isFinite(Number(rawVote?.updatedAt))
+          ? Number(rawVote.updatedAt)
+          : 0;
+        if (voteVal === 'like' || voteVal === 'dislike' || voteVal === null) {
+          categoryMap[login] = { vote: voteVal, updatedAt };
+        }
+      }
+      votesByCategory[categoryId] = categoryMap;
+    }
+  }
+
+  return { favoritesByUser, votesByCategory };
+}
+
+export function mergePreferencesSnapshots(existingRaw = {}, incomingRaw = {}) {
+  const existing = sanitizePreferencesSnapshot(existingRaw);
+  const incoming = sanitizePreferencesSnapshot(incomingRaw);
+  const favoritesByUser = { ...existing.favoritesByUser };
+  const votesByCategory = { ...existing.votesByCategory };
+
+  for (const [login, incRecord] of Object.entries(incoming.favoritesByUser)) {
+    const curRecord = favoritesByUser[login];
+    if (!curRecord || (incRecord.updatedAt ?? 0) >= (curRecord.updatedAt ?? 0)) {
+      favoritesByUser[login] = incRecord;
+    }
+  }
+
+  for (const [categoryId, incVotes] of Object.entries(incoming.votesByCategory)) {
+    const curVotes = { ...(votesByCategory[categoryId] ?? {}) };
+    for (const [login, incVote] of Object.entries(incVotes)) {
+      const curVote = curVotes[login];
+      if (!curVote || (incVote.updatedAt ?? 0) >= (curVote.updatedAt ?? 0)) {
+        curVotes[login] = incVote;
+      }
+    }
+    votesByCategory[categoryId] = curVotes;
+  }
+
+  return { favoritesByUser, votesByCategory };
+}
+
+function readPreferencesFileStore() {
+  let combined = { favoritesByUser: {}, votesByCategory: {} };
+  for (const candidate of [LOCAL_PREFS_FILE, TMP_PREFS_FILE]) {
+    try {
+      if (existsSync(candidate)) {
+        const parsed = JSON.parse(readFileSync(candidate, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          combined = mergePreferencesSnapshots(combined, parsed);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return combined;
+}
+
+function writePreferencesFileStore(preferences) {
+  const payload = JSON.stringify({ ...preferences, updatedAt: Date.now() }, null, 2);
+  let wroteAny = false;
+  for (const candidate of [LOCAL_PREFS_FILE, TMP_PREFS_FILE]) {
+    try {
+      mkdirSync(dirname(candidate), { recursive: true });
+      writeFileSync(candidate, payload, 'utf8');
+      wroteAny = true;
+    } catch {
+      /* ignore */
+    }
+  }
+  return wroteAny;
+}
+
+async function readCloudPreferences() {
+  try {
+    const res = await fetchKvWithRetry(
+      `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${CLOUD_PREFS_KEY}`,
+      { cache: 'no-store' },
+    );
+    if (!res) return { ok: false, preferences: null };
+    const raw = JSON.parse(await res.text());
+    if (!raw || typeof raw !== 'string') {
+      return { ok: true, preferences: { favoritesByUser: {}, votesByCategory: {} } };
+    }
+    const decompressed = inflateRawSync(decodeSafeText(raw)).toString('utf8');
+    return { ok: true, preferences: sanitizePreferencesSnapshot(JSON.parse(decompressed)) };
+  } catch {
+    return { ok: false, preferences: null };
+  }
+}
+
+async function writeCloudPreferences(preferences) {
+  try {
+    const compressed = encodeSafeBase64Url(
+      deflateRawSync(Buffer.from(JSON.stringify(sanitizePreferencesSnapshot(preferences)))),
+    );
+    if (!compressed || compressed.length > 1500) return false;
+    const res = await fetchKvWithRetry(
+      `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${CLOUD_KV_APP_KEY}/${CLOUD_PREFS_KEY}/${compressed}`,
+      { method: 'POST', cache: 'no-store' },
+    );
+    return Boolean(res?.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function loadSharedPreferences() {
+  const filePrefs = readPreferencesFileStore();
+  const cloudRes = await readCloudPreferences();
+  const merged = mergePreferencesSnapshots(
+    memoryPreferences ?? {},
+    mergePreferencesSnapshots(filePrefs, cloudRes.preferences ?? {}),
+  );
+  memoryPreferences = merged;
+  return merged;
+}
+
+export async function saveSharedPreferences(incomingPreferences = {}) {
+  const filePrefs = readPreferencesFileStore();
+  const cloudRes = await readCloudPreferences();
+  const current = mergePreferencesSnapshots(
+    memoryPreferences ?? {},
+    mergePreferencesSnapshots(filePrefs, cloudRes.preferences ?? {}),
+  );
+  const merged = mergePreferencesSnapshots(current, incomingPreferences);
+  memoryPreferences = merged;
+  writePreferencesFileStore(merged);
+  if (cloudRes.ok) {
+    await writeCloudPreferences(merged);
+  }
+  return merged;
+}
+
 export async function loadSharedEntries() {
   const [kvEntries, cloudResult] = await Promise.all([readKvStore(), readBuiltInCloudKv()]);
   const fileEntries = readFileStore();
@@ -526,11 +716,19 @@ export default async function handler(req, res) {
   const serverToday = getServerTodayIso(new Date(nowMs));
 
   if (req.method === 'GET') {
-    const [entries, learnedWords] = await Promise.all([
+    const [entries, learnedWords, preferences] = await Promise.all([
       loadSharedEntries(),
       loadSharedLearnedWords(),
+      loadSharedPreferences(),
     ]);
-    res.status(200).json({ entries, learnedWords, serverToday, serverTimeMs: nowMs, syncSchedule });
+    res.status(200).json({
+      entries,
+      learnedWords,
+      preferences,
+      serverToday,
+      serverTimeMs: nowMs,
+      syncSchedule,
+    });
     return;
   }
 
@@ -546,12 +744,22 @@ export default async function handler(req, res) {
       : body.learnedWord
         ? [body.learnedWord]
         : [];
+    const incomingPreferences =
+      body.preferences && typeof body.preferences === 'object' ? body.preferences : null;
 
-    const [entries, learnedWords] = await Promise.all([
+    const [entries, learnedWords, preferences] = await Promise.all([
       incoming.length > 0 ? saveSharedEntries(incoming) : loadSharedEntries(),
       incomingWords.length > 0 ? saveSharedLearnedWords(incomingWords) : loadSharedLearnedWords(),
+      incomingPreferences ? saveSharedPreferences(incomingPreferences) : loadSharedPreferences(),
     ]);
-    res.status(200).json({ entries, learnedWords, serverToday, serverTimeMs: nowMs, syncSchedule });
+    res.status(200).json({
+      entries,
+      learnedWords,
+      preferences,
+      serverToday,
+      serverTimeMs: nowMs,
+      syncSchedule,
+    });
     return;
   }
 

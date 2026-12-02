@@ -176,5 +176,21 @@ Brukeren ba om å nullstille Leaderboard fullstendig og bytte til en ny, optimal
   - Oppdaterte statusmerket i Leaderboard-toppen til `Real-time cloud sync` ved siden av `↻ Sync`-knappen.
 - **Tester (`tests/trainers.test.js`):** Oppdaterte v4-testen for clean-slate-sletting av eldre nøkler og `serverToday`-klokkesynk. Alle 85 tester passerer (`npm test`).
 
+### Oppdatering 9 (Leaderboard-forbedringer, fjerning av 5 moduser og synkroniserte favoritter på tvers av enheter)
+- **Dato vises på hver rad i All-Time Leaderboard (`src/core/leaderboard.js`, `src/ui/views.js`, `src/ui/styles.css`):**
+  - `allTimeLeaderboard()` sporer nå `bestDate` (`puzzleDate`) og `bestElapsedMs` (`elapsedMs`) for hver spillers beste runde.
+  - `renderLeaderboardTable()` viser datoen for hver All-Time-oppføring både under spillerens `@login` (`.player-entry-date`) og i høyre kolonne.
+- **Figure Pairs rangert etter færrest forsøk (`tries`) + raskest tid brukt (`src/core/leaderboard.js`, `src/ui/views.js`):**
+  - Både Daily og All-Time sorterer Figure Pairs etter færrest forsøk først og raskest tidsbruk (`elapsedMs` / `bestElapsedMs`) som tie-breaker, og viser både `tries` og tidsbruk tydelig i tabellen.
+- **People Guesser (`famous-people`) rangert etter antall personer gjettet på én dag (`src/core/leaderboard.js`, `src/ui/views.js`):**
+  - Daily og All-Time rangerer spillere etter hvor mange personer de klarte å gjette den dagen (`score` / `bestScore` people guessed), med dato og totalt antall gjettede personer vist i detaljkolonnen.
+- **Fjernet 5 leaderboards (`src/core/leaderboard.js`, `api/leaderboard.js`, `src/ui/views.js`, `src/ui/app.js`):**
+  - Fjernet `connection-grid`, `flag-guesser`, `outline-guesser`, `capital-guesser` og `border-hop` fra `LEADERBOARD_MODES`, `LEADERBOARD_TRAINER_IDS` og `SUPPORTED_LEADERBOARD_TRAINERS` slik at kun de 7 gjenværende modusene har leaderboard.
+- **Fikset at favoritter forblir favorittmarkert på tvers av enheter per brukerkonto (`api/leaderboard.js`, `src/core/preferences.js`, `src/core/leaderboard.js`, `src/ui/app.js`):**
+  - Rotårsak 1: `preferences` ble tidligere kun lagret i lokal `localStorage` i nettleseren og aldri synkronisert til sky-KV.
+  - Rotårsak 2: Hvis en bruker klikket på stjernen før innlogging var fullført, havnet favoritten under `__guest__` og forsvant så snart brukeren logget inn med `@login`.
+  - Løsning: La til tidsstemplede favoritter og likes/dislikes (`updatedAt`) med sky-KV-synkronisering (`lh_v4_prefs` via `/api/leaderboard`), automatisk migrering av eventuelle `__guest__`-favoritter inn i den innloggede brukerkontoen, og `requireAuth`-beskyttelse ved stjerne-/reaksjonsklikk.
+- **Tester (`tests/trainers.test.js`):** La til ny enhetstest som verifiserer All-Time-datoer, Figure Pairs tries+tid, People Guesser dagsrekord, fjerning av de 5 leaderboardene og kryssenhets-synkronisering av favoritter. Alle 86 tester passerer (`npm test`).
+
 ### Åpne punkter
 - Ingen.

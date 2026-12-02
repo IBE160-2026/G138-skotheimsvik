@@ -1282,99 +1282,36 @@ const LEADERBOARD_MODES = {
   'figure-pairs': {
     title: 'Figure Pairs',
     heading: 'Figure Pairs Leaderboards',
-    subtitle: 'Ranked by fewest attempts used before connecting all figures on today’s board.',
+    subtitle:
+      'Ranked by fewest tries (attempts) and fastest completion time used to clear the board.',
     playButton: 'Play Today’s Figure Pairs',
     variantKey: 'daily',
-    dailyTab: 'Fewest Tries Today',
-    allTimeTab: 'All-Time Fewest Tries',
-    dailyCol: 'Attempts (Tries)',
+    dailyTab: 'Fewest Tries & Fastest Time Today',
+    allTimeTab: 'All-Time Best Tries & Time',
+    dailyCol: 'Tries Used',
     allTimeCol: 'Best Run (Tries)',
     allTimeCaption:
-      'Ranked by fewest attempts used in a completed daily board and total rounds completed.',
+      'Ranked by fewest tries and fastest completion time achieved on a daily Figure Pairs board, showing the date of each player’s best run.',
   },
   'famous-people': {
     title: 'People Guesser',
     heading: 'People Guesser Leaderboards',
-    subtitle: 'Ranked by most people guessed today and all-time in People Guesser.',
+    subtitle: 'Ranked by how many people you could guess that day before losing 3 lives.',
     playButton: 'Play Today’s People Guesser',
     variantKey: 'all',
-    dailyTab: 'Most Guesses Today',
-    allTimeTab: 'All-Time Most Guesses',
-    dailyCol: 'People Guessed',
-    allTimeCol: 'Total Guesses',
+    dailyTab: 'Most People Guessed Today',
+    allTimeTab: 'All-Time People Guessed',
+    dailyCol: 'People Guessed Today',
+    allTimeCol: 'Best Day (People Guessed)',
     allTimeCaption:
-      'Cumulative people guessed and single-run personal bests across all daily People Guesser challenges.',
-  },
-  'connection-grid': {
-    title: 'ConnectionGrid',
-    heading: 'ConnectionGrid Leaderboards',
-    subtitle: 'Ranked by the most hidden 4-word categories solved today and all-time.',
-    playButton: 'Play Today’s ConnectionGrid',
-    variantKey: 'daily',
-    dailyTab: 'Most Groups Solved Today',
-    allTimeTab: 'All-Time Groups Solved',
-    dailyCol: 'Groups Solved',
-    allTimeCol: 'Total Groups',
-    allTimeCaption:
-      'Cumulative 4-word groups solved and single-run personal bests across all daily ConnectionGrid challenges.',
-  },
-  'flag-guesser': {
-    title: 'Flag Guesser',
-    heading: 'Flag Guesser Leaderboards',
-    subtitle: 'Ranked by daily flag identification accuracy, speed, and all-time flags solved.',
-    playButton: 'Play Today’s Flag Guesser',
-    variantKey: 'daily',
-    dailyTab: 'Today’s Flag Solvers',
-    allTimeTab: 'All-Time Flags Solved',
-    dailyCol: 'Score',
-    allTimeCol: 'Total Solved',
-    allTimeCaption:
-      'Cumulative daily flags identified across all Flag Guesser challenges.',
-  },
-  'outline-guesser': {
-    title: 'Country Guesser',
-    heading: 'Country Guesser Leaderboards',
-    subtitle: 'Ranked by daily country outline solves and fastest completion times.',
-    playButton: 'Play Today’s Country Guesser',
-    variantKey: 'daily',
-    dailyTab: 'Today’s Country Solvers',
-    allTimeTab: 'All-Time Countries Solved',
-    dailyCol: 'Score',
-    allTimeCol: 'Total Solved',
-    allTimeCaption:
-      'Cumulative country outlines identified across all daily Country Guesser challenges.',
-  },
-  'capital-guesser': {
-    title: 'Capital Guesser',
-    heading: 'Capital Guesser Leaderboards',
-    subtitle: 'Ranked by daily capital city solves and fastest completion times.',
-    playButton: 'Play Today’s Capital Guesser',
-    variantKey: 'daily',
-    dailyTab: 'Today’s Capital Solvers',
-    allTimeTab: 'All-Time Capitals Solved',
-    dailyCol: 'Score',
-    allTimeCol: 'Total Solved',
-    allTimeCaption:
-      'Cumulative capital cities identified across all daily Capital Guesser challenges.',
-  },
-  'border-hop': {
-    title: 'Border Hop',
-    heading: 'Border Hop Leaderboards',
-    subtitle: 'Ranked by the most overland border crossings connected today and all-time.',
-    playButton: 'Play Today’s Border Hop',
-    variantKey: 'daily',
-    dailyTab: 'Today’s Route Solvers',
-    allTimeTab: 'All-Time Hops Connected',
-    dailyCol: 'Hops Connected',
-    allTimeCol: 'Total Hops',
-    allTimeCaption:
-      'Cumulative border hops connected and personal bests across all daily Border Hop challenges.',
+      'Ranked by how many people each player guessed in a single day, plus cumulative people guessed and the date achieved.',
   },
 };
 
 function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = 'word-rush') {
   const meta = LEADERBOARD_MODES[trainerId] ?? LEADERBOARD_MODES['word-rush'];
   const isFigurePairs = trainerId === 'figure-pairs';
+  const isPeopleGuesser = trainerId === 'famous-people';
   if (!rows || rows.length === 0) {
     return el('div', { class: 'empty-state leaderboard-empty' }, [
       el('p', {
@@ -1400,9 +1337,13 @@ function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = '
             text:
               mode === 'all-time'
                 ? isFigurePairs
-                  ? 'Avg Tries / Rounds'
-                  : 'Personal Best'
-                : 'Time',
+                  ? 'Time Used / Date'
+                  : isPeopleGuesser
+                    ? 'Total Guessed / Date'
+                    : 'Personal Best / Date'
+                : isFigurePairs
+                  ? 'Time Used'
+                  : 'Time',
           }),
         ]),
       ]),
@@ -1414,6 +1355,11 @@ function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = '
           const isFirstPlace = row.rank === 1;
           const avgTries =
             row.roundsPlayed > 0 ? Math.round((row.totalWords / row.roundsPlayed) * 10) / 10 : row.bestScore;
+          const bestTimeMs = Number.isFinite(Number(row.bestElapsedMs))
+            ? Number(row.bestElapsedMs)
+            : Number(row.elapsedMs ?? 120000);
+          const entryDateIso = row.bestDate || row.puzzleDate || null;
+          const formattedEntryDate = entryDateIso ? formatDate(entryDateIso) : null;
           return el('tr', { class: `${isMe ? 'leaderboard-row-me' : ''}${isFirstPlace ? ' leaderboard-row-first' : ''}`.trim() }, [
             el('td', { class: 'rank-cell' }, [
               el('span', { class: `rank-pill rank-${row.rank}` }, [
@@ -1446,6 +1392,12 @@ function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = '
                       })
                     : null,
                 ]),
+                mode === 'all-time' && formattedEntryDate
+                  ? el('span', {
+                      class: 'player-entry-date muted small',
+                      text: formattedEntryDate,
+                    })
+                  : null,
               ]),
             ]),
             el('td', {
@@ -1453,11 +1405,15 @@ function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = '
               text: String(
                 mode === 'all-time'
                   ? isFigurePairs
-                    ? `${row.bestScore} tries`
-                    : row.totalWords
+                    ? `${row.bestScore} tries · ${formatDuration(bestTimeMs)}`
+                    : isPeopleGuesser
+                      ? `${row.bestScore} people`
+                      : row.totalWords
                   : isFigurePairs
                     ? `${row.score} tries`
-                    : row.score,
+                    : isPeopleGuesser
+                      ? `${row.score} people`
+                      : row.score,
               ),
             }),
             el('td', {
@@ -1465,8 +1421,10 @@ function renderLeaderboardTable(rows, currentUser, mode = 'daily', trainerId = '
               text:
                 mode === 'all-time'
                   ? isFigurePairs
-                    ? `${avgTries} avg · ${row.roundsPlayed}d`
-                    : `${row.bestScore} best · ${row.roundsPlayed}d`
+                    ? `${formatDuration(bestTimeMs)} · ${avgTries} avg (${row.roundsPlayed}d)${formattedEntryDate ? ` · ${formattedEntryDate}` : ''}`
+                    : isPeopleGuesser
+                      ? `${row.totalWords} total · ${row.roundsPlayed}d${formattedEntryDate ? ` · ${formattedEntryDate}` : ''}`
+                      : `${row.bestScore} best · ${row.roundsPlayed}d${formattedEntryDate ? ` · ${formattedEntryDate}` : ''}`
                   : formatDuration(row.elapsedMs ?? 120000),
             }),
           ]);

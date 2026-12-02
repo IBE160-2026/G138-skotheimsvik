@@ -16,6 +16,16 @@ const LEGACY_SIMULATED_LOGINS = new Set([
   'addyosmani',
 ]);
 
+export const SUPPORTED_LEADERBOARD_TRAINERS = new Set([
+  'word-rush',
+  'word-chain',
+  'timeline-sort',
+  'mental-math',
+  'pattern-memory',
+  'figure-pairs',
+  'famous-people',
+]);
+
 export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 /**
@@ -43,7 +53,14 @@ function cleanEntry(entry) {
   if (!entry || typeof entry !== 'object') return null;
   if (entry.practice || entry.isPractice || entry.adminMode || entry.isAdminMode) return null;
   const login = String(entry.login ?? '').trim();
-  if (!login || LEGACY_SIMULATED_LOGINS.has(login.toLowerCase())) return null;
+  const trainerId = String(entry.trainerId ?? '').trim();
+  if (
+    !login ||
+    LEGACY_SIMULATED_LOGINS.has(login.toLowerCase()) ||
+    !SUPPORTED_LEADERBOARD_TRAINERS.has(trainerId)
+  ) {
+    return null;
+  }
   const playedAt = Number.isFinite(Number(entry.playedAt)) ? Number(entry.playedAt) : Date.now();
   return {
     login,
@@ -52,7 +69,7 @@ function cleanEntry(entry) {
         ? entry.avatarUrl
         : `https://github.com/${encodeURIComponent(login)}.png?size=120`,
     puzzleDate: String(entry.puzzleDate ?? '').trim(),
-    trainerId: String(entry.trainerId ?? '').trim(),
+    trainerId,
     variantKey: String(entry.variantKey ?? 'daily').trim() || 'daily',
     score: Number(entry.score),
     mistakes: Number.isFinite(Number(entry.mistakes)) ? Number(entry.mistakes) : 0,
@@ -67,9 +84,14 @@ function cleanEntry(entry) {
 }
 
 /**
- * @param {{storage: object, fetchImpl?: typeof fetch, onServerToday?: (iso: string) => void}} options
+ * @param {{storage: object, fetchImpl?: typeof fetch, onServerToday?: (iso: string) => void, preferences?: object}} options
  */
-export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, onServerToday = null }) {
+export function createLeaderboardStore({
+  storage,
+  fetchImpl = globalThis.fetch,
+  onServerToday = null,
+  preferences = null,
+}) {
   // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}>, lastSyncedAt?: number|null, lastSyncedWindowIndex?: number|null, serverToday?: string|null }
   let state = storage.read(STORAGE_KEYS.leaderboard, {
     entries: [],
@@ -196,13 +218,25 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
 
     try {
       const hasLocal = state.entries.length > 0;
+      const localPrefs =
+        typeof preferences?.getState === 'function' ? preferences.getState() : null;
+      const hasPrefs =
+        Boolean(localPrefs) &&
+        (Object.keys(localPrefs.favoritesByUser ?? {}).length > 0 ||
+          Object.keys(localPrefs.votesByCategory ?? {}).length > 0);
+      const shouldPost = hasLocal || hasPrefs;
       const response = await fetchImpl('/api/leaderboard', {
-        method: hasLocal ? 'POST' : 'GET',
+        method: shouldPost ? 'POST' : 'GET',
         cache: 'no-store',
-        headers: hasLocal
+        headers: shouldPost
           ? { 'Content-Type': 'application/json', Accept: 'application/json' }
           : { Accept: 'application/json' },
-        body: hasLocal ? JSON.stringify({ entries: state.entries }) : undefined,
+        body: shouldPost
+          ? JSON.stringify({
+              entries: state.entries,
+              ...(hasPrefs ? { preferences: localPrefs } : {}),
+            })
+          : undefined,
       });
       if (!response?.ok) return state.entries;
       const data = await response.json();
@@ -211,6 +245,9 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
       if (typeof data?.serverToday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.serverToday)) {
         state.serverToday = data.serverToday;
         onServerToday?.(data.serverToday);
+      }
+      if (data?.preferences && typeof preferences?.mergeRemotePreferences === 'function') {
+        preferences.mergeRemotePreferences(data.preferences);
       }
       persist();
       if (Array.isArray(data?.entries)) {
@@ -262,26 +299,29 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
       mistakes: result.mistakes ?? 0,
       totalAnswered: result.totalAnswered ?? recordedScore,
       elapsedMs: result.elapsedMs,
-      categoryLabel: result.wordRush?.categoryLabel ?? result.categoryLabel ?? null,
-      letter: result.wordRush?.letter ?? result.letter ?? null,
+      categoryLabel: result.wordRush?.categoryLabel ?? null,
+      letter: result.wordRush?.letter ?? null,
       playedAt,
     });
     if (!record) return null;
 
     const existingIdx = state.entries.findIndex(
       (e) =>
-        e.login.toLowerCase() === record.login.toLowerCase() &&
+        e.login?.toLowerCase() === record.login.toLowerCase() &&
         e.puzzleDate === record.puzzleDate &&
         e.trainerId === record.trainerId &&
         e.variantKey === record.variantKey,
     );
 
     if (existingIdx >= 0) {
-      const prevScore = state.entries[existingIdx].score;
-      const isBetterOrEqual = isFigurePairs
-        ? recordedScore <= prevScore
-        : recordedScore >= prevScore;
-      if (isBetterOrEqual) {
+      const prev = state.entries[existingIdx];
+      const isBetter = isFigurePairs
+        ? record.score < prev.score
+        : record.score > prev.score;
+      const isEqualFaster =
+        record.score === prev.score &&
+        (record.elapsedMs ?? Infinity) <= (prev.elapsedMs ?? Infinity);
+      if (isBetter || isEqualFaster) {
         state.entries[existingIdx] = record;
       }
     } else {
@@ -292,11 +332,17 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
     notifyListeners();
 
     if (sync && typeof fetchImpl === 'function') {
+      const localPrefs =
+        typeof preferences?.getState === 'function' ? preferences.getState() : undefined;
       fetchImpl('/api/leaderboard', {
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ entry: record, entries: state.entries }),
+        body: JSON.stringify({
+          entry: record,
+          entries: state.entries,
+          ...(localPrefs ? { preferences: localPrefs } : {}),
+        }),
       })
         .then((r) => (r?.ok ? r.json() : null))
         .then((data) => {
@@ -306,6 +352,9 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
           if (typeof data?.serverToday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.serverToday)) {
             state.serverToday = data.serverToday;
             onServerToday?.(data.serverToday);
+          }
+          if (data?.preferences && typeof preferences?.mergeRemotePreferences === 'function') {
+            preferences.mergeRemotePreferences(data.preferences);
           }
           persist();
           if (Array.isArray(data?.entries)) {
@@ -333,8 +382,14 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
       const prev = byLogin.get(key);
       if (!prev) {
         byLogin.set(key, { ...entry });
-      } else if (lowerBetter ? entry.score < prev.score : entry.score > prev.score) {
-        byLogin.set(key, { ...entry });
+      } else {
+        const isBetter = lowerBetter ? entry.score < prev.score : entry.score > prev.score;
+        const isEqualFaster =
+          entry.score === prev.score &&
+          (entry.elapsedMs ?? Infinity) < (prev.elapsedMs ?? Infinity);
+        if (isBetter || isEqualFaster) {
+          byLogin.set(key, { ...entry });
+        }
       }
     }
 
@@ -348,7 +403,8 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
   }
 
   /**
-   * Get the all-time leaderboard across all users for a given trainer.
+   * Get the all-time leaderboard across all users for a given trainer,
+   * preserving the puzzleDate and elapsedMs of each player's best performance.
    */
   function allTimeLeaderboard({ trainerId = 'word-rush' } = {}) {
     const lowerBetter = isLowerBetter(trainerId);
@@ -357,28 +413,63 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch, 
 
     for (const entry of userEntries) {
       const key = entry.login.toLowerCase();
+      const entryTime = Number.isFinite(Number(entry.elapsedMs))
+        ? Number(entry.elapsedMs)
+        : Infinity;
       const current = aggregatedUsers.get(key) ?? {
         login: entry.login,
         avatarUrl: entry.avatarUrl,
         totalWords: 0,
-        bestScore: lowerBetter ? Infinity : 0,
+        bestScore: lowerBetter ? Infinity : -Infinity,
+        bestElapsedMs: Infinity,
+        bestDate: entry.puzzleDate || null,
+        puzzleDate: entry.puzzleDate || null,
+        elapsedMs: Number.isFinite(Number(entry.elapsedMs)) ? Number(entry.elapsedMs) : 0,
         roundsPlayed: 0,
       };
       current.totalWords += entry.score;
-      current.bestScore = lowerBetter
-        ? Math.min(current.bestScore, entry.score)
-        : Math.max(current.bestScore, entry.score);
       current.roundsPlayed += 1;
+
+      const isBetterRun = lowerBetter
+        ? entry.score < current.bestScore ||
+          (entry.score === current.bestScore && entryTime < current.bestElapsedMs)
+        : entry.score > current.bestScore ||
+          (entry.score === current.bestScore && entryTime < current.bestElapsedMs);
+
+      if (isBetterRun) {
+        current.bestScore = entry.score;
+        current.bestElapsedMs = entryTime;
+        current.bestDate = entry.puzzleDate || current.bestDate;
+        current.puzzleDate = entry.puzzleDate || current.puzzleDate;
+        current.elapsedMs = Number.isFinite(Number(entry.elapsedMs)) ? Number(entry.elapsedMs) : 0;
+      }
+
       aggregatedUsers.set(key, current);
     }
 
     return [...aggregatedUsers.values()]
       .sort((a, b) => {
         if (lowerBetter) {
-          // For Figure Pairs all-time: fewest best-run tries first, then most rounds completed
-          return a.bestScore - b.bestScore || b.roundsPlayed - a.roundsPlayed;
+          // For Figure Pairs all-time: fewest best-run tries first, then fastest time used, then most rounds completed
+          return (
+            a.bestScore - b.bestScore ||
+            (a.bestElapsedMs ?? Infinity) - (b.bestElapsedMs ?? Infinity) ||
+            b.roundsPlayed - a.roundsPlayed
+          );
         }
-        return b.totalWords - a.totalWords || b.bestScore - a.bestScore;
+        // For People Guesser: ranked by best single-day people guessed first, then cumulative guesses
+        if (trainerId === 'famous-people') {
+          return (
+            b.bestScore - a.bestScore ||
+            b.totalWords - a.totalWords ||
+            (a.bestElapsedMs ?? Infinity) - (b.bestElapsedMs ?? Infinity)
+          );
+        }
+        return (
+          b.totalWords - a.totalWords ||
+          b.bestScore - a.bestScore ||
+          (a.bestElapsedMs ?? Infinity) - (b.bestElapsedMs ?? Infinity)
+        );
       })
       .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
   }

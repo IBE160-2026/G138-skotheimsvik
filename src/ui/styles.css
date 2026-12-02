@@ -2701,6 +2701,12 @@ select:hover { border-color: var(--border-strong); }
   font-size: 0.75rem;
   color: var(--text-muted);
 }
+.player-entry-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  margin-top: 0.1rem;
+}
 .score-cell {
   font-family: var(--font-mono);
   font-size: 1.15rem;

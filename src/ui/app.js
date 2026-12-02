@@ -43,8 +43,10 @@ const clock = createClock();
 const storage = createStorage();
 const progress = createProgressStore({ storage });
 const auth = createAuthStore({ storage });
+const preferences = createPreferencesStore({ storage });
 const leaderboard = createLeaderboardStore({
   storage,
+  preferences,
   onServerToday: (isoDate) => {
     const prevToday = clock.today();
     clock.setServerToday(isoDate);
@@ -53,7 +55,6 @@ const leaderboard = createLeaderboardStore({
     }
   },
 });
-const preferences = createPreferencesStore({ storage });
 const learningPath = createLearningPathStore(storage);
 
 let registry = null;
@@ -274,16 +275,22 @@ function goHome() {
       onCategory: goCategory,
       onOpenLearningPath: goLearningPath,
       onToggleFavorite: (categoryId) => {
-        preferences.toggleFavorite(auth.getUser(), categoryId);
-        goHome();
+        requireAuth(() => {
+          preferences.toggleFavorite(auth.getUser(), categoryId);
+          goHome();
+        }, 'home');
       },
       onMoveFavorite: (categoryId, delta) => {
-        preferences.moveFavorite(auth.getUser(), categoryId, delta);
-        goHome();
+        requireAuth(() => {
+          preferences.moveFavorite(auth.getUser(), categoryId, delta);
+          goHome();
+        }, 'home');
       },
       onVote: (categoryId, voteType) => {
-        preferences.vote(auth.getUser(), categoryId, voteType);
-        goHome();
+        requireAuth(() => {
+          preferences.vote(auth.getUser(), categoryId, voteType);
+          goHome();
+        }, 'home');
       },
     }),
   );
@@ -302,12 +309,16 @@ function goLearningPath() {
         onSwitchToDailyDrills: goHome,
         onOpenLanguageLearning: goLanguageLearning,
         onToggleFavorite: (modeId) => {
-          preferences.toggleFavorite(auth.getUser(), modeId);
-          goLearningPath();
+          requireAuth(() => {
+            preferences.toggleFavorite(auth.getUser(), modeId);
+            goLearningPath();
+          }, 'learning-path');
         },
         onVote: (modeId, voteType) => {
-          preferences.vote(auth.getUser(), modeId, voteType);
-          goLearningPath();
+          requireAuth(() => {
+            preferences.vote(auth.getUser(), modeId, voteType);
+            goLearningPath();
+          }, 'learning-path');
         },
       }),
     );
@@ -414,14 +425,9 @@ const LEADERBOARD_TRAINER_IDS = new Set([
   'word-rush',
   'word-chain',
   'timeline-sort',
-  'connection-grid',
   'mental-math',
   'pattern-memory',
   'figure-pairs',
-  'flag-guesser',
-  'outline-guesser',
-  'capital-guesser',
-  'border-hop',
   'famous-people',
 ]);
 
@@ -467,12 +473,14 @@ function goLeaderboard(nextState = {}) {
   requireAuth(() => {
     activeLearningLesson = false;
     updateNavActiveState('leaderboard');
+    const requestedTrainerId = nextState.trainerId ?? leaderboardState.trainerId ?? 'word-rush';
     leaderboardState = {
       tab: nextState.tab ?? leaderboardState.tab ?? 'daily',
       selectedDate: nextState.selectedDate ?? leaderboardState.selectedDate ?? clock.today(),
-      trainerId: nextState.trainerId ?? leaderboardState.trainerId ?? 'word-rush',
+      trainerId: LEADERBOARD_TRAINER_IDS.has(requestedTrainerId) ? requestedTrainerId : 'word-rush',
     };
-    const wordRushTrainer = registry.listTrainers().find((t) => t.id === 'word-rush');
+    const wordRushTrainer = registry.getTrainer('word-rush');
+
     const renderCurrentLeaderboard = () => {
       show(
         leaderboardView({
@@ -827,11 +835,13 @@ function watchForNewDay() {
  *    lightweight background polling while the tab is visible.
  */
 function watchRealtimeLeaderboard() {
-  leaderboard.subscribe(() => {
+  const refreshIfIdle = () => {
     if (!activeRound && !activeLearningLesson && typeof currentViewRefresh === 'function') {
       currentViewRefresh();
     }
-  });
+  };
+  leaderboard.subscribe(refreshIfIdle);
+  preferences.subscribe?.(refreshIfIdle);
 
   const triggerRealtimeSync = () => {
     if (document.hidden || activeRound || activeLearningLesson) return;

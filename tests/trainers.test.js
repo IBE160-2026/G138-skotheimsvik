@@ -48,8 +48,9 @@ import {
   createLeaderboardStore,
   getTwoHourSyncSchedule,
   GLOBAL_SYNC_INTERVAL_MS,
+  SUPPORTED_LEADERBOARD_TRAINERS,
 } from '../src/core/leaderboard.js';
-import { mergeLeaderboardEntries } from '../api/leaderboard.js';
+import { mergeLeaderboardEntries, mergePreferencesSnapshots } from '../api/leaderboard.js';
 import { createPreferencesStore } from '../src/core/preferences.js';
 import { createLearningPathStore, LANGUAGE_COURSES } from '../src/core/learning-path.js';
 import { createStorage, createMemoryBackend } from '../src/core/storage.js';
@@ -1580,4 +1581,189 @@ test('leaderboard saves rounds locally immediately and synchronizes globally on 
   // Explicit Sync Now (force: true) runs immediately
   await lb.syncWithServer({ force: true });
   assert.equal(fetchCalls, 2);
+});
+
+test('leaderboard displays dates in all-time, ranks Figure Pairs by tries + time, ranks People Guesser by daily people guessed, removes excluded modes, and syncs favorites across devices', async () => {
+  const storageDevice1 = createStorage({ backend: createMemoryBackend() });
+  const storageDevice2 = createStorage({ backend: createMemoryBackend() });
+
+  let serverState = {
+    entries: [],
+    preferences: { favoritesByUser: {}, votesByCategory: {} },
+  };
+
+  const mockCloudFetch = async (_url, options = {}) => {
+    if (options.method === 'POST' && options.body) {
+      const body = JSON.parse(options.body);
+      const incomingEntries = Array.isArray(body.entries)
+        ? body.entries
+        : body.entry
+          ? [body.entry]
+          : [];
+      serverState.entries = mergeLeaderboardEntries(serverState.entries, incomingEntries);
+      if (body.preferences) {
+        serverState.preferences = mergePreferencesSnapshots(
+          serverState.preferences,
+          body.preferences,
+        );
+      }
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        entries: serverState.entries,
+        preferences: serverState.preferences,
+        serverToday: '2026-04-16',
+      }),
+    };
+  };
+
+  const prefs1 = createPreferencesStore({ storage: storageDevice1, fetchImpl: mockCloudFetch });
+  const lb1 = createLeaderboardStore({
+    storage: storageDevice1,
+    fetchImpl: mockCloudFetch,
+    preferences: prefs1,
+  });
+
+  const userDan = { login: 'S3lDan1PS', avatarUrl: 'https://github.com/S3lDan1PS.png?size=120' };
+  const userBipa = { login: 'bipa', avatarUrl: 'https://github.com/bipa.png?size=120' };
+
+  // 1. Removed leaderboards (connection-grid, flag-guesser, outline-guesser, capital-guesser, border-hop) are rejected
+  for (const removedTrainer of [
+    'connection-grid',
+    'flag-guesser',
+    'outline-guesser',
+    'capital-guesser',
+    'border-hop',
+  ]) {
+    assert.equal(SUPPORTED_LEADERBOARD_TRAINERS.has(removedTrainer), false);
+    assert.equal(
+      lb1.recordEntry({
+        user: userDan,
+        result: {
+          puzzleDate: '2026-04-16',
+          trainerId: removedTrainer,
+          variantKey: 'daily',
+          score: 10,
+          elapsedMs: 12000,
+        },
+        sync: false,
+      }),
+      null,
+      `${removedTrainer} must not record leaderboard entries`,
+    );
+  }
+
+  // 2. All-Time tracks bestDate for every entry and Figure Pairs ranks by fewest tries + fastest time used
+  lb1.recordEntry({
+    user: userDan,
+    result: {
+      puzzleDate: '2026-04-14',
+      trainerId: 'figure-pairs',
+      variantKey: 'daily',
+      score: 2,
+      totalAnswered: 10, // 10 tries
+      elapsedMs: 35000, // 35.0s
+    },
+    sync: false,
+  });
+  lb1.recordEntry({
+    user: userBipa,
+    result: {
+      puzzleDate: '2026-04-15',
+      trainerId: 'figure-pairs',
+      variantKey: 'daily',
+      score: 2,
+      totalAnswered: 10, // Same 10 tries, but faster time (24.0s)
+      elapsedMs: 24000,
+    },
+    sync: false,
+  });
+
+  const fpAllTime = lb1.allTimeLeaderboard({ trainerId: 'figure-pairs' });
+  assert.equal(fpAllTime.length, 2);
+  assert.equal(fpAllTime[0].login, 'bipa', 'Faster time wins tie on equal tries in Figure Pairs');
+  assert.equal(fpAllTime[0].bestScore, 10);
+  assert.equal(fpAllTime[0].bestElapsedMs, 24000);
+  assert.equal(fpAllTime[0].bestDate, '2026-04-15');
+  assert.equal(fpAllTime[1].login, 'S3lDan1PS');
+  assert.equal(fpAllTime[1].bestElapsedMs, 35000);
+  assert.equal(fpAllTime[1].bestDate, '2026-04-14');
+
+  // If Dan plays again on a later date with the same 10 tries but faster (21.0s), bestElapsedMs and bestDate update
+  lb1.recordEntry({
+    user: userDan,
+    result: {
+      puzzleDate: '2026-04-16',
+      trainerId: 'figure-pairs',
+      variantKey: 'daily',
+      score: 2,
+      totalAnswered: 10,
+      elapsedMs: 21000,
+    },
+    sync: false,
+  });
+  const fpAllTimeUpdated = lb1.allTimeLeaderboard({ trainerId: 'figure-pairs' });
+  assert.equal(fpAllTimeUpdated[0].login, 'S3lDan1PS');
+  assert.equal(fpAllTimeUpdated[0].bestElapsedMs, 21000);
+  assert.equal(fpAllTimeUpdated[0].bestDate, '2026-04-16');
+
+  // 3. People Guesser ranks by how many people a player guessed that day (best single-day score + date in All-Time)
+  lb1.recordEntry({
+    user: userDan,
+    result: {
+      puzzleDate: '2026-04-15',
+      trainerId: 'famous-people',
+      variantKey: 'all',
+      score: 14,
+      elapsedMs: 65000,
+    },
+    sync: false,
+  });
+  lb1.recordEntry({
+    user: userBipa,
+    result: {
+      puzzleDate: '2026-04-16',
+      trainerId: 'famous-people',
+      variantKey: 'all',
+      score: 19,
+      elapsedMs: 70000,
+    },
+    sync: false,
+  });
+  const pgAllTime = lb1.allTimeLeaderboard({ trainerId: 'famous-people' });
+  assert.equal(pgAllTime.length, 2);
+  assert.equal(pgAllTime[0].login, 'bipa');
+  assert.equal(pgAllTime[0].bestScore, 19);
+  assert.equal(pgAllTime[0].bestDate, '2026-04-16');
+  assert.equal(pgAllTime[1].login, 'S3lDan1PS');
+  assert.equal(pgAllTime[1].bestScore, 14);
+  assert.equal(pgAllTime[1].bestDate, '2026-04-15');
+
+  // 4. Cross-device favorites persistence + guest-to-account promotion
+  // Simulate toggling a favorite while logged out (__guest__), then signing in as S3lDan1PS on Device 1
+  prefs1.toggleFavorite(null, 'word-rush');
+  assert.deepEqual(prefs1.getFavorites(null), ['word-rush']);
+  // Once signed in as userDan, the guest favorite is promoted into userDan's account
+  assert.deepEqual(prefs1.getFavorites(userDan), ['word-rush']);
+  prefs1.toggleFavorite(userDan, 'figure-pairs');
+  assert.deepEqual(prefs1.getFavorites(userDan), ['word-rush', 'figure-pairs']);
+
+  // Sync Device 1 to cloud
+  await lb1.syncWithServer({ force: true });
+
+  // Now open Device 2 with empty local storage and sync with cloud
+  const prefs2 = createPreferencesStore({ storage: storageDevice2, fetchImpl: mockCloudFetch });
+  const lb2 = createLeaderboardStore({
+    storage: storageDevice2,
+    fetchImpl: mockCloudFetch,
+    preferences: prefs2,
+  });
+  await lb2.syncWithServer({ force: true });
+
+  assert.deepEqual(
+    prefs2.getFavorites(userDan),
+    ['word-rush', 'figure-pairs'],
+    'Favorites stay favorited across devices for the user account',
+  );
 });
