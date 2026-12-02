@@ -487,7 +487,7 @@ function goLeaderboard(nextState = {}) {
             ),
           onRefresh: () => {
             backfillLocalProgressToLeaderboard();
-            leaderboard.syncWithServer().then(() => {
+            leaderboard.syncWithServer({ force: true }).then(() => {
               if (currentViewRefresh === renderCurrentLeaderboard && !activeRound) {
                 renderCurrentLeaderboard();
               }
@@ -501,7 +501,7 @@ function goLeaderboard(nextState = {}) {
     currentViewRefresh = renderCurrentLeaderboard;
     renderCurrentLeaderboard();
 
-    leaderboard.syncWithServer().then(() => {
+    leaderboard.syncWithServer({ force: true }).then(() => {
       if (currentViewRefresh === renderCurrentLeaderboard && !activeRound) {
         renderCurrentLeaderboard();
       }
@@ -813,13 +813,13 @@ function watchForNewDay() {
 }
 
 /**
- * Real-time multi-device leaderboard synchronization:
+ * Multi-device leaderboard synchronization:
  * 1. Backfills any local daily attempts from `progress` for the signed-in user into
  *    `leaderboard` so scores played earlier on this device are always included.
- * 2. Subscribes to `leaderboard` changes so any incoming score from another user/device
+ * 2. Subscribes to `leaderboard` changes so any local round or global update
  *    immediately refreshes the active leaderboard/results view.
- * 3. Polls `/api/leaderboard` every 12 seconds when the tab is visible, and immediately
- *    whenever the window regains focus or visibility.
+ * 3. Synchronizes the global leaderboard on the 2-hour schedule every day
+ *    (00:00, 02:00, 04:00, ..., 22:00) while saving the player's own rounds locally right away.
  */
 function backfillLocalProgressToLeaderboard() {
   const currentUser = auth.getUser();
@@ -841,16 +841,34 @@ function watchRealtimeLeaderboard() {
     }
   });
 
-  const triggerSync = () => {
-    if (document.hidden || activeRound || activeLearningLesson) return;
-    leaderboard.syncWithServer();
+  let nextWindowTimer = null;
+
+  const scheduleNextTwoHourWindow = () => {
+    if (nextWindowTimer) clearTimeout(nextWindowTimer);
+    const schedule =
+      typeof leaderboard.getSyncSchedule === 'function'
+        ? leaderboard.getSyncSchedule(Date.now())
+        : null;
+    const delayMs = Math.max(5_000, (schedule?.msUntilNextUpdate ?? 2 * 60 * 60 * 1000) + 250);
+    nextWindowTimer = setTimeout(() => {
+      if (!document.hidden && !activeRound && !activeLearningLesson) {
+        leaderboard.syncWithServer({ force: true });
+      }
+      scheduleNextTwoHourWindow();
+    }, delayMs);
   };
 
-  setInterval(triggerSync, 12_000);
+  const triggerScheduledSync = () => {
+    if (document.hidden || activeRound || activeLearningLesson) return;
+    leaderboard.syncWithServer({ force: false });
+  };
+
+  scheduleNextTwoHourWindow();
+  setInterval(triggerScheduledSync, 60_000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) triggerSync();
+    if (!document.hidden) triggerScheduledSync();
   });
-  globalThis.addEventListener?.('focus', triggerSync);
+  globalThis.addEventListener?.('focus', triggerScheduledSync);
 }
 
 // --- Boot ------------------------------------------------------------------

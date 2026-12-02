@@ -98,3 +98,29 @@ Brukeren rapporterte at Leaderboard fortsatt ikke var oppdatert for «gamle» (e
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-02 kl. 20:50 — S3lDan1PS
+
+### Oppgave
+Brukeren presiserte at ingen simulerte/falske brukere skal brukes (`SimonSkotheimsvik` og flere andre er ekte brukere som har spilt nettsiden), og at når en bruker spiller en runde skal resultatet lagres lokalt med en gang for spilleren selv, mens det globale leaderboardet som vises for alle oppdateres fast **hver 2. time hver dag** (`00:00, 02:00, 04:00, ..., 22:00`), samtidig som poeng aldri må gå tapt i sky-lagringen.
+
+### Plan
+- Avklare kravene med `/grill-me` (`vscode_askQuestions`):
+  1. Spillerens egne runder lagres lokalt umiddelbart og vises med en gang på egen enhet, mens det globale leaderboardet synkroniseres hver 2. time (`GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000`).
+  2. Alle tidligere lokale runder fra `progress` tilbakefylles automatisk for innloggede GitHub-brukere.
+  3. Beholde nullstillingsgrensen før 18. nov for `S3lDan1PS`, men lagre og vise alle nye ikke-admin-runder.
+- Fikse rotårsaken til tap av andre brukeres poeng i `api/leaderboard.js`: når `keyvalue.immanuel.co` feilet midlertidig (`503`) under lesing ved `cold start`, returnerte `readCloudKvByPrefix()` tidligere `[]`, noe som førte til at `saveSharedEntries()` overskrev sky-KV med kun de statiske oppføringene fra `.data/leaderboard.json`. Endre `readCloudKvByPrefix()` til å returnere `{ ok, entries }` slik at `saveSharedEntries()` aldri overskriver sky-KV dersom lesing av eksisterende sky-data feilet.
+- Oppdatere `src/core/leaderboard.js`, `src/ui/app.js` og `src/ui/views.js` med `GLOBAL_SYNC_INTERVAL_MS` (2 timer), `getTwoHourSyncSchedule()`, umiddelbar lokal lagring ved endt runde, og 2-timers planlagt global synkronisering + visuell nedtelling på Leaderboard-skjermen.
+- Legge til enhetstest i `tests/trainers.test.js` og verifisere med `npm test`.
+
+### Resultat
+- **Beskyttelse mot tap av poeng i sky-KV (`api/leaderboard.js`, `.data/leaderboard.json`):**
+  - `readCloudKvByPrefix()` og `readBuiltInCloudKv()` returnerer nå `{ ok: boolean, entries: Array }`. `saveSharedEntries()` skriver kun tilbake til `keyvalue.immanuel.co` når `cloudResult.ok === true`, slik at en forbigående lese-feil ved `cold start` aldri kan overskrive andre spilleres lagrede runder.
+  - Lagt til `GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000` og `getTwoHourSyncSchedule()` i API-responsen, og synkronisert `.data/leaderboard.json` med sky-dataene.
+- **Lokal lagring ved endt runde + global oppdatering hver 2. time (`src/core/leaderboard.js`, `src/ui/app.js`, `src/ui/views.js`):**
+  - Når en spiller fullfører en runde (eller lokale runder tilbakefylles fra `progress`), lagres poengsummen umiddelbart lokalt i `learninghub.v3.leaderboard` slik at spilleren ser sin egen score for dagens dato (`02.12.2026`) og All-Time med en gang.
+  - Det globale leaderboardet oppdateres automatisk ved hvert 2-timersvindu (`00:00, 02:00, ..., 22:00`), ved åpning av Leaderboard-fanen og ved klikk på `↻ Sync Now`. Topp-badgen viser `Global update every 2h · Next in Xh Ym`.
+- **Tester (`tests/trainers.test.js`):** La til test for lokal lagring på `2026-12-02` og 2-timers synkroniseringsplan. Alle 85 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.

@@ -153,7 +153,49 @@
       "categoryLabel": null,
       "letter": null,
       "playedAt": 1794771918652
+    },
+    {
+      "login": "S3lDan1PS",
+      "avatarUrl": "https://github.com/S3lDan1PS.png?size=120",
+      "puzzleDate": "2026-11-18",
+      "trainerId": "word-chain",
+      "variantKey": "daily",
+      "score": 2,
+      "mistakes": 3,
+      "totalAnswered": 5,
+      "elapsedMs": 33400,
+      "categoryLabel": "All Categories (Open Relay)",
+      "letter": "A",
+      "playedAt": 1795026756056
+    },
+    {
+      "login": "S3lDan1PS",
+      "avatarUrl": "https://github.com/S3lDan1PS.png?size=120",
+      "puzzleDate": "2026-11-18",
+      "trainerId": "word-rush",
+      "variantKey": "daily",
+      "score": 2,
+      "mistakes": 0,
+      "totalAnswered": 2,
+      "elapsedMs": 28733,
+      "categoryLabel": "Musicians & Singers",
+      "letter": "J",
+      "playedAt": 1795026220234
+    },
+    {
+      "login": "S3lDan1PS",
+      "avatarUrl": "https://github.com/S3lDan1PS.png?size=120",
+      "puzzleDate": "2026-11-13",
+      "trainerId": "word-chain",
+      "variantKey": "daily",
+      "score": 0,
+      "mistakes": 0,
+      "totalAnswered": 0,
+      "elapsedMs": 75398,
+      "categoryLabel": "Countries of the World",
+      "letter": null,
+      "playedAt": 1795026854685
     }
   ],
-  "updatedAt": 1794772000001
+  "updatedAt": 1796240589311
 }

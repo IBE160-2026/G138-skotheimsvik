@@ -17,6 +17,24 @@ const LEGACY_SIMULATED_LOGINS = new Set([
 ]);
 
 const S3LDAN_RESET_CUTOFF_MS = 1795026000000;
+export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+/**
+ * Compute the current and next 2-hour global leaderboard sync window boundaries.
+ */
+export function getTwoHourSyncSchedule(nowMs = Date.now()) {
+  const safeNow = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+  const windowIndex = Math.floor(safeNow / GLOBAL_SYNC_INTERVAL_MS);
+  const windowStartAt = windowIndex * GLOBAL_SYNC_INTERVAL_MS;
+  const nextUpdateAt = (windowIndex + 1) * GLOBAL_SYNC_INTERVAL_MS;
+  return {
+    intervalMs: GLOBAL_SYNC_INTERVAL_MS,
+    windowIndex,
+    windowStartAt,
+    nextUpdateAt,
+    msUntilNextUpdate: Math.max(0, nextUpdateAt - safeNow),
+  };
+}
 
 function isLowerBetter(trainerId) {
   return trainerId === 'figure-pairs';
@@ -54,8 +72,12 @@ function cleanEntry(entry) {
  * @param {{storage: object, fetchImpl?: typeof fetch}} options
  */
 export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }) {
-  // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}> }
-  let state = storage.read(STORAGE_KEYS.leaderboard, { entries: [] });
+  // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}>, lastSyncedAt?: number|null, lastSyncedWindowIndex?: number|null }
+  let state = storage.read(STORAGE_KEYS.leaderboard, {
+    entries: [],
+    lastSyncedAt: null,
+    lastSyncedWindowIndex: null,
+  });
   const listeners = new Set();
 
   function notifyListeners() {
@@ -86,7 +108,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
   }
 
   if (!Array.isArray(state?.entries)) {
-    state = { entries: [] };
+    state = { entries: [], lastSyncedAt: null, lastSyncedWindowIndex: null };
   } else {
     let hadLegacyOrSensitive = false;
     const filtered = [];
@@ -100,7 +122,11 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       }
     }
     if (hadLegacyOrSensitive || filtered.length !== state.entries.length) {
-      state = { entries: filtered };
+      state = {
+        entries: filtered,
+        lastSyncedAt: state.lastSyncedAt ?? null,
+        lastSyncedWindowIndex: state.lastSyncedWindowIndex ?? null,
+      };
       storage.write(STORAGE_KEYS.leaderboard, state);
     }
   }
@@ -163,9 +189,22 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
   /**
    * Synchronize local entries with the shared backend (`/api/leaderboard`) so
    * every user sees all players' daily and all-time scores.
+   *
+   * When `force` is false, global sync runs on the 2-hour schedule (00:00, 02:00,
+   * 04:00, ..., 22:00) or on initial load if not yet synced in the current 2-hour window.
    */
-  async function syncWithServer() {
+  async function syncWithServer({ force = true } = {}) {
     if (typeof fetchImpl !== 'function') return state.entries;
+    const schedule = getTwoHourSyncSchedule(Date.now());
+    if (
+      !force &&
+      state.lastSyncedWindowIndex === schedule.windowIndex &&
+      state.lastSyncedAt &&
+      Date.now() - state.lastSyncedAt < GLOBAL_SYNC_INTERVAL_MS
+    ) {
+      return state.entries;
+    }
+
     try {
       const hasLocal = state.entries.length > 0;
       const response = await fetchImpl('/api/leaderboard', {
@@ -178,13 +217,27 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       });
       if (!response?.ok) return state.entries;
       const data = await response.json();
+      state.lastSyncedAt = Date.now();
+      state.lastSyncedWindowIndex = schedule.windowIndex;
+      persist();
       if (Array.isArray(data?.entries)) {
         mergeEntries(data.entries);
+      } else {
+        notifyListeners();
       }
     } catch {
       /* offline or test environment — local entries remain intact */
     }
     return state.entries;
+  }
+
+  function getSyncSchedule(nowMs = Date.now()) {
+    const schedule = getTwoHourSyncSchedule(nowMs);
+    return {
+      ...schedule,
+      lastSyncedAt: state.lastSyncedAt ?? null,
+      lastSyncedWindowIndex: state.lastSyncedWindowIndex ?? null,
+    };
   }
 
   /**
@@ -253,6 +306,10 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
       })
         .then((r) => (r?.ok ? r.json() : null))
         .then((data) => {
+          const schedule = getTwoHourSyncSchedule(Date.now());
+          state.lastSyncedAt = Date.now();
+          state.lastSyncedWindowIndex = schedule.windowIndex;
+          persist();
           if (Array.isArray(data?.entries)) {
             mergeEntries(data.entries);
           }
@@ -332,6 +389,7 @@ export function createLeaderboardStore({ storage, fetchImpl = globalThis.fetch }
     recordEntry,
     mergeEntries,
     syncWithServer,
+    getSyncSchedule,
     dailyLeaderboard,
     allTimeLeaderboard,
     allEntries: () => [...state.entries],

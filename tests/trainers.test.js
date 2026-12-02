@@ -44,7 +44,11 @@ import {
 import { verifyWordRushCandidateOnline } from '../src/trainers/word-rush/index.js';
 import { BANDS, modeParamFor } from '../src/core/variants.js';
 import { buildGitHubAuthorizeUrl, createAuthStore, isAdminUser } from '../src/core/auth.js';
-import { createLeaderboardStore } from '../src/core/leaderboard.js';
+import {
+  createLeaderboardStore,
+  getTwoHourSyncSchedule,
+  GLOBAL_SYNC_INTERVAL_MS,
+} from '../src/core/leaderboard.js';
 import { mergeLeaderboardEntries } from '../api/leaderboard.js';
 import { createPreferencesStore } from '../src/core/preferences.js';
 import { createLearningPathStore, LANGUAGE_COURSES } from '../src/core/learning-path.js';
@@ -1512,4 +1516,59 @@ test('leaderboard migrates legacy v1/v2 entries for old users and cleans/notifie
   const updatedAllTime = lb.allTimeLeaderboard({ trainerId: 'word-rush' });
   assert.equal(updatedAllTime[0].totalWords, 33);
   assert.equal(updatedAllTime[0].roundsPlayed, 2);
+});
+
+test('leaderboard saves rounds locally immediately and synchronizes globally on the 2-hour schedule', async () => {
+  const backend = createMemoryBackend();
+  const storage = createStorage({ backend });
+  let fetchCalls = 0;
+
+  const mockFetch = async (_url, options = {}) => {
+    fetchCalls += 1;
+    const body = options.body ? JSON.parse(options.body) : {};
+    return {
+      ok: true,
+      json: async () => ({
+        entries: Array.isArray(body.entries) ? body.entries : [],
+      }),
+    };
+  };
+
+  const lb = createLeaderboardStore({ storage, fetchImpl: mockFetch });
+
+  // Verify 2-hour sync schedule math (2 * 60 * 60 * 1000 ms = 7,200,000 ms)
+  assert.equal(GLOBAL_SYNC_INTERVAL_MS, 2 * 60 * 60 * 1000);
+  const sampleSchedule = getTwoHourSyncSchedule(GLOBAL_SYNC_INTERVAL_MS * 10 + 1800000);
+  assert.equal(sampleSchedule.windowIndex, 10);
+  assert.equal(sampleSchedule.msUntilNextUpdate, GLOBAL_SYNC_INTERVAL_MS - 1800000);
+
+  // Recording a round saves locally immediately so the player sees their score right away
+  lb.recordEntry({
+    user: { login: 'Player2026', avatarUrl: 'https://github.com/Player2026.png?size=120' },
+    result: {
+      puzzleDate: '2026-12-02',
+      trainerId: 'word-rush',
+      variantKey: 'daily',
+      score: 21,
+      elapsedMs: 62000,
+    },
+    sync: false,
+  });
+
+  const dailyDec02 = lb.dailyLeaderboard('2026-12-02', { trainerId: 'word-rush' });
+  assert.equal(dailyDec02.length, 1);
+  assert.equal(dailyDec02[0].login, 'Player2026');
+  assert.equal(dailyDec02[0].score, 21);
+
+  // First scheduled sync runs because the current 2-hour window has not been synced yet
+  await lb.syncWithServer({ force: false });
+  assert.equal(fetchCalls, 1);
+
+  // Subsequent non-forced sync within the same 2-hour window is skipped
+  await lb.syncWithServer({ force: false });
+  assert.equal(fetchCalls, 1, 'Skips redundant global sync within the same 2-hour window');
+
+  // Explicit Sync Now (force: true) runs immediately
+  await lb.syncWithServer({ force: true });
+  assert.equal(fetchCalls, 2);
 });

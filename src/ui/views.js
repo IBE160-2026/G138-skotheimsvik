@@ -1513,16 +1513,36 @@ export function leaderboardView({
     return d.toISOString().slice(0, 10);
   });
 
+  const syncSchedule =
+    typeof leaderboard.getSyncSchedule === 'function' ? leaderboard.getSyncSchedule() : null;
+  const nextUpdateMinutes = syncSchedule
+    ? Math.max(1, Math.ceil((syncSchedule.msUntilNextUpdate ?? 0) / 60000))
+    : 120;
+  const nextUpdateHours = Math.floor(nextUpdateMinutes / 60);
+  const nextUpdateRemMinutes = nextUpdateMinutes % 60;
+  const nextUpdateLabel =
+    nextUpdateHours > 0
+      ? `${nextUpdateHours}h ${nextUpdateRemMinutes}m`
+      : `${nextUpdateRemMinutes}m`;
+
   return el('section', { class: 'leaderboards-screen' }, [
     el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
     el('div', { class: 'leaderboard-hero' }, [
       el('div', {}, [
         el('div', { class: 'leaderboard-title-row' }, [
           el('h1', { text: meta.heading }),
-          el('span', { class: 'live-sync-pill', title: 'Synced across all devices in real time' }, [
-            el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
-            el('span', { text: 'Live Sync' }),
-          ]),
+          el(
+            'span',
+            {
+              class: 'live-sync-pill',
+              title:
+                'Your rounds save locally right away and global rankings update every 2 hours',
+            },
+            [
+              el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
+              el('span', { text: `Global update every 2h · Next in ${nextUpdateLabel}` }),
+            ],
+          ),
         ]),
         el('p', { class: 'muted' }, [meta.subtitle]),
       ]),

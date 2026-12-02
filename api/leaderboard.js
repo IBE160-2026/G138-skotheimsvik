@@ -29,6 +29,24 @@ const CLOUD_CHUNK_SIZE = 180;
 const MAX_CLOUD_CHUNKS = 25;
 const MAX_ENTRIES = 500;
 const S3LDAN_RESET_CUTOFF_MS = 1795026000000;
+export const GLOBAL_SYNC_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+/**
+ * Compute the current and next 2-hour global leaderboard sync window boundaries.
+ */
+export function getTwoHourSyncSchedule(nowMs = Date.now()) {
+  const safeNow = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+  const windowIndex = Math.floor(safeNow / GLOBAL_SYNC_INTERVAL_MS);
+  const windowStartAt = windowIndex * GLOBAL_SYNC_INTERVAL_MS;
+  const nextUpdateAt = (windowIndex + 1) * GLOBAL_SYNC_INTERVAL_MS;
+  return {
+    intervalMs: GLOBAL_SYNC_INTERVAL_MS,
+    windowIndex,
+    windowStartAt,
+    nextUpdateAt,
+    msUntilNextUpdate: Math.max(0, nextUpdateAt - safeNow),
+  };
+}
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LOCAL_DATA_FILE = join(HERE, '..', '.data', 'leaderboard.json');
@@ -299,12 +317,14 @@ async function readCloudKvByPrefix(prefix) {
       `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${prefix}_meta`,
       { cache: 'no-store' },
     );
-    if (!metaRes) return [];
+    if (!metaRes) return { ok: false, entries: [] };
     const metaRaw = JSON.parse(await metaRes.text());
-    if (!metaRaw || typeof metaRaw !== 'string') return [];
+    if (!metaRaw || typeof metaRaw !== 'string' || metaRaw === '0') {
+      return { ok: true, entries: [] };
+    }
     const chunkCount = Number(metaRaw);
     if (!Number.isInteger(chunkCount) || chunkCount <= 0 || chunkCount > MAX_CLOUD_CHUNKS) {
-      return [];
+      return { ok: false, entries: [] };
     }
 
     const chunks = [];
@@ -313,27 +333,29 @@ async function readCloudKvByPrefix(prefix) {
         `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${CLOUD_KV_APP_KEY}/${prefix}_c${idx}`,
         { cache: 'no-store' },
       );
-      if (!res) return [];
+      if (!res) return { ok: false, entries: [] };
       const val = JSON.parse(await res.text());
-      if (typeof val !== 'string' || !val) return [];
+      if (typeof val !== 'string' || !val) return { ok: false, entries: [] };
       chunks.push(val);
     }
 
     const joined = chunks.join('');
-    if (!joined) return [];
+    if (!joined) return { ok: true, entries: [] };
     const decompressed = inflateRawSync(decodeSafeText(joined)).toString('utf8');
     const rows = JSON.parse(decompressed);
-    if (!Array.isArray(rows)) return [];
-    return rows.map(unpackCompactEntry).filter(Boolean);
+    if (!Array.isArray(rows)) return { ok: false, entries: [] };
+    return { ok: true, entries: rows.map(unpackCompactEntry).filter(Boolean) };
   } catch {
-    return [];
+    return { ok: false, entries: [] };
   }
 }
 
 async function readBuiltInCloudKv() {
   const primary = await readCloudKvByPrefix(CLOUD_KV_PREFIX);
-  const legacy = await readCloudKvByPrefix('lh_v2_real');
-  return mergeLeaderboardEntries(legacy, primary);
+  return {
+    ok: primary.ok,
+    entries: primary.entries,
+  };
 }
 
 async function writeBuiltInCloudKv(entries) {
@@ -436,13 +458,13 @@ export async function saveSharedLearnedWords(incomingWords = []) {
 }
 
 export async function loadSharedEntries() {
-  const [kvEntries, cloudEntries] = await Promise.all([readKvStore(), readBuiltInCloudKv()]);
+  const [kvEntries, cloudResult] = await Promise.all([readKvStore(), readBuiltInCloudKv()]);
   const fileEntries = readFileStore();
   const combined = mergeLeaderboardEntries(
     memoryEntries ?? [],
     mergeLeaderboardEntries(
       fileEntries,
-      mergeLeaderboardEntries(kvEntries ?? [], cloudEntries ?? []),
+      mergeLeaderboardEntries(kvEntries ?? [], cloudResult?.entries ?? []),
     ),
   );
   memoryEntries = combined;
@@ -450,11 +472,25 @@ export async function loadSharedEntries() {
 }
 
 export async function saveSharedEntries(incomingEntries) {
-  const current = await loadSharedEntries();
+  const [kvEntries, cloudResult] = await Promise.all([readKvStore(), readBuiltInCloudKv()]);
+  const fileEntries = readFileStore();
+  const current = mergeLeaderboardEntries(
+    memoryEntries ?? [],
+    mergeLeaderboardEntries(
+      fileEntries,
+      mergeLeaderboardEntries(kvEntries ?? [], cloudResult?.entries ?? []),
+    ),
+  );
   const merged = mergeLeaderboardEntries(current, incomingEntries);
   memoryEntries = merged;
   writeFileStore(merged);
-  await Promise.all([writeKvStore(merged), writeBuiltInCloudKv(merged)]);
+  const writes = [writeKvStore(merged)];
+  // Only overwrite the shared cloud KV if we successfully read its existing state first,
+  // preventing transient 503 read errors on cold starts from wiping out other users' scores.
+  if (cloudResult?.ok) {
+    writes.push(writeBuiltInCloudKv(merged));
+  }
+  await Promise.all(writes);
   return merged;
 }
 
@@ -463,12 +499,14 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   }
 
+  const syncSchedule = getTwoHourSyncSchedule(Date.now());
+
   if (req.method === 'GET') {
     const [entries, learnedWords] = await Promise.all([
       loadSharedEntries(),
       loadSharedLearnedWords(),
     ]);
-    res.status(200).json({ entries, learnedWords });
+    res.status(200).json({ entries, learnedWords, syncSchedule });
     return;
   }
 
@@ -489,7 +527,7 @@ export default async function handler(req, res) {
       incoming.length > 0 ? saveSharedEntries(incoming) : loadSharedEntries(),
       incomingWords.length > 0 ? saveSharedLearnedWords(incomingWords) : loadSharedLearnedWords(),
     ]);
-    res.status(200).json({ entries, learnedWords });
+    res.status(200).json({ entries, learnedWords, syncSchedule });
     return;
   }
 
