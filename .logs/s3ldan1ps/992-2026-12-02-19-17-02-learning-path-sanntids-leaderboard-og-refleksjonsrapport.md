@@ -194,3 +194,31 @@ Brukeren ba om å nullstille Leaderboard fullstendig og bytte til en ny, optimal
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-06 kl. 19:58 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om fire oppdateringer:
+1. Fjerne leaderboards for **Figure Pairs**.
+2. Fjerne «Real-time cloud sync»-etiketten og «↻ Sync»-knappen fra Leaderboard-visningen, siden synkronisering skjer automatisk av seg selv.
+3. Gi ideer til andre spillmoduser (gamemodes) for **Learning Path**.
+4. Tydeliggjøre i **Archive**-beskrivelsen at arkivet kun gjelder for **Daily Drills**.
+
+### Plan
+- Fjerne `figure-pairs` fra `SUPPORTED_LEADERBOARD_TRAINERS` i `src/core/leaderboard.js` og `api/leaderboard.js`, fra `LEADERBOARD_TRAINER_IDS` i `src/ui/app.js` og fra `LEADERBOARD_MODES` i `src/ui/views.js`.
+- Fjerne `live-sync-group` (`Real-time cloud sync`-etikett og `↻ Sync`-knapp) i `leaderboardView` i `src/ui/views.js`, mens automatisk sanntidssynkronisering i bakgrunnen beholdes.
+- Oppdatere beskrivelsesteksten i `archiveView` i `src/ui/views.js` slik at det eksplisitt står at Archive kun er for Daily Drills.
+- Oppdatere enhetstestene i `tests/trainers.test.js` og kjøre `npm test`.
+
+### Resultat
+- **Fjernet Leaderboard for Figure Pairs (`src/core/leaderboard.js`, `api/leaderboard.js`, `src/ui/app.js`, `src/ui/views.js`):**
+  - `figure-pairs` er fjernet fra støttede leaderboard-trenere, fra fanene på Leaderboards-siden, fra trener-siden og fra resultatvisningen. Kun de 6 gjenværende modusene (`word-rush`, `word-chain`, `timeline-sort`, `mental-math`, `pattern-memory`, `famous-people`) har nå leaderboards.
+- **Fjernet synkroniseringsetikett og synk-knapp i Leaderboards (`src/ui/views.js`):**
+  - Fjernet `Real-time cloud sync`-pille og `↻ Sync`-knapp fra `leaderboardView` (mens automatisk bakgrunnssynkronisering fortsetter sømløst i `src/ui/app.js`).
+- **Oppdatert Archive-beskrivelse (`src/ui/views.js`):**
+  - Oppdaterte beskrivelsen i `archiveView` til å tydeliggjøre at Archive kun gjelder for Daily Drills («The Archive is exclusively for Daily Drills — play any previous day’s daily drills you have not played yet. Archive rounds count towards your Daily Drills history just like today’s.»).
+- **Tester (`tests/trainers.test.js`):**
+  - Oppdaterte leaderboard-testene til å verifisere at `figure-pairs` avvises fra leaderboards. Alle 86 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
