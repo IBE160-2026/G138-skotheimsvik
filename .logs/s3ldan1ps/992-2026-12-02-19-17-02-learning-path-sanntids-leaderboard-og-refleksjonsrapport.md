@@ -249,3 +249,38 @@ Brukeren ba om å implementere tre nye langsiktige spillmoduser i **Learning Pat
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-06 kl. 20:55 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Bytte ut ikonet på **Chess & Tactical Patterns** (`chess-tactics`) med springeren (hestebrikken / Chess Knight `♞`) fra sjakk.
+2. Fortsette å oppgradere nettsiden ved å legge til flere nivåer i alle **Learning Path**-gamemodusene (fra 20 til **25 progressive nivåer** hver) og fikse småfeil i eksisterende nivåer og visninger.
+3. Pushe endringene til GitHub (`origin main`) slik at den publiserte nettsiden oppdateres.
+
+### Plan
+- Bytte `CATEGORY_LOGO_SVG['chess-tactics']` i `src/ui/views.js` til en tydelig sjakk-springer (hestebrikke) i SVG og oppdatere sjakk-ikonet i `src/core/learning-path.js` og `src/ui/views.js` til `♞`.
+- Utvide alle 4 Learning Path-gamemodusene fra 20 til **25 nivåer**:
+  - `src/core/learning-path-data.js`: Nivå 21–25 på alle 12 språk (*Housing, Renting & Utilities*, *Media, News & Critical Reading*, *Finance, Budgeting & Smart Planning*, *Culture, Literature & Storytelling*, *Diplomacy, Debate & Global Fluency*).
+  - `src/core/lp-history-data.js`: Nivå 21–25 (*Civilizations of the Americas: Maya, Aztec & Inca*, *African Kingdoms, Timbuktu & Indian Ocean Trade*, *East Asian Dynasties: Tang, Song & Ming Innovations*, *The Medical Revolution: Vaccines, Germ Theory & Antibiotics*, *Grand Synthesis: Collective Learning & Planetary Stewardship*).
+  - `src/core/lp-chess-data.js`: Nivå 21–25 (*Zwischenzug*, *The Windmill*, *Boden’s Mate*, *Good Knight vs. Bad Bishop & Outposts*, *Grandmaster Capstone: Kasparov’s Immortal*), samt fikse kladdetekst og brettposisjon i Nivå 18.
+  - `src/core/lp-code-data.js`: Nivå 21–25 på alle 6 kodespråk (*Searching, Sorting & Algorithmic Efficiency*, *Recursion & Base Cases*, *JSON, Serialization & Data Persistence*, *Assertions, Unit Testing & Edge Cases*, *Grand Capstone: Clean Architecture & VS Code Mastery*).
+- Fikse manglende SVG-palettnøkler i `buildHistoryAnimatedSvg` (`trench-warfare`, `radar-globe`, `americas-pyramid`, `africa-caravan`, `east-asia-pagoda`, `medicine-helix`) og erstatte gjenværende hardkodede `20 levels` / `5 hearts`-tekster med dynamiske nivåtall og Coaching Mode.
+- Oppdatere `tests/trainers.test.js`, kjøre `npm test`, oppdatere cache-busting i `index.html`, committe og pushe til `origin main`.
+
+### Resultat
+- **Nytt Chess Knight (hestebrikke) ikon (`src/ui/views.js`, `src/core/learning-path.js`):**
+  - Erstattet det gamle sjakk-ikonet i `CATEGORY_LOGO_SVG['chess-tactics']` med en detaljert sjakk-springer (hestehode, øre, man, øye og sokkel) og oppdaterte alle `chess-tactics`-merker til `♞`.
+- **Utvidet alle 4 Learning Path-gamemodes til 25 nivåer (`src/core/learning-path-data.js`, `src/core/lp-history-data.js`, `src/core/lp-chess-data.js`, `src/core/lp-code-data.js`):**
+  - **Language Learning:** 25 nivåer (100 konsepter oversatt på tvers av alle 12 språk).
+  - **Eras of World History:** 25 nivåer inkl. pre-columbianske Amerika, afrikanske kongedømmer og Timbuktu, Tang/Song/Ming-dynastiene, medisinrevolusjonen og en avsluttende syntese.
+  - **Chess & Tactical Patterns:** 25 nivåer inkl. *Zwischenzug*, *The Windmill*, *Boden’s Mate*, *Good Knight vs. Bad Bishop* og *Kasparov’s Immortal (1999)*.
+  - **Code & Logic Foundations:** 25 nivåer på tvers av alle 6 programmeringsspråk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`) inkl. sortering/binærsøk, rekursjon, JSON/fil-serialisering, enhetstesting (`assert`) og ren arkitektur.
+- **Småfeil rettet (`src/core/lp-chess-data.js`, `src/ui/views.js`, `src/core/learning-path.js`):**
+  - Renset bort intern kladdetekst (`"Wait: ..."`) og rettet dronningplasseringen (`a6` i stedet for `b7`) i Chess Level 18 slik at `Rg2+!` er en ren patt-redning.
+  - La til manglende SVG-paletter i `buildHistoryAnimatedSvg` og gjorde alle nivåantall dynamiske (`25 levels`).
+- **Tester (`tests/trainers.test.js`):**
+  - Oppdaterte testsuiten til å sjekke 25 nivåer i alle 4 gamemodes og `♞`-ikonet. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.

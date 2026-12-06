@@ -1305,16 +1305,16 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       prompt: 'Tactical Board · White to move: You are down a full Queen, and your King in the h1 corner has zero legal moves! Sacrifice your Rook with check (f2 → g2+) to force an instant Stalemate draw!',
       board: {
         h1: 'wK', f2: 'wR', h2: 'wP',
-        g3: 'bK', b7: 'bQ', h3: 'bP',
+        g3: 'bK', a6: 'bQ', h3: 'bP',
       },
       from: 'f2',
       to: 'g2',
       bestMoveNotation: 'Rg2+! (Draw by Stalemate)',
       successCoach:
-        'Miracle save (Rg2+!)! Black is forced to capture your Rook (either …Qxg2#? No, it’s NOT check when a piece captures on g2 while the King is on h1! Wait: if Queen takes on g2 it WOULD be check, so here Black’s King on g3 must capture …Kxg2 — and with the King on g2, White’s h1-King has zero legal moves and is NOT in check: Stalemate!).',
+        'Miracle save (Rg2+!)! Black’s King on g3 is forced to capture your Rook (…Kxg2), leaving your h1-King with zero legal moves while NOT in check — an immediate draw by Stalemate!',
       mistakeHints: {
         'f2-f3':
-          'Mistake (Rf3+): After 1.Rf3+ Qxf3+ 2.Kg1 Qg2#, Black’s Queen captures with check and mates you! Play Rg2+! instead where Black’s King must capture (…Kxg2), giving Stalemate.',
+          'Mistake (Rf3+): After 1.Rf3+ Kxf3, Black captures your Rook and your King has legal moves on g1, so play continues and Black wins! Play Rg2+! instead to force …Kxg2 Stalemate.',
       },
       defaultMistake:
         'Your h1-King and h2-pawn are completely frozen! Sacrifice your f2-Rook right in front of Black’s g3-King (f2 → g2+) so …Kxg2 produces Stalemate!',
@@ -1330,7 +1330,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
           },
           from: 'e6',
           to: 'g6',
-          opponentReplyText: 'Coach Bot cannot capture on g6 (Wait: …hxg6 loses? No, here let’s check: on e8/h6! Wait — in this board, Qg6 attacks h7; let’s note Coach Bot steps 1…Kg8!).',
+          opponentReplyText: 'Coach Bot steps the King out of the corner: 1…Kg8.',
           mistakeCoach:
             'Coach Notice: Don’t try to defend passively when down a Rook — launch a perpetual check against Black’s exposed King with Qg6 (e6 → g6)!',
         },
@@ -1490,7 +1490,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
           },
           from: 'd1',
           to: 'd8',
-          opponentReplyText: 'Checkmate (17.Rd8#)! Congratulations — you have completed all 20 levels of Chess & Tactical Patterns!',
+          opponentReplyText: 'Checkmate (17.Rd8#)! You just executed Paul Morphy’s immortal Opera Mate!',
           mistakeCoach:
             'Coach Notice: The d8 square is now guarded by your g5-Bishop and unguarded by Black! Slide your Rook to d8 (d1 → d8) for checkmate.',
         },
@@ -1506,6 +1506,376 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       ],
       answer: 'Rapid piece development, open lines, and coordinating all your pieces toward the enemy King outweighs raw material count',
       explanation: 'While Black’s h8-Rook sat undeveloped in the corner, Morphy brought every single piece into the game and sacrificed his Queen for mate.',
+    },
+  },
+  {
+    id: 'level-21',
+    levelNumber: 21,
+    motif: 'Zwischenzug (In-Between Move)',
+    title: 'Zwischenzug: The Shocking In-Between Move',
+    subtitle: 'Interrupting an expected recapture with a forcing check or threat before taking back.',
+    tip: 'Before making an "automatic" recapture, always pause and ask: Can I insert an in-between check (Zwischenzug) first?',
+    conceptSummary:
+      'A Zwischenzug (German for "intermediate move" or "in-between move") is one of the most common blind spots in club chess. Your opponent captures a piece expecting you to recapture immediately — instead, you insert a forcing check or attack that changes the entire evaluation, and only THEN recapture!',
+    vocabulary: [
+      { target: 'Zwischenzug', translation: 'An unexpected intermediate move (usually a check or Queen threat) inserted before an expected recapture' },
+      { target: 'Zwischenschach', translation: 'Specifically an in-between CHECK inserted in the middle of a tactical exchange' },
+      { target: 'Automatic Recapture', translation: 'The dangerous habit of recapturing instantly without scanning for intermediate checks' },
+      { target: 'Tempo Gain', translation: 'Winning a free turn by forcing the opponent to respond to a check' },
+    ],
+    puzzle: {
+      prompt: 'Tactical Board · White to move: Black just captured on d4 expecting you to recapture on d4, which would let Black’s d8-Rook escape. Insert the Zwischenzug check Bb5+ (f1 → b5+) FIRST so you can win cleanly!',
+      board: {
+        g1: 'wK', d1: 'wQ', f1: 'wB', f2: 'wP', g2: 'wP',
+        e8: 'bK', d4: 'bN', b7: 'bB', f7: 'bP', g7: 'bP',
+      },
+      from: 'f1',
+      to: 'b5',
+      bestMoveNotation: 'Bb5+! (Zwischenschach)',
+      successCoach:
+        'Razor-sharp Zwischenzug (1.Bb5+!)! Instead of recapturing on d4 right away, your in-between check forces Black’s King to move and ruins Black’s coordination before you scoop up the d4-Knight with Qxd4!',
+      mistakeHints: {
+        'd1-d4':
+          'Too automatic (Qxd4?)! While Qxd4 recaptures the piece, inserting 1.Bb5+! first is a free Zwischenschach that forces Black’s King to lose castling rights before you take on d4 next move!',
+      },
+      defaultMistake:
+        'Pause before recapturing on d4! Insert the in-between check Bb5+ (f1 → b5+) against Black’s e8-King first.',
+    },
+    spar: {
+      prompt: 'Play Yourself vs Coach Bot · Use a Zwischenschach to win a whole piece during a trade!',
+      steps: [
+        {
+          instruction: 'Move 1: Black’s Knight on d4 is hanging, AND your c2-Rook is attacked. Don’t just recapture — insert the Zwischenschach Rd8+! (d1 → d8+) first!',
+          board: {
+            g1: 'wK', d1: 'wR', c2: 'wR', g2: 'wP', h2: 'wP',
+            g8: 'bK', d4: 'bN', c8: 'bR', g7: 'bP', h7: 'bP',
+          },
+          from: 'd1',
+          to: 'd8',
+          opponentReplyText: 'Coach Bot is forced to recapture your checking Rook: 1…Rxd8.',
+          mistakeCoach:
+            'Coach Notice: If you move your c2-Rook passively, Black’s Knight escapes! Insert the in-between check Rd8+! (d1 → d8) first to deflect Black’s c8-Rook.',
+        },
+        {
+          instruction: 'Move 2: Now that Black’s Rook was forced to d8, capture the undefended d4-Knight with Rcxd4 (c2 → d4)!',
+          board: {
+            g1: 'wK', c2: 'wR', g2: 'wP', h2: 'wP',
+            g8: 'bK', d4: 'bN', d8: 'bR', g7: 'bP', h7: 'bP',
+          },
+          from: 'c2',
+          to: 'd4',
+          opponentReplyText: 'Clean extra piece! The Zwischenschach 1.Rd8+! solved your c2-Rook’s danger and won the d4-Knight.',
+          mistakeCoach:
+            'Coach Notice: Now finish the sequence by capturing the d4-Knight with your c2-Rook (c2 → d4)!',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What is a "Zwischenzug" in chess tactics?',
+      options: [
+        'An unexpected intermediate move (usually a check or high-priority threat) played BEFORE making an expected recapture',
+        'Moving two pieces on the same turn',
+        'Promoting a pawn into a second King',
+        'Trading Queens on the first move of the game',
+      ],
+      answer: 'An unexpected intermediate move (usually a check or high-priority threat) played BEFORE making an expected recapture',
+      explanation: 'Because opponents calculate assuming you will recapture immediately, a strong Zwischenzug often shatters their entire plan.',
+    },
+  },
+  {
+    id: 'level-22',
+    levelNumber: 22,
+    motif: 'The Windmill (Seesaw Discovered Checks)',
+    title: 'The Windmill: Chess’s Ultimate Destruction Machine',
+    subtitle: 'Combining a Rook on the 7th rank with a Bishop to harvest piece after piece with alternating checks.',
+    tip: 'Once a Rook + Bishop Windmill locks onto an enemy King, you can capture multiple pieces in a row with alternating direct and discovered checks!',
+    conceptSummary:
+      'Immortalized by Carlos Torre against World Champion Emanuel Lasker (Moscow 1925), the Windmill (or Seesaw) alternates between a direct Rook check on the 7th rank and a discovered check from a Bishop when the Rook captures another piece along the rank.',
+    vocabulary: [
+      { target: 'The Windmill (Seesaw)', translation: 'Alternating direct checks and discovered checks that allow a Rook to capture multiple pieces in succession' },
+      { target: 'Torre – Lasker (1925)', translation: 'The famous Moscow game where Carlos Torre’s Bg5/Rg7 windmill devastated Emanuel Lasker’s position' },
+      { target: '7th Rank Battery', translation: 'A Rook on g7 supported by a Bishop on f6/h6 creating a repeatable discovered-check engine' },
+      { target: 'Forced King Pendulum', translation: 'Trapping the enemy King into oscillating between two squares (g8 and h8) while the Rook sweeps the 7th rank' },
+    ],
+    puzzle: {
+      prompt: 'Tactical Board · White to move: Your g7-Rook is giving check and Black stepped to h8. Unleash the Windmill by capturing the f7-Rook (g7 → f7+) with DISCOVERED check from your b2-Bishop!',
+      board: {
+        g1: 'wK', g7: 'wR', b2: 'wB', g2: 'wP', h2: 'wP',
+        h8: 'bK', f7: 'bR', c7: 'bN', g6: 'bP', h7: 'bP',
+      },
+      from: 'g7',
+      to: 'f7',
+      bestMoveNotation: 'Rxf7+! (Windmill Discovered Check)',
+      successCoach:
+        'The Windmill spins (1.Rxf7+!)! Your Rook devours Black’s f7-Rook while your b2-Bishop delivers a lethal discovered check along the a1–h8 diagonal. Black must return to g8 (1…Kg8), and then 2.Rg7+ Kh8 3.Rxc7+! eats the c7-Knight too!',
+      mistakeHints: {
+        'g7-c7':
+          'Good idea, even better order (Rxc7+): Both Rxf7+ and Rxc7+ are discovered checks, but capturing the full Rook on f7 first (g7 → f7+) wins the biggest material immediately!',
+      },
+      defaultMistake:
+        'Notice your b2-Bishop aiming through g7 at Black’s h8-King! Capture the f7-Rook with your g7-Rook (g7 → f7+) for a Windmill discovered check!',
+    },
+    spar: {
+      prompt: 'Play Yourself vs Coach Bot · Spin the Rook + Bishop Windmill to sweep the 7th rank!',
+      steps: [
+        {
+          instruction: 'Move 1: Black’s King is on h8. Capture the f7-Rook with Rxf7+! (g7 → f7) — delivering discovered check from your b2-Bishop!',
+          board: {
+            g1: 'wK', g7: 'wR', b2: 'wB', g2: 'wP', h2: 'wP',
+            h8: 'bK', f7: 'bR', c7: 'bN', g6: 'bP', h7: 'bP',
+          },
+          from: 'g7',
+          to: 'f7',
+          opponentReplyText: 'Coach Bot’s King is forced back to g8: 1…Kg8.',
+          mistakeCoach:
+            'Coach Notice: Every time your Rook leaves g7, your b2-Bishop checks the h8-King! Play Rxf7+ (g7 → f7).',
+        },
+        {
+          instruction: 'Move 2: Coach Bot played 1…Kg8. Now return your Rook to g7 with check (f7 → g7+) to reload the Windmill (and take c7 next)!',
+          board: {
+            g1: 'wK', f7: 'wR', b2: 'wB', g2: 'wP', h2: 'wP',
+            g8: 'bK', c7: 'bN', g6: 'bP', h7: 'bP',
+          },
+          from: 'f7',
+          to: 'g7',
+          opponentReplyText: '2.Rg7+ Kh8 3.Rxc7+! You mastered the Windmill — one of the most entertaining combinations in chess!',
+          mistakeCoach:
+            'Coach Notice: Reload the Windmill! Slide your Rook back to g7 (f7 → g7+) to force …Kh8, setting up Rxc7+ next.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'How does a "Windmill" combination allow one side to capture multiple pieces in a row without the opponent ever getting a free move?',
+      options: [
+        'By alternating between a direct check (e.g. Rg7+) and a discovered check when the Rook captures along the rank (e.g. Rxf7+, Rxc7+)',
+        'By moving two Bishops at the same time',
+        'By castling twice in the same game',
+        'By promoting three pawns simultaneously',
+      ],
+      answer: 'By alternating between a direct check (e.g. Rg7+) and a discovered check when the Rook captures along the rank (e.g. Rxf7+, Rxc7+)',
+      explanation: 'Because every single move in the Windmill is either a direct check or a discovered check, the defending King is helplessly bounced back and forth.',
+    },
+  },
+  {
+    id: 'level-23',
+    levelNumber: 23,
+    motif: 'Boden’s Mate & Criss-Cross Bishops',
+    title: 'Boden’s Mate: The Criss-Cross Bishop Pair',
+    subtitle: 'Using two criss-crossing Bishops after a Queen sacrifice to checkmate a queenside-castled King.',
+    tip: 'Whenever your opponent castles Queenside (O-O-O) and moves their c-pawn, check whether a Queen sacrifice on c3/c6 sets up Boden’s Mate with your two Bishops!',
+    conceptSummary:
+      'Named after Samuel Boden (London 1853), Boden’s Mate is a breathtaking checkmate pattern where two Bishops on criss-crossing diagonals slice across the enemy King’s position while the King’s own pieces block its escape squares on the back rank. It is almost always triggered by a startling Queen sacrifice on c3 or c6!',
+    vocabulary: [
+      { target: 'Boden’s Mate', translation: 'Checkmate delivered by two criss-crossing Bishops after the enemy King’s escape squares are blocked by its own pieces' },
+      { target: 'Bishop Pair', translation: 'Controlling both light and dark diagonals simultaneously so the enemy King has no safe color complex' },
+      { target: 'Clearance & Decoy on c6', translation: 'Sacrificing the Queen on c6 (Qxc6+! bxc6) to open the a6–f1 diagonal for the decisive Bishop mate' },
+      { target: 'Self-Blocking Pieces', translation: 'Enemy Rook on d8 and pawn on d7 that accidentally fence in their own c8-King' },
+    ],
+    puzzle: {
+      prompt: 'Tactical Board · White to move: Black’s c8-King is boxed in by its own d8-Rook and d7-pawn, and your f4-Bishop alreadyslices through b8! Swing your f1-Bishop to a6 (f1 → a6#) for Boden’s Mate!',
+      board: {
+        g1: 'wK', f1: 'wB', f4: 'wB', g2: 'wP', h2: 'wP',
+        c8: 'bK', d8: 'bR', d7: 'bP', c6: 'bP', b7: 'bP',
+      },
+      from: 'f1',
+      to: 'a6',
+      bestMoveNotation: 'Ba6# (Boden’s Mate)',
+      successCoach:
+        'Pure geometric artistry (Ba6#)! Your dark-squared Bishop on f4 covers c7 and b8, Black’s own d8-Rook and d7-pawn block the d-file, and your light-squared Bishop on a6 delivers Boden’s Mate!',
+      mistakeHints: {
+        'f1-h3':
+          'Wrong diagonal (Bh3): The a6–f1 diagonal is wide open! Play Ba6# (f1 → a6) to checkmate the c8-King immediately.',
+      },
+      defaultMistake:
+        'Look at how your f4-Bishop controls c7 and b8 while Black’s own d8-Rook and d7-pawn block d8/d7. Play Ba6# (f1 → a6) to complete the criss-cross mate!',
+    },
+    spar: {
+      prompt: 'Play Yourself vs Coach Bot · Trigger Boden’s Mate with a classic Queen sacrifice on c6!',
+      steps: [
+        {
+          instruction: 'Move 1: Black’s c6-Knight guards a6, blocking your f1-Bishop’s mating diagonal. Sacrifice your Queen with Qxc6+!! (f3 → c6)!',
+          board: {
+            g1: 'wK', f3: 'wQ', f1: 'wB', f4: 'wB', g2: 'wP',
+            c8: 'bK', d8: 'bR', c6: 'bN', b7: 'bP', d7: 'bP',
+          },
+          from: 'f3',
+          to: 'c6',
+          opponentReplyText: 'Coach Bot is forced to recapture with the b7-pawn: 1…bxc6 — opening the a6–c8 diagonal!',
+          mistakeCoach:
+            'Coach Notice: Spot the Boden’s Mate setup! Sacrifice your Queen on c6 (f3 → c6+) so 1…bxc6 clears the b7-pawn out of the way of Ba6#!',
+        },
+        {
+          instruction: 'Move 2: Coach Bot played 1…bxc6. Now deliver Boden’s Mate with Ba6# (f1 → a6)!',
+          board: {
+            g1: 'wK', f1: 'wB', f4: 'wB', g2: 'wP',
+            c8: 'bK', d8: 'bR', c6: 'bP', d7: 'bP',
+          },
+          from: 'f1',
+          to: 'a6',
+          opponentReplyText: 'Checkmate (2.Ba6#)! Two criss-crossing Bishops proved stronger than a Queen.',
+          mistakeCoach:
+            'Coach Notice: The b7-pawn is gone! Sweep your light-squared Bishop to a6 (f1 → a6#) for Boden’s Mate.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What are the key ingredients of "Boden’s Mate"?',
+      options: [
+        'Two criss-crossing Bishops delivering checkmate (often after a Queen sacrifice on c6/c3) while the enemy King’s escape squares are blocked by its own pieces',
+        'Four Knights surrounding the King in the center of the board',
+        'A lone King checkmating an enemy King',
+        'Castling Kingside and Queenside at the same time',
+      ],
+      answer: 'Two criss-crossing Bishops delivering checkmate (often after a Queen sacrifice on c6/c3) while the enemy King’s escape squares are blocked by its own pieces',
+      explanation: 'Boden’s Mate showcases the power of the Bishop Pair slicing through adjacent diagonals.',
+    },
+  },
+  {
+    id: 'level-24',
+    levelNumber: 24,
+    motif: 'Minor-Piece Strategy: Outposts & Bad Bishops',
+    title: 'Good Knight vs. Bad Bishop & Outpost Domination',
+    subtitle: 'Why a Knight planted on a central outpost can completely outplay a "tall pawn" Bishop.',
+    tip: 'If your opponent has a dark-squared Bishop and their pawns are fixed on dark squares, trade off all other pieces and plant your Knight on a light-square outpost!',
+    conceptSummary:
+      'Bishops and Knights are both worth ~3 points, but position determines which is superior. A "Bad Bishop" is hemmed in by its own pawns on the same color squares. Meanwhile, a Knight on an unassailable central "Outpost" (a square on the 5th or 6th rank that no enemy pawn can ever attack) radiates power like an octopus!',
+    vocabulary: [
+      { target: 'Knight Outpost', translation: 'A central square (usually on the 4th, 5th, or 6th rank) protected by a pawn and immune from enemy pawn attacks' },
+      { target: 'Bad Bishop ("Tall Pawn")', translation: 'A Bishop whose diagonals are blocked by its own central pawns on the same color squares' },
+      { target: 'Color Complex Weakness', translation: 'Weak squares of one color created when all pawns are fixed on the opposite color' },
+      { target: 'Octopus Knight', translation: 'A Knight deeply entrenched on d6 or e6 controlling up to eight squares in the enemy camp' },
+    ],
+    puzzle: {
+      prompt: 'Tactical Board · White to move: Black’s light-squared Bishop on c8 is trapped behind its own light-square pawns (d6, e5, f6). Hop your c4-Knight into the permanent dark-square outpost on d5 (c4 → d5+), forking f6 and c7!',
+      board: {
+        g1: 'wK', c4: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
+        e7: 'bK', c8: 'bB', c7: 'bP', d6: 'bP', e5: 'bP', f6: 'bP',
+      },
+      from: 'c4',
+      to: 'd5',
+      bestMoveNotation: 'Nd5+! (Dominant Outpost)',
+      successCoach:
+        'Positional and tactical perfection (Nd5+!)! Your Knight lands on a permanent dark-square outpost on d5 with check, simultaneously forking Black’s e7-King, c7-pawn, and f6-pawn while Black’s c8-Bishop watches helplessly!',
+      mistakeHints: {
+        'c4-a5':
+          'Rim Knight (Na5?): "A Knight on the rim is dim!" Instead of going to the edge, jump into the central d5 outpost (c4 → d5+) with a triple fork!',
+      },
+      defaultMistake:
+        'Look at the central dark square d5 — no Black pawn can ever chase your Knight away from it! Play Nd5+ (c4 → d5).',
+    },
+    spar: {
+      prompt: 'Play Yourself vs Coach Bot · Exploit a Bad Bishop by planting an Octopus Knight!',
+      steps: [
+        {
+          instruction: 'Move 1: Plant your Knight on the dominant d5 outpost with check: Nd5+! (c4 → d5).',
+          board: {
+            g1: 'wK', c4: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
+            e7: 'bK', c8: 'bB', c7: 'bP', d6: 'bP', e5: 'bP', f6: 'bP',
+          },
+          from: 'c4',
+          to: 'd5',
+          opponentReplyText: 'Coach Bot steps the King back to d8 (1…Kd8) to defend c7, leaving f6 undefended!',
+          mistakeCoach:
+            'Coach Notice: Seize the central dark-square outpost! Play Nd5+ (c4 → d5) to fork the e7-King, c7-pawn, and f6-pawn.',
+        },
+        {
+          instruction: 'Move 2: Coach Bot played 1…Kd8 to save c7. Now harvest the weak f6-pawn with Nxf6 (d5 → f6)!',
+          board: {
+            g1: 'wK', d5: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
+            d8: 'bK', c8: 'bB', c7: 'bP', d6: 'bP', e5: 'bP', f6: 'bP',
+          },
+          from: 'd5',
+          to: 'f6',
+          opponentReplyText: 'Masterful minor-piece play! Your agile Knight hops across dark squares that Black’s light-squared c8-Bishop can never touch.',
+          mistakeCoach:
+            'Coach Notice: Capture the undefended pawn on f6 with your Knight (d5 → f6)!',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What makes a Bishop a "Bad Bishop" in positional chess?',
+      options: [
+        'Its own central pawns are fixed on the same color squares as the Bishop, blocking its diagonals and leaving the opposite-colored squares weak',
+        'It starts on the queenside instead of the kingside',
+        'It has not captured a piece in the first 5 moves',
+        'It is on an open board with pawns on both wings',
+      ],
+      answer: 'Its own central pawns are fixed on the same color squares as the Bishop, blocking its diagonals and leaving the opposite-colored squares weak',
+      explanation: 'Keep your central pawns on the OPPOSITE color of your remaining Bishop so the Bishop has open avenues and your pawns guard the other color.',
+    },
+  },
+  {
+    id: 'level-25',
+    levelNumber: 25,
+    motif: 'Grandmaster Capstone: Kasparov’s Immortal (1999)',
+    title: 'Grandmaster Capstone: Kasparov’s Immortal Rook Sacrifice',
+    subtitle: 'Playing out the legendary 24.Rxd4!! combination (Kasparov vs. Topalov, Wijk aan Zee 1999).',
+    tip: 'When an enemy King is stranded in the center, sacrificing a Rook to drag the King forward into a crossfire of Queen, Bishop, and Rook is the ultimate attacking concept!',
+    conceptSummary:
+      'Voted the greatest game in chess history, Garry Kasparov’s 1999 victory over Veselin Topalov featured a thunderbolt double-Rook sacrifice (24.Rxd4!! cxd4 25.Re7+!) that dragged Black’s King from e8 all the way across the board to a1. You have reached Level 25 — let’s play out the decisive tactical sequence!',
+    vocabulary: [
+      { target: 'Kasparov’s Immortal (1999)', translation: 'Kasparov vs. Topalov, Wijk aan Zee 1999 — famous for the 24.Rxd4!! King-hunt combination' },
+      { target: 'King Hunt', translation: 'Sacrificing material to pull the enemy King out of shelter and into the middle of the board' },
+      { target: '24.Rxd4!! & 25.Re7+!', translation: 'The twin Rook strikes that shattered Black’s defensive shield and forced the King forward' },
+      { target: 'Mating Net', translation: 'Surrounding an exposed King from all sides so no escape remains' },
+    ],
+    puzzle: {
+      prompt: 'Tactical Board · White to move (Kasparov vs. Topalov, 1999): After 24.Rxd4!! cxd4, unleash 25.Re7+! (e1 → e7+) — sacrificing a SECOND Rook to lure Black’s Queen away or drag the d6-King into a mating net!',
+      board: {
+        b1: 'wK', d3: 'wQ', e1: 'wR', f6: 'wB',
+        d6: 'bK', b6: 'bQ', h8: 'bR', d4: 'bP',
+      },
+      from: 'e1',
+      to: 'e7',
+      bestMoveNotation: 'Re7+!!',
+      successCoach:
+        'Legendary Grandmaster strike (25.Re7+!!)! Black cannot capture the Rook on e7 because of 26.Qxd4+ forking King and Queen, so Black’s King is forced forward into a devastating mating net!',
+      mistakeHints: {
+        'd3-d4':
+          'Too slow (Qxd4+): If you play Qxd4+ immediately, Black trades Queens with …Qxd4! Playing 25.Re7+!! first deflects/overloads Black and keeps the Queen on the board for the King hunt!',
+      },
+      defaultMistake:
+        'Play Garry Kasparov’s famous follow-up blow: slide your e1-Rook deep into e7 with check (e1 → e7+)!',
+    },
+    spar: {
+      prompt: 'Play Yourself vs Coach Bot · Finish the 25-Level Chess Path with Kasparov’s King Hunt!',
+      steps: [
+        {
+          instruction: 'Move 1: Strike with Kasparov’s 25.Re7+!! (e1 → e7+) — the Rook is taboo because of the d4/b6 Queen fork!',
+          board: {
+            b1: 'wK', d3: 'wQ', e1: 'wR', f6: 'wB',
+            d6: 'bK', b6: 'bQ', h8: 'bR', d4: 'bP',
+          },
+          from: 'e1',
+          to: 'e7',
+          opponentReplyText: 'Coach Bot’s King is forced forward into the open: 25…Kd5.',
+          mistakeCoach:
+            'Coach Notice: Play Re7+!! (e1 → e7). If Black’s King takes it (…Kxe7??), Qxd4+ forks the King and the b6-Queen!',
+        },
+        {
+          instruction: 'Move 2: Coach Bot played 25…Kd5. Now capture the central d4-pawn with check (d3 → d4+) to tighten the mating net around the exposed King!',
+          board: {
+            b1: 'wK', d3: 'wQ', e7: 'wR', f6: 'wB',
+            d5: 'bK', b6: 'bQ', h8: 'bR', d4: 'bP',
+          },
+          from: 'd3',
+          to: 'd4',
+          opponentReplyText: '26.Qxd4+! Congratulations, Grandmaster-in-Training — you have completed all 25 levels of Chess & Tactical Patterns!',
+          mistakeCoach:
+            'Coach Notice: Bring the Queen into the center with check: play Qxd4+ (d3 → d4+)!',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Why couldn’t Black capture White’s Rook with 25…Kxe7 in Kasparov’s Immortal combination (25.Re7+!!)?',
+      options: [
+        'Because 26.Qxd4+ would immediately fork the exposed e7-King and the undefended b6-Queen',
+        'Because Kings are never allowed to capture Rooks on the 7th rank',
+        'Because it would be Stalemate',
+        'Because White had three Queens on the board',
+      ],
+      answer: 'Because 26.Qxd4+ would immediately fork the exposed e7-King and the undefended b6-Queen',
+      explanation: 'Kasparov’s 25.Re7+!! exploited a geometric Queen fork on d4, making the e7-Rook completely immune to capture.',
     },
   },
 ]);

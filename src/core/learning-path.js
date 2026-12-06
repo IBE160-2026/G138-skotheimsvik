@@ -51,7 +51,7 @@ export const LEARNING_PATH_MODES = Object.freeze([
     id: 'language-learning',
     name: 'Language Learning',
     tagline:
-      'Choose the language you speak and the language you want to learn. 20 progressive levels, unlimited time, stress-free coaching — unlock Level 2 by beating Level 1.',
+      `Choose the language you speak and the language you want to learn. ${CURRICULUM_LEVELS.length} progressive levels, unlimited time, stress-free coaching — unlock Level 2 by beating Level 1.`,
     icon: '🌍',
     available: true,
     totalLevels: CURRICULUM_LEVELS.length,
@@ -70,7 +70,7 @@ export const LEARNING_PATH_MODES = Object.freeze([
     name: 'Chess & Tactical Patterns',
     tagline:
       'Master forks, pins, skewers, mates, and endgames on an interactive board — then play yourself vs. Coach Bot with live explanations whenever you make a mistake.',
-    icon: '♟️',
+    icon: '♞',
     available: true,
     totalLevels: CHESS_TACTICS_LEVELS.length,
   },
@@ -283,7 +283,7 @@ export const LANGUAGE_COURSES = Object.freeze(
         nativeName: lang.nativeName,
         flag: lang.flag,
         badgeCode: lang.badgeCode,
-        tagline: `20 progressive levels in ${lang.nativeName} — 5 hearts, unlimited time.`,
+        tagline: `${CURRICULUM_LEVELS.length} progressive levels in ${lang.nativeName} — unlimited time, Coaching Mode.`,
         totalLevels: CURRICULUM_LEVELS.length,
       },
     ]),

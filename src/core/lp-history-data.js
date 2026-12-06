@@ -1278,15 +1278,335 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       ],
     },
     quiz: {
-      prompt: 'Looking back across all 20 levels of World History, what recurring catalyst has most consistently accelerated human progress?',
+      prompt: 'Which 21st-century breakthrough adapted a bacterial immune defense into a precision tool for editing DNA?',
       options: [
-        'New ways to store, share, and test knowledge — from speech and writing to printing, the scientific method, and the open Web',
+        'CRISPR-Cas9 gene editing',
+        'The Bessemer steel process',
+        'The astrolabe',
+        'The spinning jenny',
+      ],
+      answer: 'CRISPR-Cas9 gene editing',
+      explanation: 'Emmanuelle Charpentier and Jennifer Doudna received the 2020 Nobel Prize in Chemistry for developing CRISPR-Cas9 genome editing.',
+    },
+  },
+  {
+    id: 'level-21',
+    levelNumber: 21,
+    eraSpan: '250 CE – 1532 CE',
+    title: 'Civilizations of the Americas: Maya, Aztec & Inca',
+    subtitle: 'Maya astronomy and zero, Tenochtitlan’s chinampas, and the 40,000-km Inca road system.',
+    visualType: 'americas-pyramid',
+    video: {
+      title: 'The Maya, Aztec, and Inca Civilizations',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Q6eBJjdca14',
+    },
+    story:
+      'Long before transatlantic contact, the Americas produced complex urban civilizations. Classic Maya city-states (250–900 CE) independently invented positional zero, a full phonetic-hieroglyphic script, and astronomical calendars of remarkable accuracy. In central Mexico, the Aztecs founded Tenochtitlan (1325) on an island in Lake Texcoco, feeding over 200,000 residents via floating garden plots called chinampas. High in the Andes, the Inca Empire (Tawantinsuyu) linked 4,000 km of mountain terrain with the Qhapaq Ñan road network, suspension bridges, terraced farms, and knotted-cord quipu records.',
+    tip: 'Maya mathematicians independently invented the concept of zero centuries before it spread to Europe.',
+    vocabulary: [
+      { target: 'Maya Zero & Hieroglyphs', translation: 'Independent invention of positional zero and full script in Mesoamerica' },
+      { target: 'Tenochtitlan (1325)', translation: 'Aztec island capital on Lake Texcoco with over 200,000 inhabitants' },
+      { target: 'Chinampas', translation: 'High-yield artificial agricultural islands built in shallow Mesoamerican lakes' },
+      { target: 'Qhapaq Ñan & Quipu', translation: 'Inca 40,000-km Andean royal highway and knotted-cord accounting system' },
+    ],
+    timelineEvents: [
+      { label: 'Classic Maya city-states flourish (Tikal, Palenque, Copán)', yearLabel: '250–900 CE', order: 1 },
+      { label: 'Founding of Aztec capital Tenochtitlan on Lake Texcoco', yearLabel: '1325 CE', order: 2 },
+      { label: 'Pachacuti expands the Inca Empire (Tawantinsuyu) from Cusco', yearLabel: '1438 CE', order: 3 },
+      { label: 'Peak of Inca Qhapaq Ñan road network across the Andes', yearLabel: '1500 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Chief Engineer of Tenochtitlan (c. 1450)',
+      situation:
+        'Your island capital in Lake Texcoco is growing past 150,000 people. Dry farmland is scarce, and seasonal flooding threatens the city’s food supply.',
+      options: [
+        {
+          label: 'Construct woven-reed chinampa garden islands anchored by willow trees, paired with dikes and freshwater aqueducts',
+          isBest: true,
+          feedback:
+            'Chinampas drew moisture and nutrients directly from the lake, yielding up to seven harvests per year and sustaining one of the largest cities on Earth.',
+        },
+        {
+          label: 'Abandon the lake basin and import all food from 1,000 km away by foot',
+          isBest: false,
+          feedback:
+            'Without draft animals, long-distance bulk grain transport by foot was impractical compared to intensive chinampa agriculture.',
+        },
+        {
+          label: 'Drain the entire lake immediately without irrigation canals',
+          isBest: false,
+          feedback:
+            'The lake system provided both canoe transport and continuous subirrigation for crops.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'How did the Inca Empire (Tawantinsuyu) record census data, tribute, and storehouse inventories across the Andes?',
+      options: [
+        'Using knotted, color-coded cords called quipus carried along the Qhapaq Ñan road system',
+        'By printing books on movable iron type',
+        'By carving cuneiform onto baked clay cylinders',
+        'Using alphabetical scrolls made from Nile papyrus',
+      ],
+      answer: 'Using knotted, color-coded cords called quipus carried along the Qhapaq Ñan road system',
+      explanation: 'Quipu specialists (quipucamayocs) encoded base-10 numerical and administrative data in the type, color, and position of knots.',
+    },
+  },
+  {
+    id: 'level-22',
+    levelNumber: 22,
+    eraSpan: '300 CE – 1600 CE',
+    title: 'African Kingdoms, Timbuktu & Indian Ocean Trade',
+    subtitle: 'Axum, trans-Saharan gold-salt caravans, Mansa Musa, Timbuktu’s libraries, and Great Zimbabwe.',
+    visualType: 'africa-caravan',
+    video: {
+      title: 'Mansa Musa and Islam in Africa',
+      channel: 'CrashCourse World History',
+      youtubeId: 'jvnU0v6hcUo',
+    },
+    story:
+      'Africa’s medieval kingdoms sat at the crossroads of global commerce. In the northeast, Axum minted gold coins and linked Roman Red Sea trade to India. Across West Africa’s Sahel, camel caravans exchanged Saharan rock salt for West African gold, powering the empires of Ghana, Mali, and Songhai. Under Mansa Musa (r. 1312–1337), Mali became the world’s largest gold producer and turned Timbuktu into a renowned university and manuscript center. Meanwhile, along the Swahili Coast and inland at Great Zimbabwe, stone cities connected southern African gold with Indian Ocean monsoon merchants.',
+    tip: 'Timbuktu’s libraries preserved hundreds of thousands of manuscripts on astronomy, mathematics, law, and medicine.',
+    vocabulary: [
+      { target: 'Trans-Saharan Gold-Salt Trade', translation: 'Caravan network trading Saharan salt slabs for West African gold' },
+      { target: 'Mansa Musa (r. 1312–1337)', translation: 'Ruler of the Mali Empire whose patronage elevated Timbuktu' },
+      { target: 'Sankore Madrasa (Timbuktu)', translation: 'Major West African center of Islamic scholarship and manuscript preservation' },
+      { target: 'Great Zimbabwe', translation: 'Monumental mortarless granite capital linking southern African gold to the Swahili Coast' },
+    ],
+    timelineEvents: [
+      { label: 'Kingdom of Axum mints gold coins and erects giant stelae', yearLabel: 'c. 300 CE', order: 1 },
+      { label: 'Sundiata Keita founds the Mali Empire in West Africa', yearLabel: 'c. 1235 CE', order: 2 },
+      { label: 'Great Enclosure constructed at Great Zimbabwe', yearLabel: 'c. 1250–1350 CE', order: 3 },
+      { label: 'Mansa Musa’s pilgrimage to Mecca & expansion of Timbuktu', yearLabel: '1324 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Scholar & Governor in Timbuktu (1330)',
+      situation:
+        'Caravans arrive daily where the Niger River meets the Sahara. Mansa Musa asks how best to invest the empire’s gold revenues to give Timbuktu lasting influence.',
+      options: [
+        {
+          label: 'Endow mosques, universities (like Sankore), and manuscript ateliers to attract scholars and merchants from across the Islamic world',
+          isBest: true,
+          feedback:
+            'Books became one of Timbuktu’s most prized trade goods, turning the city into an enduring beacon of African scholarship.',
+        },
+        {
+          label: 'Close the markets to foreign caravans and ban book copying',
+          isBest: false,
+          feedback:
+            'Timbuktu thrived precisely because it connected trans-Saharan and Niger River trade with open scholarship.',
+        },
+        {
+          label: 'Sink all gold bullion into the desert sand',
+          isBest: false,
+          feedback:
+            'Investing in architecture, education, and trade networks created centuries of prosperity.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Which two commodities formed the economic backbone of the medieval trans-Saharan caravan routes?',
+      options: [
+        'Saharan rock salt and West African gold',
+        'Baltic amber and Norwegian timber',
+        'English wool and New World potatoes',
+        'Coal and synthetic rubber',
+      ],
+      answer: 'Saharan rock salt and West African gold',
+      explanation: 'Salt from desert mines like Taghaza was essential for life in the savanna and was traded for gold from West African mines.',
+    },
+  },
+  {
+    id: 'level-23',
+    levelNumber: 23,
+    eraSpan: '618 CE – 1644 CE',
+    title: 'East Asian Dynasties: Tang, Song & Ming Innovations',
+    subtitle: 'Printing, gunpowder, the magnetic compass, paper money, meritocratic exams, and Zheng He.',
+    visualType: 'east-asia-pagoda',
+    video: {
+      title: '2,000 Years of Chinese History',
+      channel: 'CrashCourse World History',
+      youtubeId: 'ylWORyToTo4',
+    },
+    story:
+      'During Europe’s Middle Ages, East Asia led the world in urbanization and technology. Tang Dynasty Chang’an was a cosmopolitan metropolis of a million people and produced the world’s earliest dated printed book (the Diamond Sutra, 868 CE). The Song Dynasty (960–1279) pioneered ceramic movable type (Bi Sheng, c. 1040), marine compasses, the first government paper money (Jiaozi), and expanded civil service examinations that selected officials by merit. Later, the Ming Dynasty built the Forbidden City and sent Admiral Zheng He on seven Indian Ocean treasure voyages (1405–1433).',
+    tip: 'The Four Great Inventions of ancient and medieval China — papermaking, printing, gunpowder, and the compass — reshaped global history when they spread across Eurasia.',
+    vocabulary: [
+      { target: 'Four Great Inventions', translation: 'Papermaking, printing, gunpowder, and the magnetic compass' },
+      { target: 'Imperial Civil Service Exam', translation: 'Written meritocratic exams selecting state officials on scholarly ability' },
+      { target: 'Jiaozi (Song Paper Currency)', translation: 'World’s first state-backed paper money issued during the Song Dynasty' },
+      { target: 'Zheng He (1405–1433)', translation: 'Ming admiral who commanded seven diplomatic treasure fleets across the Indian Ocean' },
+    ],
+    timelineEvents: [
+      { label: 'Diamond Sutra printed with woodblocks in Tang China', yearLabel: '868 CE', order: 1 },
+      { label: 'Song Dynasty issues world’s first state paper money (Jiaozi)', yearLabel: '1024 CE', order: 2 },
+      { label: 'Bi Sheng invents ceramic movable-type printing', yearLabel: 'c. 1040 CE', order: 3 },
+      { label: 'Admiral Zheng He launches the first Ming treasure voyage', yearLabel: '1405 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Song Dynasty Finance Minister (1024)',
+      situation:
+        'Rapidly growing trade in Sichuan and across the Grand Canal requires merchants to haul heavy strings of iron and copper coins over long distances.',
+      options: [
+        {
+          label: 'Issue state-regulated paper notes (Jiaozi) backed by government reserves to make commerce lighter and faster',
+          isBest: true,
+          feedback:
+            'Song China’s Jiaozi became the world’s first government-issued paper currency, fueling an unprecedented commercial boom.',
+        },
+        {
+          label: 'Outlaw all long-distance trade and force merchants to barter only in boulders',
+          isBest: false,
+          feedback:
+            'Heavy coins were already a bottleneck; paper currency solved the weight problem.',
+        },
+        {
+          label: 'Abolish the civil service examination and close all canals',
+          isBest: false,
+          feedback:
+            'The Grand Canal and meritocratic administration were pillars of Song prosperity.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What was the main purpose of the Imperial Civil Service Examination system expanded under the Tang and Song dynasties?',
+      options: [
+        'To select government officials based on written academic merit rather than aristocratic birth alone',
+        'To train knights for feudal jousting tournaments',
+        'To restrict literacy to foreign merchants only',
+        'To replace written laws with trial by combat',
+      ],
+      answer: 'To select government officials based on written academic merit rather than aristocratic birth alone',
+      explanation: 'The examination system created a literate scholar-official class (literati) and promoted administrative continuity for over a millennium.',
+    },
+  },
+  {
+    id: 'level-24',
+    levelNumber: 24,
+    eraSpan: '1796 CE – 1980 CE',
+    title: 'The Medical Revolution: Vaccines, Germ Theory & Antibiotics',
+    subtitle: 'Jenner, John Snow, Pasteur, Lister, Fleming’s penicillin, and doubling human life expectancy.',
+    visualType: 'medicine-helix',
+    video: {
+      title: 'Disease! Crash Course World History',
+      channel: 'CrashCourse World History',
+      youtubeId: '1PLBmUVYYeg',
+    },
+    story:
+      'For most of human history, infectious diseases killed nearly half of all children before adulthood. That changed with a series of scientific breakthroughs: Edward Jenner’s smallpox vaccine (1796), John Snow’s 1854 cholera map proving waterborne transmission, Louis Pasteur and Robert Koch’s germ theory of disease, Joseph Lister’s antiseptic surgery, and Alexander Fleming’s discovery of penicillin (1928, mass-produced in the 1940s). In 1980, the World Health Organization declared smallpox — a plague that had killed hundreds of millions — 100% eradicated.',
+    tip: 'Clean drinking water, sanitation, vaccines, and antibiotics more than doubled global average life expectancy from ~31 years in 1900 to over 72 years today.',
+    vocabulary: [
+      { target: 'Edward Jenner (1796)', translation: 'Demonstrated the first vaccine using cowpox to prevent smallpox' },
+      { target: 'John Snow (1854)', translation: 'Founded modern epidemiology by mapping London’s Broad Street cholera outbreak' },
+      { target: 'Germ Theory (Pasteur & Koch)', translation: 'Proof that specific microscopic pathogens cause specific infectious diseases' },
+      { target: 'Penicillin (1928 / 1940s)', translation: 'First mass-produced antibiotic, discovered by Fleming and scaled by Florey & Chain' },
+    ],
+    timelineEvents: [
+      { label: 'Edward Jenner develops the first smallpox vaccine', yearLabel: '1796', order: 1 },
+      { label: 'John Snow maps the Broad Street cholera outbreak in London', yearLabel: '1854', order: 2 },
+      { label: 'Pasteur & Koch establish Germ Theory; Lister introduces antiseptics', yearLabel: '1860s–1880s', order: 3 },
+      { label: 'Fleming discovers penicillin (1928) & WHO eradicates smallpox (1980)', yearLabel: '1928–1980', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Dr. John Snow in Soho, London (September 1854)',
+      situation:
+        'A deadly cholera outbreak has struck Soho. Most authorities blame "miasma" (foul air), but you suspect contaminated drinking water.',
+      options: [
+        {
+          label: 'Plot every cholera case on a street map, trace the cluster to the Broad Street water pump, and convince officials to remove the pump handle',
+          isBest: true,
+          feedback:
+            'Snow’s voronoi-like dot map proved cholera was waterborne, founding modern epidemiology and inspiring London’s modern sewer system.',
+        },
+        {
+          label: 'Fire cannons in the streets to disperse the "bad air" while leaving the water pump open',
+          isBest: false,
+          feedback:
+            'Miasma theory missed the actual pathogen (Vibrio cholerae) spreading through sewage-contaminated water.',
+        },
+        {
+          label: 'Refuse to collect data or interview surviving households',
+          isBest: false,
+          feedback:
+            'Careful case mapping — including outliers like brewery workers who drank beer instead of pump water — solved the mystery.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What historic milestone did the World Health Organization certify in 1980 as a result of global vaccination?',
+      options: [
+        'The complete global eradication of smallpox',
+        'The invention of the first X-ray machine',
+        'The construction of the first Roman aqueduct',
+        'The discovery of the circulation of blood by William Harvey',
+      ],
+      answer: 'The complete global eradication of smallpox',
+      explanation: 'Smallpox remains the first human infectious disease to be completely eradicated worldwide through coordinated vaccination.',
+    },
+  },
+  {
+    id: 'level-25',
+    levelNumber: 25,
+    eraSpan: '3000 BCE – Future',
+    title: 'Grand Synthesis: Collective Learning & Planetary Stewardship',
+    subtitle: 'Connecting the 5,000-year arc of writing, science, institutions, and humanity’s shared future.',
+    visualType: 'ai-future-earth',
+    video: {
+      title: 'Globalization & The Future of History',
+      channel: 'CrashCourse World History',
+      youtubeId: 's_iwrt7D5OA',
+    },
+    story:
+      'Stepping back across all 25 levels reveals the deep pattern of human history: Collective Learning. Every time humanity invented a more powerful way to preserve and exchange ideas — cuneiform and alphabets, paper and movable type, the scientific method, telegraph and radio, the open World Wide Web, and modern AI — the pace of innovation accelerated. At the same time, rising interdependence means that energy, climate, pandemics, and peace are now planetary-scale challenges requiring global cooperation.',
+    tip: 'You have reached the capstone of the World History Learning Path! Notice how every era builds on tools and ideas inherited from multiple continents.',
+    vocabulary: [
+      { target: 'Collective Learning', translation: 'Humanity’s unique ability to accumulate, preserve, and share knowledge across generations' },
+      { target: 'Columbian & Global Exchanges', translation: 'The weaving together of once-separate hemispheric ecosystems and trade networks' },
+      { target: 'Paris Climate Agreement (2015)', translation: 'Global accord uniting 196 parties to limit planetary warming and transition to clean energy' },
+      { target: 'Planetary Stewardship', translation: 'Coordinating science, ethics, and institutions to sustain civilization and Earth’s biosphere' },
+    ],
+    timelineEvents: [
+      { label: 'First writing systems (Sumerian cuneiform & Egyptian hieroglyphs)', yearLabel: 'c. 3200 BCE', order: 1 },
+      { label: 'Paper, movable type & global maritime networks connect the hemispheres', yearLabel: '105–1500 CE', order: 2 },
+      { label: 'Scientific, Industrial & Medical revolutions transform life expectancy', yearLabel: '1600–1950 CE', order: 3 },
+      { label: 'Internet, Human Genome, Renewable Energy & AI era', yearLabel: '1969–Present', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Historian & Global Council Advisor (21st Century)',
+      situation:
+        'Leaders ask what lesson from 5,000 years of world history is most vital for navigating the next century of technological and environmental change.',
+      options: [
+        {
+          label: 'Protect open knowledge networks, strengthen accountable institutions, and cooperate across borders on shared planetary risks',
+          isBest: true,
+          feedback:
+            'From the Library of Alexandria and Timbuktu to the Royal Society and the open Web, societies flourish when curiosity, evidence, and cooperation reinforce one another.',
+        },
+        {
+          label: 'Destroy all libraries and sever diplomatic communication between nations',
+          isBest: false,
+          feedback:
+            'History repeatedly shows that destroying knowledge networks leads to stagnation and preventable conflict.',
+        },
+        {
+          label: 'Assume history is finished and nothing new will ever happen',
+          isBest: false,
+          feedback:
+            'History is an ongoing human project shaped by the choices each generation makes.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Looking back across all 25 levels of World History, what recurring catalyst has most consistently accelerated human progress?',
+      options: [
+        'New ways to store, share, and test knowledge — from writing and paper to printing, the scientific method, and the open Web',
         'Isolating societies from all trade and outside ideas',
         'Preventing people from learning to read or experiment',
         'Relying on a single unchanged technology forever',
       ],
-      answer: 'New ways to store, share, and test knowledge — from speech and writing to printing, the scientific method, and the open Web',
-      explanation: 'Collective learning — humanity’s ability to preserve and build upon knowledge across generations — is the central thread of world history.',
+      answer: 'New ways to store, share, and test knowledge — from writing and paper to printing, the scientific method, and the open Web',
+      explanation: 'Collective learning — humanity’s ability to preserve and build upon knowledge across generations and cultures — is the central thread of world history.',
     },
   },
 ]);

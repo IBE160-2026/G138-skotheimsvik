@@ -100,7 +100,8 @@ const CATEGORY_LOGO_SVG = {
   </svg>`,
   'chess-tactics': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
     <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
-    <path d="M11 27h14M13 24h10l-1-6 3-3V10l-4 1-2-3-3 3-3 4 2 3-2 6Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M10.5 27.5h15M12 24.5h12l-1-3.5c-.4-2.1.4-4.1 2-5.6.9-1.4 1.2-3.2.5-5-.6-1.6-2-2.7-3.7-3.1L21 5.5l-2.3 1.8c-1.8.2-3.4 1.1-4.5 2.5L10.5 13l1.3 2.5 3.4-.9c.4.8.1 1.9-.7 2.7-1.4 1.2-2.2 2.5-2.5 3.7l0 3.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="16.2" cy="11.2" r="1" fill="currentColor"/>
   </svg>`,
   'code-logic': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
     <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
@@ -611,7 +612,7 @@ export function learningPathHubView({
     } else if (mode.id === 'world-history') {
       badgePrimary = '🎬 Video + Animated Visuals + Timeline Mini-Games';
     } else if (mode.id === 'chess-tactics') {
-      badgePrimary = '♟️ Interactive Board + Play vs Coach Bot';
+      badgePrimary = '♞ Interactive Board + Play vs Coach Bot';
     } else if (mode.id === 'code-logic') {
       const codeCourse = learningPath.getModeCourse?.('code-logic', activeCodeLangId);
       badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + VS Code Tasks`;
@@ -1938,7 +1939,7 @@ export function learningPathView({
       el('div', { class: 'lp-stat-pill' }, [
         el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '💡' }),
         el('div', {}, [
-          el('strong', { text: '∞ Time · No Lives' }),
+          el('strong', { text: '∞ Time · Coaching Mode' }),
           el('span', {
             class: 'muted small',
             text: canPlayNewToday ? 'New level ready today' : 'Practice unlocked levels anytime',
@@ -2133,7 +2134,7 @@ export function learningPathView({
               text: `🗣️ Guide language: all prompts, hints, and translations are shown in ${course.sourceLanguageName} (${course.sourceLanguageNativeName}).`,
             }),
             el('li', {
-              text: '🔓 Beat your current level to reveal and unlock the next level (20 levels per language).',
+              text: `🔓 Beat your current level to reveal and unlock the next level (${allLessons.length} levels per language).`,
             }),
             el('li', {
               text: '🌱 1 new level per day per language — and you can replay completed levels anytime for practice.',
@@ -2601,7 +2602,7 @@ export function learningPathModeView({
                 ]
               : isChessMode
                 ? [
-                    el('li', { text: '♟️ Interactive 8×8 Chessboard: click your piece, then click the target square.' }),
+                    el('li', { text: '♞ Interactive 8×8 Chessboard: click your piece, then click the target square.' }),
                     el('li', { text: '🤖 Play Yourself vs. Coach Bot: play out a multi-move continuation after learning the pattern!' }),
                     el('li', { text: '⚠️ Mistake Coaching: if you play a mistake or blunder, you get an immediate notice explaining WHY it fails and what move is better.' }),
                     el('li', { text: '💡 ∞ Time & No Lives: experiment on the board without fear of failing out.' }),
@@ -2677,10 +2678,16 @@ function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title =
     'enlightenment-liberty': ['#172554', '#3b82f6', '#fef08a', '🗽'],
     'steam-locomotive': ['#27272a', '#f97316', '#fde047', '🚂'],
     'trench-biplane': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️'],
+    'trench-warfare': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️'],
     'radar-un': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐'],
+    'radar-globe': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐'],
     'apollo-moon': ['#090d16', '#38bdf8', '#f8fafc', '🚀'],
     'berlin-web': ['#0f172a', '#22d3ee', '#a7f3d0', '🕸️'],
     'ai-future-earth': ['#022c22', '#10b981', '#6ee7b7', '🤖'],
+    'americas-pyramid': ['#422006', '#d97706', '#fde047', '🌽'],
+    'africa-caravan': ['#78350f', '#eab308', '#fef08a', '👑'],
+    'east-asia-pagoda': ['#7f1d1d', '#f43f5e', '#fde047', '🏮'],
+    'medicine-helix': ['#064e3b', '#14b8a6', '#99f6e4', '🧬'],
   };
   const [bg1, bg2, accent, icon] = palettes[visualType] ?? ['#0f172a', '#2563eb', '#93c5fd', '🌍'];
   const safeEra = String(eraSpan).replace(/[<>&"]/g, '');
