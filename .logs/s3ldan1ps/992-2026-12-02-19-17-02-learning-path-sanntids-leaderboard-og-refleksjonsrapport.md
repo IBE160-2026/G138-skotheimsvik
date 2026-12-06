@@ -311,3 +311,31 @@ Brukeren ba om å utvide alle **Learning Path**-gamemodusene til **40 nivåer to
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-06 kl. 22:15 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å utvide alle de fire **Learning Path**-gamemodusene videre fra 40 til **80 progressive nivåer** (`"now add levels for all the learning path gamemodes up to level 80"`), fullføre arbeidet etter at forrige økt ble avbrutt (`"continue where you left off. seems like the last session crashed"`), kjøre tester og pushe alt til GitHub.
+
+### Plan
+- Splitte de 40 nye nivåene (`level-41` til `level-80`) for hver gamemode ut i dedikerte utvidelsesmoduler (`src/core/lp-languages-ext.js`, `src/core/lp-history-ext.js`, `src/core/lp-chess-ext.js`, `src/core/lp-code-ext.js`) og importere/spre dem inn i hovedpensumene, slik at filene forblir modulære og man unngår output-token-avbrudd.
+- Utvide **Language Learning** (`src/core/lp-languages-ext.js` + `src/core/learning-path-data.js`) med Nivå 41–80 (160 nye konsepter × 12 språk = 1 920 nye språkpar, 320 konsepter / 3 840 språkpar totalt).
+- Utvide **Eras of World History** (`src/core/lp-history-ext.js` + `src/core/lp-history-data.js`) med Nivå 41–80 gjennom dype sivilisasjonsstudier, vitenskapshistorie, global økonomi, menneskerettigheter, romfart, kvanteteknologi og *Level 80: Ultimate World History Synthesis*.
+- Utvide **Chess & Tactical Patterns** (`src/core/lp-chess-ext.js` + `src/core/lp-chess-data.js`) med Nivå 41–80 inkl. klassiske mattmønstre (*Lolli*, *Mayet*, *Pillsbury*, *vukovic*, *Reti*, *Hook*, *Cozio*, *Swallow's Tail*), sluttspillteori (*Saavedra*, *Troitzky*, *Réti's Endgame Study*, *Bahr's Rule*), posisjonell strategi (*Carlsbad*, *IQP*, *Hedgehog*, *Maróczy Bind*, *King's Indian Attack*) og *Level 80: The Game of the Century (Byrne vs. Fischer 1956)*.
+- Utvide **Code & Logic Foundations** (`src/core/lp-code-ext.js` + `src/core/lp-code-data.js`) med Nivå 41–80 på tvers av alle 6 programmeringsspråk (`python`, `javascript`, `html-css`, `csharp`, `java`, `cpp`) inkl. bitvise operasjoner, to-peker-teknikk, glidende vindu, prefix-summer, lenkede lister, binære søketrær, BFS/DFS, Dijkstras algoritme, dynamisk programmering, samtidighet, designmønstre, sikkerhet, kompilatorteori (lexer/AST) og *Level 80: Grand Software Architect Capstone*.
+- Oppdatere `tests/trainers.test.js` til å verifisere 80 nivåer for alle 4 Learning Path-gamemodusene og alle 6 kodespråk, oppdatere cache-busting i `index.html`, kjøre `npm test`, committe og pushe til `origin main`.
+
+### Resultat
+- **Language Learning utvidet til 80 nivåer (`src/core/lp-languages-ext.js`, `src/core/learning-path-data.js`):**
+  - La til Nivå 41–80 på tvers av alle 12 språk (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`), inkl. *Journalism & Fact-Checking*, *Architecture & Urban Planning*, *Renewable Energy & Grid*, *Medicine & Public Health*, *International Trade & Logistics*, *Aviation & Aerospace*, *Linguistics & Etymology*, *Cybersecurity & Privacy*, *Theater & Cinema*, *Neuroscience & Memory*, *Macroeconomics & Central Banking*, *Humanitarian Aid*, *Robotics & Automation*, *Quantum Computing*, *Constitutional Law*, *Climate Engineering*, *Behavioral Economics*, *Comparative Mythology*, *Rhetoric & Oratory* og *Level 80: Ultimate Polyglot Grandmaster Capstone*.
+- **Eras of World History utvidet til 80 nivåer (`src/core/lp-history-ext.js`, `src/core/lp-history-data.js`):**
+  - La til Nivå 41–80 med komplette `history-decision`, `timeline-sort`, `match-pairs` og `multiple-choice`-øvelser fra *Sumerian City-States & Gilgamesh* og *Bronze Age Collapse* til *CRISPR Gene Editing*, *Commercial Spaceflight & Artemis*, *Global Renewable Transition* og *Level 80: Ultimate World History Synthesis*.
+- **Chess & Tactical Patterns utvidet til 80 nivåer (`src/core/lp-chess-ext.js`, `src/core/lp-chess-data.js`):**
+  - La til Nivå 41–80 med interaktive 8×8 taktikkbrett (`chess-board`) og 2-trekks `chess-spar` mot Coach Bot med umiddelbar feilcoaching, avsluttet med Bobby Fischers udødelige *Game of the Century (1956)* på Nivå 80.
+- **Code & Logic Foundations utvidet til 80 nivåer (`src/core/lp-code-ext.js`, `src/core/lp-code-data.js`):**
+  - La til Nivå 41–80 skreddersydd for alle 6 språk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`) med 4 interaktive steg per nivå (`Code Builder`, `Syntax Fill-in-the-Blank`, `Output Trace` og `Concept Match`).
+- **Tester og cache-busting (`tests/trainers.test.js`, `index.html`):**
+  - Oppdaterte enhetstestene til å bekrefte 80 nivåer i alle 4 Learning Path-gamemodusene og sjekket Nivå 80 direkte. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
