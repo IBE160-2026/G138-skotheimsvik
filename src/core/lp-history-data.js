@@ -1548,9 +1548,969 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
   {
     id: 'level-25',
     levelNumber: 25,
-    eraSpan: '3000 BCE – Future',
+    eraSpan: 'c. 1600 BCE – 100 CE',
+    title: 'Ancient Phoenicia, Carthage & Mediterranean Networks',
+    subtitle: 'The phonetic alphabet, Tyrian purple dye, maritime colonies, and Hannibal’s Alpine campaign.',
+    visualType: 'colombian-ships',
+    video: {
+      title: 'The Phoenicians & Ancient Mediterranean Trade',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Z3Wvw6BivVI',
+    },
+    story:
+      'From coastal city-states in modern Lebanon — Tyre, Sidon, and Byblos — Phoenician sailors built the Mediterranean’s first pan-basin trading network. Instead of memorizing thousands of cuneiform or hieroglyphic signs, Phoenician merchants simplified writing into a 22-letter phonetic alphabet (~1050 BCE), the direct ancestor of Greek, Latin, Arabic, Hebrew, and Cyrillic scripts. Their North African colony of Carthage grew into a maritime superpower that dueled Rome in the Punic Wars.',
+    tip: 'The English word "Bible" comes from the Phoenician port of Byblos, which exported Egyptian papyrus scrolls across the Greek world.',
+    vocabulary: [
+      { target: 'Phoenician Alphabet (c. 1050 BCE)', translation: '22-consonant phonetic script that democratized literacy and inspired Greek & Latin letters' },
+      { target: 'Tyrian Purple', translation: 'Prized royal dye extracted from thousands of murex sea snails along the Levantine coast' },
+      { target: 'Carthage (founded c. 814 BCE)', translation: 'Phoenician colony in modern Tunisia with a famed circular naval harbor (cothon)' },
+      { target: 'Hannibal Barca (218 BCE)', translation: 'Carthaginian general who crossed the Alps with war elephants and won at Cannae' },
+    ],
+    timelineEvents: [
+      { label: 'Phoenician city-states standardize the 22-letter phonetic alphabet', yearLabel: 'c. 1050 BCE', order: 1 },
+      { label: 'Phoenician settlers from Tyre found Carthage in North Africa', yearLabel: 'c. 814 BCE', order: 2 },
+      { label: 'Hannibal crosses the Alps in the Second Punic War (Battle of Cannae)', yearLabel: '218–216 BCE', order: 3 },
+      { label: 'Rome defeats Carthage in the Third Punic War and reorganizes the province of Africa', yearLabel: '146 BCE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Merchant Scribe in Byblos (c. 1000 BCE)',
+      situation:
+        'Your ships trade cedar timber, glass, wine, and silver across dozens of ports from Cyprus to Spain. Traditional cuneiform requires years of palace schooling, slowing down cargo contracts.',
+      options: [
+        {
+          label: 'Use a compact 22-sign phonetic alphabet where each symbol represents a single spoken sound so any sailor or merchant can read and write',
+          isBest: true,
+          feedback:
+            'The Phoenician phonetic alphabet was so fast to learn that Greeks, Etruscans, Romans, and Aramaic scribes adapted it across three continents.',
+        },
+        {
+          label: 'Invent 10,000 new secret pictograms that only one priest can read',
+          isBest: false,
+          feedback:
+            'Overly complex scripts restricted literacy to tiny palace elites and slowed commercial record-keeping.',
+        },
+        {
+          label: 'Refuse to keep any written cargo manifests at all',
+          isBest: false,
+          feedback:
+            'Long-distance maritime credit and partnerships required reliable written contracts.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What was Ancient Phoenicia’s most enduring contribution to world civilization?',
+      options: [
+        'A 22-letter phonetic alphabet that became the ancestor of Greek, Latin, Arabic, and modern European alphabets',
+        'The invention of the steam locomotive',
+        'The construction of the Great Wall of China',
+        'The discovery of Antarctica',
+      ],
+      answer: 'A 22-letter phonetic alphabet that became the ancestor of Greek, Latin, Arabic, and modern European alphabets',
+      explanation: 'By mapping symbols to individual phonemes rather than whole words or syllables, the Phoenician script made literacy vastly easier to acquire.',
+    },
+  },
+  {
+    id: 'level-26',
+    levelNumber: 26,
+    eraSpan: '550 BCE – 651 CE',
+    title: 'The Persian Empires: Achaemenids, Royal Road & Cyrus Cylinder',
+    subtitle: 'Cyrus the Great, Darius I, the 2,700 km postal highway, qanats, and cultural tolerance.',
+    visualType: 'africa-caravan',
+    video: {
+      title: 'The Persians & The Greeks',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Q-mkVSasZIM',
+    },
+    story:
+      'Founded by Cyrus the Great in 550 BCE, the Achaemenid Persian Empire united the Near East from Egypt and the Aegean to the Indus River. Rather than erasing local customs, Persian kings governed through regional satraps, respected local religions and languages (recorded on the Cyrus Cylinder), built underground qanat aqueducts across arid plateaus, and connected Susa to Sardis with the 2,700 km Royal Road — where mounted couriers could cross the empire in seven days.',
+    tip: 'Herodotus praised the Persian Royal Road couriers with the famous line: "Neither snow nor rain nor heat nor gloom of night stays these couriers from the swift completion of their appointed rounds."',
+    vocabulary: [
+      { target: 'Cyrus Cylinder (539 BCE)', translation: 'Babylonian clay cylinder recording Cyrus the Great’s restoration of temples and displaced peoples' },
+      { target: 'Royal Road', translation: '2,700 km highway with 111 relay stations enabling 7-day imperial communication' },
+      { target: 'Qanat System', translation: 'Gravity-fed underground channels bringing mountain groundwater to arid plains without evaporation' },
+      { target: 'Persepolis', translation: 'Ceremonial capital begun by Darius I (~518 BCE) showcasing reliefs of delegates from 23 subject nations' },
+    ],
+    timelineEvents: [
+      { label: 'Cyrus the Great unites Media and Persia and issues the Cyrus Cylinder in Babylon', yearLabel: '550–539 BCE', order: 1 },
+      { label: 'Darius I organizes satrapies, gold Daric coinage, Persepolis, and the Royal Road', yearLabel: '522–486 BCE', order: 2 },
+      { label: 'Parthian Empire revives Iranian rule and silk trade with Han China', yearLabel: '247 BCE – 224 CE', order: 3 },
+      { label: 'Sasanian Empire flourishes as a center of astronomy, chess (chatrang), and translation at Gundeshapur', yearLabel: '224–651 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Imperial Advisor to Cyrus the Great & Darius I (c. 520 BCE)',
+      situation:
+        'Your empire spans dozens of languages, religions, and climates from the Nile to the Indus. How do you keep such a diverse realm stable and prosperous?',
+      options: [
+        {
+          label: 'Respect local laws and temples, appoint regional satraps with royal inspectors, standardize coinage, and build the Royal Road relay network',
+          isBest: true,
+          feedback:
+            'Achaemenid administrative tolerance and infrastructure created two centuries of stability across the largest empire the ancient world had seen.',
+        },
+        {
+          label: 'Outlaw every local language and burn all regional farms',
+          isBest: false,
+          feedback:
+            'Harsh cultural suppression in earlier empires (like Assyria) provoked constant rebellions.',
+        },
+        {
+          label: 'Destroy all roads so messengers take six months to walk between provinces',
+          isBest: false,
+          feedback:
+            'Fast communication along the Royal Road was essential for coordinating governance across 5 million square kilometers.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'How did the Persian qanat engineering system allow cities and farms to thrive across arid Iranian plateaus?',
+      options: [
+        'Gently sloping underground tunnels tapped mountain aquifers and carried water for kilometers without evaporating in the desert sun',
+        'Giant coal-powered desalination factories pumped seawater uphill',
+        'Farmers waited for once-a-decade hurricanes',
+        'All water was imported in glass bottles from Rome',
+      ],
+      answer: 'Gently sloping underground tunnels tapped mountain aquifers and carried water for kilometers without evaporating in the desert sun',
+      explanation: 'Persian qanats are a masterpiece of sustainable hydraulic engineering, many of which still carry water today after more than 2,500 years.',
+    },
+  },
+  {
+    id: 'level-27',
+    levelNumber: 27,
+    eraSpan: '2600 BCE – 1600 CE',
+    title: 'South Asian Civilizations: Indus, Maurya, Gupta & Mughal',
+    subtitle: 'Harappan urban sanitation, Ashoka’s Edicts, the decimal zero, and global textile trade.',
+    visualType: 'americas-pyramid',
+    video: {
+      title: 'Buddha and Ashoka: Ancient India',
+      channel: 'CrashCourse World History',
+      youtubeId: '8Nn5uqE3C9w',
+    },
+    story:
+      'South Asia’s urban story began in the Indus Valley (Harappa and Mohenjo-daro, c. 2600 BCE), where cities featured grid streets, standardized weights, and covered brick drains in almost every home. In the 3rd century BCE, Emperor Ashoka of the Maurya Empire renounced conquest after the Kalinga war and carved edicts of non-violence (ahimsa), hospitals, and religious tolerance onto stone pillars. Later, Gupta mathematicians formalized the decimal place-value system and the number zero (0), and Aryabhata calculated Earth’s rotation and solar eclipses.',
+    tip: 'The numerals 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 are called "Hindu-Arabic numerals" because Indian mathematicians invented the base-10 place-value system with zero before Arab scholars transmitted it to Europe.',
+    vocabulary: [
+      { target: 'Mohenjo-daro & Harappa', translation: 'Bronze Age Indus Valley cities with covered drainage systems and the Great Bath (c. 2500 BCE)' },
+      { target: 'Edicts of Ashoka (c. 250 BCE)', translation: 'Rock and pillar inscriptions promoting moral welfare, medical care, and religious tolerance' },
+      { target: 'Shunya (Zero) & Decimal System', translation: 'Indian mathematical breakthrough (Aryabhata & Brahmagupta) enabling modern arithmetic and computing' },
+      { target: 'Nalanda University', translation: 'Renowned monastic university in Bihar (5th–12th century CE) attracting scholars from across Asia' },
+    ],
+    timelineEvents: [
+      { label: 'Indus Valley cities (Mohenjo-daro & Harappa) build grid streets and urban sanitation', yearLabel: 'c. 2600–1900 BCE', order: 1 },
+      { label: 'Emperor Ashoka of the Maurya Empire erects the Pillar Edicts across South Asia', yearLabel: 'c. 268–232 BCE', order: 2 },
+      { label: 'Gupta Era mathematicians (Aryabhata & Brahmagupta) formalize zero and decimal place value', yearLabel: '499–628 CE', order: 3 },
+      { label: 'Chola maritime trade & Mughal architectural synthesis (Taj Mahal completed)', yearLabel: '1000–1653 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Mathematician & Astronomer at Nalanda / Ujjain (c. 500 CE)',
+      situation:
+        'Merchants and astronomers struggle with clumsy numeral systems (like Roman numerals) where multiplying large numbers requires dozens of symbols and no placeholder for "nothing."',
+      options: [
+        {
+          label: 'Use nine digits plus a dedicated symbol for Zero (0) in a base-10 positional system where a digit’s place determines its power of ten',
+          isBest: true,
+          feedback:
+            'The Indian decimal positional system with zero revolutionized mathematics, accounting, astronomy, and eventually binary/digital computing.',
+        },
+        {
+          label: 'Invent a new letter for every number up to one million',
+          isBest: false,
+          feedback:
+            'Non-positional numeral systems make arithmetic and algebra painfully slow.',
+        },
+        {
+          label: 'Ban numbers larger than ten',
+          isBest: false,
+          feedback:
+            'Indian astronomers routinely calculated cosmic cycles and planetary orbits requiring huge numbers.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Why was the Gupta-era formalization of Zero (0) and the base-10 positional system such a turning point in world history?',
+      options: [
+        'It allowed any number of any size to be written and calculated efficiently with just ten symbols (0–9)',
+        'It replaced the need for alphabets in poetry',
+        'It was only usable for counting sheep up to five',
+        'It was invented in 1995 for calculators',
+      ],
+      answer: 'It allowed any number of any size to be written and calculated efficiently with just ten symbols (0–9)',
+      explanation: 'Brahmagupta’s rules for arithmetic with zero (628 CE) and Indian positional notation laid the foundation for modern algebra, calculus, and computer science.',
+    },
+  },
+  {
+    id: 'level-28',
+    levelNumber: 28,
+    eraSpan: 'c. 1500 BCE – 1500 CE',
+    title: 'Southeast Asia & Polynesian Wayfinding',
+    subtitle: 'Angkor Wat’s hydraulic city, Srivijaya’s spice straits, and double-hulled canoe navigation across the Pacific.',
+    visualType: 'east-asia-pagoda',
+    video: {
+      title: 'The Polynesians & Pacific Wayfinding',
+      channel: 'TED-Ed History',
+      youtubeId: 'm8bDCaPhOek',
+    },
+    story:
+      'While continental empires built roads, Austronesian and Polynesian wayfinders accomplished the greatest oceanic feat in human history: settling the vast Pacific Triangle from Hawaii to Rapa Nui (Easter Island) and Aotearoa (New Zealand) using double-hulled outrigger canoes and star compasses, reading ocean swells, cloud reflections, and bird flight paths without magnetic instruments. Meanwhile in Southeast Asia, the Khmer Empire engineered gigantic water reservoirs (barays) around Angkor, and maritime Srivijaya and Majapahit linked the Indian and Pacific oceans.',
+    tip: 'Polynesian voyagers brought sweet potatoes (kumara) from South America back across the Pacific centuries before European ships entered the ocean.',
+    vocabulary: [
+      { target: 'Polynesian Star Compass', translation: 'Mental horizon map using rising/setting stars, ocean swells, and seabirds to navigate thousands of miles' },
+      { target: 'Double-Hulled Voyaging Canoe', translation: 'Catamaran-style vessel capable of carrying families, plants, and water across open ocean' },
+      { target: 'Angkor Wat & Barays (Khmer Empire)', translation: 'Vast temple complex and hydraulic reservoir network in Cambodia (9th–15th century CE)' },
+      { target: 'Srivijaya Maritime Empire', translation: 'Sumatran thalassocracy controlling the Strait of Malacca between India and China (7th–13th century)' },
+    ],
+    timelineEvents: [
+      { label: 'Lapita / Austronesian voyagers reach Fiji, Tonga, and Samoa', yearLabel: 'c. 1000 BCE', order: 1 },
+      { label: 'Srivijaya rises as the maritime crossroads of the Strait of Malacca', yearLabel: 'c. 650 CE', order: 2 },
+      { label: 'Khmer Empire constructs Angkor Wat and massive hydraulic reservoirs (barays)', yearLabel: '1113–1150 CE', order: 3 },
+      { label: 'Polynesian wayfinders complete settlement of Hawaii, Rapa Nui, and Aotearoa (New Zealand)', yearLabel: 'c. 900–1300 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Master Wayfinder (Tupaia’s Tradition) on a Pacific Voyaging Canoe (c. 1100 CE)',
+      situation:
+        'You are 1,500 miles from the nearest continent in open ocean. Clouds cover the sun at midday. How do you hold your course toward a distant island group?',
+      options: [
+        {
+          label: 'Feel the angle of prevailing ocean swells against the twin hulls by day, track rising/setting star houses at night, and watch for land-roosting birds and lagoon-tinted clouds',
+          isBest: true,
+          feedback:
+            'Polynesian wayfinding combined astronomy, oceanography, and ecology to locate islands across 10 million square miles of ocean.',
+        },
+        {
+          label: 'Chop off the outrigger hull and drift randomly with your eyes closed',
+          isBest: false,
+          feedback:
+            'Pacific settlement was intentional, repeatable two-way navigation — not accidental drifting.',
+        },
+        {
+          label: 'Wait for a telegraph cable to be laid across the ocean floor',
+          isBest: false,
+          feedback:
+            'Submarine telegraph cables were not laid until the mid-19th century.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'How did the Khmer Empire sustain a population of nearly one million people around Angkor in seasonal monsoon climates?',
+      options: [
+        'By engineering a vast hydraulic network of canals, dikes, and massive reservoirs (barays) to store monsoon water for dry-season rice harvests',
+        'By importing all food by airplane',
+        'By building cities entirely on floating icebergs',
+        'By outlawing agriculture',
+      ],
+      answer: 'By engineering a vast hydraulic network of canals, dikes, and massive reservoirs (barays) to store monsoon water for dry-season rice harvests',
+      explanation: 'Laser scanning (LiDAR) of Angkor revealed one of the largest pre-industrial water-management systems on Earth.',
+    },
+  },
+  {
+    id: 'level-29',
+    levelNumber: 29,
+    eraSpan: '330 – 1453 CE',
+    title: 'The Byzantine Empire, Justinian’s Code & Orthodox Crossroads',
+    subtitle: 'Constantinople’s triple walls, Corpus Juris Civilis, Hagia Sophia, and the Cyrillic script.',
+    visualType: 'renaissance-press',
+    video: {
+      title: 'The Fall of Rome & The Byzantine Empire',
+      channel: 'CrashCourse World History',
+      youtubeId: '3PszVWZNWVA',
+    },
+    story:
+      'When Western Rome fragmented in 476 CE, the Eastern Roman (Byzantine) Empire endured for another thousand years from its strategic capital of Constantinople on the Bosporus strait. In the 6th century, Emperor Justinian and Empress Theodora commissioned Hagia Sophia’s soaring pendentive dome and compiled the Corpus Juris Civilis (Code of Justinian), which preserved Roman legal principles that still form the backbone of modern civil law across Europe and Latin America.',
+    tip: 'Byzantine scholars fleeing Constantinople in the 1400s brought hundreds of ancient Greek manuscripts to Italy, directly fueling the European Renaissance.',
+    vocabulary: [
+      { target: 'Corpus Juris Civilis (529–534 CE)', translation: 'Justinian’s systematic codification of Roman law, foundation of modern civil law codes' },
+      { target: 'Hagia Sophia (537 CE)', translation: 'Architectural marvel in Constantinople uniting a vast central dome with basilica geometry' },
+      { target: 'Theodosian Walls', translation: 'Triple-layered defensive land walls that protected Constantinople for over a millennium' },
+      { target: 'Cyril & Methodius (9th Century)', translation: 'Byzantine brothers who devised the Glagolitic/Cyrillic script for Slavic languages' },
+    ],
+    timelineEvents: [
+      { label: 'Constantine dedicates Constantinople ("New Rome") on the Bosporus strait', yearLabel: '330 CE', order: 1 },
+      { label: 'Justinian I codifies Roman law (Corpus Juris Civilis) and completes Hagia Sophia', yearLabel: '529–537 CE', order: 2 },
+      { label: 'Cyril & Methodius create the Slavic script; Kievan Rus adopts Eastern Orthodoxy', yearLabel: '863–988 CE', order: 3 },
+      { label: 'Ottoman Sultan Mehmed II captures Constantinople, transforming it into Istanbul', yearLabel: '1453 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Chief Jurist Tribonian in Constantinople (528 CE)',
+      situation:
+        'Centuries of Roman emperors have issued thousands of overlapping, contradictory decrees. Judges take years to settle basic property and contract disputes.',
+      options: [
+        {
+          label: 'Distill centuries of Roman statutes and legal commentary into a clear, unified code (Corpus Juris Civilis) plus a student textbook (Institutes)',
+          isBest: true,
+          feedback:
+            'Tribonian’s legal commission completed the Digest and Code in just a few years, creating the foundation of modern continental European and international civil law.',
+        },
+        {
+          label: 'Burn all law books and decide every court case by flipping a coin',
+          isBest: false,
+          feedback:
+            'Predictable, written rule of law was the cornerstone of Roman and Byzantine statecraft.',
+        },
+        {
+          label: 'Keep contradictory laws secret so citizens never know the rules',
+          isBest: false,
+          feedback:
+            'Legal clarity enabled commerce, property rights, and administrative stability across the empire.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Which Byzantine achievement under Emperor Justinian became the direct foundation for modern civil law systems across Europe and beyond?',
+      options: [
+        'The Corpus Juris Civilis (Body of Civil Law)',
+        'The invention of the compass',
+        'The Treaty of Versailles',
+        'The Magna Carta of 1215',
+      ],
+      answer: 'The Corpus Juris Civilis (Body of Civil Law)',
+      explanation: 'Rediscovered in 11th-century Bologna, Justinian’s Corpus Juris Civilis shaped legal education and civil codes worldwide.',
+    },
+  },
+  {
+    id: 'level-30',
+    levelNumber: 30,
+    eraSpan: 'c. 790 – 1350 CE',
+    title: 'The Viking Age, Norse Navigation & The Northern World',
+    subtitle: 'Clinker-built longships, the Icelandic Althing parliament, Kievan river routes, and Leif Erikson in Vinland.',
+    visualType: 'colombian-ships',
+    video: {
+      title: 'The Vikings!',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Wc5zUK2MKNY',
+    },
+    story:
+      'Between 793 and 1066 CE, Norse sailors from Norway, Denmark, and Sweden engineered shallow-draft, clinker-built longships that could cross stormy oceans yet row up shallow rivers. Far more than raiders, Norse voyagers founded Dublin and trading hubs across Europe, navigated the Dnieper and Volga rivers to Constantinople and Baghdad, established the world’s oldest surviving parliament — the Icelandic Althing — in 930 CE, and reached L’Anse aux Meadows in Newfoundland (Vinland) around 1000 CE, five centuries before Columbus.',
+    tip: 'Archaeological excavations at L’Anse aux Meadows in Newfoundland (confirmed by exact tree-ring solar storm dating to 1021 CE) proved Norse presence in North America.',
+    vocabulary: [
+      { target: 'Clinker-Built Longship', translation: 'Flexible overlapping-plank oak vessel able to sail open oceans and beach on shallow shores' },
+      { target: 'Althing (930 CE)', translation: 'Open-air national assembly at Thingvellir in Iceland where laws were recited and disputes judged' },
+      { target: 'L’Anse aux Meadows (c. 1000 CE)', translation: 'Norse settlement site in Newfoundland, Canada — first known European crossing to the Americas' },
+      { target: 'Runestones & Old Norse Sagas', translation: 'Carved memorial stones and prose narratives preserving Norse voyages, law, and poetry' },
+    ],
+    timelineEvents: [
+      { label: 'Norse longships launch the Viking Age across the North Sea and river networks', yearLabel: '793 CE', order: 1 },
+      { label: 'Icelandic settlers establish the Althing assembly at Thingvellir', yearLabel: '930 CE', order: 2 },
+      { label: 'Leif Erikson and Norse voyagers build a settlement at L’Anse aux Meadows (Vinland)', yearLabel: 'c. 1000–1021 CE', order: 3 },
+      { label: 'Snorri Sturluson and Icelandic scribes record the Eddas and Sagas on parchment', yearLabel: 'c. 1220–1300 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Norse Shipbuilder & Lawspeaker (c. 930 CE)',
+      situation:
+        'Dozens of independent Norse farming families have settled across Iceland with no king. Feuds over land and livestock threaten to tear the island apart.',
+      options: [
+        {
+          label: 'Establish an annual island-wide assembly (the Althing) where a Lawspeaker recites common laws and chieftains resolve disputes through courts',
+          isBest: true,
+          feedback:
+            'Founded in 930 CE at Thingvellir, the Icelandic Althing became the world’s oldest parliamentary institution.',
+        },
+        {
+          label: 'Encourage every farm to burn its neighbor’s hall every winter',
+          isBest: false,
+          feedback:
+            'Blood feuds were the exact danger the Norse "Thing" assemblies and compensation laws (wergild) were designed to prevent.',
+        },
+        {
+          label: 'Ban all ships so the island can never trade for timber or iron',
+          isBest: false,
+          feedback:
+            'Maritime trade with Norway and Europe was vital for timber, grain, and iron tools.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What engineering feature made Viking longships uniquely versatile across both the North Atlantic and European rivers?',
+      options: [
+        'A light, flexible clinker-built hull with a shallow draft that could ride ocean waves, row up rivers, and land directly on beaches without a harbor',
+        'A 50-ton cast-iron steam boiler',
+        'Underwater submarine ballast tanks',
+        'A three-deck cannon battery',
+      ],
+      answer: 'A light, flexible clinker-built hull with a shallow draft that could ride ocean waves, row up rivers, and land directly on beaches without a harbor',
+      explanation: 'Overlapping radially split oak planks riveted with iron nails gave longships extraordinary strength-to-weight ratios and shallow draft.',
+    },
+  },
+  {
+    id: 'level-31',
+    levelNumber: 31,
+    eraSpan: '1206 – 1368 CE',
+    title: 'The Mongol Empire, Pax Mongolica & Eurasian Exchange',
+    subtitle: 'Genghis Khan, the Yam postal relay, Kublai Khan, and Marco Polo & Ibn Battuta’s silk routes.',
+    visualType: 'africa-caravan',
+    video: {
+      title: 'Wait For It... The Mongols!',
+      channel: 'CrashCourse World History',
+      youtubeId: 'szxParIoNvE',
+    },
+    story:
+      'In 1206, Temüjin (Genghis Khan) united the nomadic tribes of the Mongolian steppe into a meritocratic, highly mobile confederation. Though their conquests were devastating, the resulting Pax Mongolica (13th–14th centuries) united Eurasia from Korea to Eastern Europe under a single passport and relay system (the Yam). Under this network, Chinese gunpowder, paper money, compasses, and printing traveled west while Persian astronomy, Islamic medicine, and European merchants (like Marco Polo) traveled east.',
+    tip: 'Mongol imperial passports (paiza) were inscribed plaques of gold, silver, or wood granting travelers food, fresh horses, and protection across thousands of miles of relay stations.',
+    vocabulary: [
+      { target: 'Pax Mongolica', translation: 'Era of unified overland trade, diplomatic immunity, and technological exchange across Eurasia (1200s–1300s)' },
+      { target: 'Yam Postal Relay', translation: 'Transcontinental chain of horse stations spaced one day’s ride apart with mounted messengers' },
+      { target: 'Paiza (Passport Tablet)', translation: 'Metal tablet authorizing envoys and merchants to claim fresh horses and safe passage' },
+      { target: 'Ibn Battuta & Marco Polo', translation: 'Famous Moroccan and Venetian travelers who documented 14th-century Afro-Eurasian networks' },
+    ],
+    timelineEvents: [
+      { label: 'Kurultai assembly proclaims Temüjin as Genghis Khan and codifies the Yassa law', yearLabel: '1206 CE', order: 1 },
+      { label: 'Yam relay stations and Paiza passports link Karakorum to Persia and Eastern Europe', yearLabel: '1230s–1260s', order: 2 },
+      { label: 'Kublai Khan establishes the Yuan Dynasty in Daidu (Beijing); Marco Polo arrives', yearLabel: '1271–1275 CE', order: 3 },
+      { label: 'Ibn Battuta travels 117,000 km across Afro-Eurasia from Morocco to China and Mali', yearLabel: '1325–1354 CE', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Director of the Yam Overland Relay Network (c. 1275 CE)',
+      situation:
+        'Caravans and diplomatic envoys are traveling 6,000 kilometers between Beijing, Samarkand, and Tabriz. Bandits, border tolls, and exhausted horses previously made the journey nearly impossible.',
+      options: [
+        {
+          label: 'Maintain stocked relay stations every 25–30 miles with fresh horses, issue official Paiza passports, and guarantee religious tolerance and low tariffs for merchants',
+          isBest: true,
+          feedback:
+            'The Yam relay and Pax Mongolica created the fastest overland communication and trade network the world had seen before the telegraph.',
+        },
+        {
+          label: 'Rob every merchant caravan at every river crossing',
+          isBest: false,
+          feedback:
+            'The Mongol court actively protected Silk Road merchants because trade taxes and skilled artisans enriched the empire.',
+        },
+        {
+          label: 'Forbid translators and foreign scholars from entering capital cities',
+          isBest: false,
+          feedback:
+            'Mongol rulers employed Persian astronomers, Tibetan scholars, Chinese engineers, and European envoys side by side.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What was a major long-term historical consequence of the Pax Mongolica across Eurasia?',
+      options: [
+        'Unprecedented overland exchange of technologies (gunpowder, printing, paper money, compasses), astronomy, and trade between East Asia, the Islamic world, and Europe',
+        'The complete end of all Silk Road trade',
+        'The discovery of Australia by steamship',
+        'The invention of the transistor',
+      ],
+      answer: 'Unprecedented overland exchange of technologies (gunpowder, printing, paper money, compasses), astronomy, and trade between East Asia, the Islamic world, and Europe',
+      explanation: 'By uniting the Silk Road under one security and relay system, the Pax Mongolica accelerated the diffusion of Asian technologies westward.',
+    },
+  },
+  {
+    id: 'level-32',
+    levelNumber: 32,
+    eraSpan: '1300 – 1922 CE',
+    title: 'Ottoman, Safavid & Mughal Worlds: Early Modern Synthesis',
+    subtitle: 'Istanbul’s Sinan architecture, Isfahan’s Naqsh-e Jahan square, and coffeehouse public spheres.',
+    visualType: 'renaissance-press',
+    video: {
+      title: 'Venice and the Ottoman Empire',
+      channel: 'CrashCourse World History',
+      youtubeId: 'UN-II_jBzzo',
+    },
+    story:
+      'From the 15th to the 18th centuries, three great early-modern empires — the Ottoman Empire (centered in Istanbul), Safavid Persia (centered in Isfahan), and Mughal India (centered in Agra and Delhi) — governed the heartlands of Afro-Eurasian trade. Chief Ottoman architect Mimar Sinan designed earthquake-resistant mosques, hospital complexes, and aqueducts; Safavid artisans made Isfahan so dazzling locals called it "Half the World"; and Ottoman coffeehouses pioneered a new urban public sphere for news, poetry, and chess.',
+    tip: 'Lady Mary Wortley Montagu observed smallpox variolation practiced by Ottoman women in Constantinople in 1717 and introduced the concept to Britain decades before Edward Jenner.',
+    vocabulary: [
+      { target: 'Suleiman the Magnificent (Kanuni)', translation: '16th-century Ottoman sultan known in Turkish as "The Lawgiver" for reforming civil law' },
+      { target: 'Mimar Sinan (1489–1588)', translation: 'Chief Ottoman architect and engineer who designed over 300 domes, bridges, and hospitals' },
+      { target: 'Isfahan ("Nisf-e Jahan")', translation: 'Safavid capital redesigned under Shah Abbas I around the grand Naqsh-e Jahan square' },
+      { target: 'Coffeehouse Public Sphere', translation: '16th-century Istanbul and Cairo gathering places ("Schools of the Wise") for debate and literature' },
+    ],
+    timelineEvents: [
+      { label: 'Ottoman Empire establishes its capital at Constantinople (Istanbul)', yearLabel: '1453', order: 1 },
+      { label: 'Suleiman the Lawgiver reforms Ottoman legal codes; Mimar Sinan builds the Süleymaniye Complex', yearLabel: '1520–1566', order: 2 },
+      { label: 'Shah Abbas I transforms Isfahan into a global silk and architectural hub', yearLabel: '1598', order: 3 },
+      { label: 'Mughal India produces roughly a quarter of global manufacturing output (cotton textiles & crafts)', yearLabel: 'c. 1650–1700', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Chief Imperial Architect Mimar Sinan in Istanbul (c. 1555)',
+      situation:
+        'You are commissioned to build the Süleymaniye Külliye (public complex) in an earthquake-prone city with a rapidly growing population.',
+      options: [
+        {
+          label: 'Design a flexible, earthquake-resilient dome with acoustic resonators, surrounded by a medical hospital, medical school, public kitchen (imaret), library, and bathhouse',
+          isBest: true,
+          feedback:
+            'Sinan’s engineering survived major earthquakes for 450+ years, and the surrounding külliye complex provided free healthcare, education, and meals.',
+        },
+        {
+          label: 'Build a tall unreinforced mud tower with no foundation on a fault line',
+          isBest: false,
+          feedback:
+            'Sinan used drained mortar foundations, lead-cushioned joints, and buttressed half-domes specifically to absorb seismic shocks.',
+        },
+        {
+          label: 'Exclude hospitals, libraries, and water supply from urban planning',
+          isBest: false,
+          feedback:
+            'Ottoman civic complexes integrated water engineering, schools, and hospitals into neighborhood centers.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Why were 16th-century Ottoman coffeehouses in Istanbul and Cairo nicknamed "Schools of the Wise" (Mekteb-i İrfan)?',
+      options: [
+        'Because citizens from many walks of life gathered there to read books aloud, play chess, discuss politics, and share commercial news',
+        'Because only preschool children were allowed inside',
+        'Because coffee was used as ink for printing',
+        'Because they were built on top of snowy mountain peaks',
+      ],
+      answer: 'Because citizens from many walks of life gathered there to read books aloud, play chess, discuss politics, and share commercial news',
+      explanation: 'Coffeehouses spread from Yemen and Cairo to Istanbul, Venice, London, and Paris as key hubs of early-modern civic and scientific discussion.',
+    },
+  },
+  {
+    id: 'level-33',
+    levelNumber: 33,
+    eraSpan: '1603 – 1912 CE',
+    title: 'Tokugawa Peace & Meiji Modernization in Japan',
+    subtitle: 'Edo castle towns, terakoya literacy, woodblock prints, and the rapid industrial leap of 1868.',
+    visualType: 'east-asia-pagoda',
+    video: {
+      title: 'Samurai, Daimyo, Matthew Perry, and Nationalism',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Nosq94oCl_M',
+    },
+    story:
+      'For over 250 years (1603–1867), the Tokugawa Shogunate ended feudal civil wars and gave Japan internal peace (Pax Tokugawa). Edo (modern Tokyo) grew into a metropolis of over one million people with vibrant kabuki theater, Hokusai’s woodblock prints, and neighborhood temple schools (terakoya) that gave Japan one of the highest literacy rates on Earth. When the Meiji Restoration began in 1868, that deep foundation of literacy and administration enabled Japan to build railways, universities, telegraphs, and modern industry in a single generation.',
+    tip: 'By 1850, before industrialization, Edo had higher adult literacy and cleaner urban waste-recycling systems than most European capitals.',
+    vocabulary: [
+      { target: 'Pax Tokugawa (Edo Period)', translation: '265 years of internal peace (1603–1868) marked by urban growth, roads, and high literacy' },
+      { target: 'Terakoya Schools', translation: 'Community schools teaching reading, writing, and abacus arithmetic to commoner boys and girls' },
+      { target: 'Ukiyo-e Woodblock Prints', translation: 'Mass-printed art style (such as Hokusai’s "Great Wave") that later inspired European Impressionists' },
+      { target: 'Meiji Restoration (1868)', translation: 'Political and industrial transformation that modernized Japan’s schools, constitution, and infrastructure' },
+    ],
+    timelineEvents: [
+      { label: 'Tokugawa Ieyasu establishes the Shogunate in Edo (Tokyo), ending the Warring States period', yearLabel: '1603', order: 1 },
+      { label: 'Edo surpasses 1 million residents; terakoya schools and woodblock printing flourish', yearLabel: 'c. 1720–1830', order: 2 },
+      { label: 'Meiji Restoration abolishes feudal domains and launches universal primary schooling', yearLabel: '1868–1872', order: 3 },
+      { label: 'First railway (Tokyo–Yokohama) and Meiji Constitution establish modern institutions', yearLabel: '1872–1889', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Meiji Education & Infrastructure Reformer (1871)',
+      situation:
+        'Japan has just opened to global trade and faces industrialized Western powers with steamships and railways. How do you modernize without losing national independence?',
+      options: [
+        {
+          label: 'Send study missions abroad (Iwakura Mission), build on Tokugawa-era literacy with universal public schools, and construct domestic rail and telegraph lines',
+          isBest: true,
+          feedback:
+            'By combining existing high literacy with systematic study of global science and engineering, Japan industrialized faster than any country in the 19th century.',
+        },
+        {
+          label: 'Close all schools and forbid anyone from learning engineering or physics',
+          isBest: false,
+          feedback:
+            'The Charter Oath of 1868 explicitly stated that "knowledge shall be sought throughout the world."',
+        },
+        {
+          label: 'Borrow unlimited foreign loans without building any factories or schools',
+          isBest: false,
+          feedback:
+            'Meiji reformers carefully financed infrastructure domestically to avoid falling into foreign debt traps.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What Tokugawa-era foundation helped Japan industrialize and modernize so rapidly after the 1868 Meiji Restoration?',
+      options: [
+        'Widespread literacy from thousands of terakoya schools, an integrated national road network, and experienced civil administrators',
+        'Large domestic oil wells discovered in 1650',
+        'A fleet of nuclear submarines built in 1700',
+        'The absence of cities',
+      ],
+      answer: 'Widespread literacy from thousands of terakoya schools, an integrated national road network, and experienced civil administrators',
+      explanation: 'High pre-existing literacy and commercial networks allowed Meiji reforms in science, education, and industry to take root almost immediately.',
+    },
+  },
+  {
+    id: 'level-34',
+    levelNumber: 34,
+    eraSpan: '1780 – 1930 CE',
+    title: 'Abolitionism, Women’s Suffrage & Expanding Human Rights',
+    subtitle: 'Olaudah Equiano, Frederick Douglass, New Zealand 1893, Norway 1913, and universal suffrage.',
+    visualType: 'enlightenment-quill',
+    video: {
+      title: 'Women’s Suffrage & Reform Movements',
+      channel: 'CrashCourse History',
+      youtubeId: 'HGEMscZE5dY',
+    },
+    story:
+      'The Enlightenment proclaimed that all human beings possess natural rights, yet early modern constitutions excluded enslaved people, women, and non-property owners. Across the 19th and early 20th centuries, grassroots reform movements — led by survivors of slavery like Olaudah Equiano, Harriet Tubman, and Frederick Douglass, and suffrage pioneers like Kate Sheppard in New Zealand (1893), Gina Krog and Fredrikke Marie Qvam in Norway (1913), and Emmeline Pankhurst — used petitions, newspapers, boycotts, and courts to abolish legal slavery and win the right to vote.',
+    tip: 'New Zealand became the first self-governing country to grant all women the right to vote in parliamentary elections in 1893, followed by Australia (1902), Finland (1906), and Norway (1913).',
+    vocabulary: [
+      { target: 'Abolitionist Movement', translation: 'Transatlantic campaign of formerly enslaved authors, Quakers, and reformers that ended the slave trade and slavery' },
+      { target: 'Seneca Falls Convention (1848)', translation: 'First women’s rights convention in the United States, issuing the Declaration of Sentiments' },
+      { target: 'Kate Sheppard & 1893 Petition', translation: 'Leader of New Zealand’s suffrage petition signed by nearly a quarter of all adult women in the country' },
+      { target: 'Universal Adult Suffrage', translation: 'Democratic principle that every adult citizen has the right to vote regardless of gender, wealth, or race' },
+    ],
+    timelineEvents: [
+      { label: 'Transatlantic abolitionist campaigns outlaw the British slave trade (1807) and slavery (1833–1888)', yearLabel: '1807–1888', order: 1 },
+      { label: 'Seneca Falls Convention issues the Declaration of Sentiments on equal rights', yearLabel: '1848', order: 2 },
+      { label: 'New Zealand becomes the first self-governing country to enact women’s suffrage', yearLabel: '1893', order: 3 },
+      { label: 'Finland (1906), Norway (1913), and dozens of democracies enact universal suffrage', yearLabel: '1906–1928', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Suffrage & Civic Rights Organizer (1893 / 1913)',
+      situation:
+        'Critics in parliament claim that ordinary citizens and women have no interest in public affairs and should not be allowed to vote.',
+      options: [
+        {
+          label: 'Organize nationwide civic associations, publish newspapers, and present massive verified petitions signed by hundreds of thousands of citizens across every town',
+          isBest: true,
+          feedback:
+            'In both New Zealand (1893) and Norway (1905/1913), massive grassroots signature drives proved overwhelming civic engagement and secured the vote.',
+        },
+        {
+          label: 'Give up after the first parliamentary bill fails by two votes',
+          isBest: false,
+          feedback:
+            'Reformers persisted through multiple legislative sessions until parliamentary majorities shifted.',
+        },
+        {
+          label: 'Restrict voting only to dukes and earls',
+          isBest: false,
+          feedback:
+            'Expanding the franchise strengthened public education, labor safety, and public health.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Which self-governing country became the first in the world to grant all adult women the right to vote in national parliamentary elections in 1893?',
+      options: [
+        'New Zealand (followed in Europe by Finland in 1906 and Norway in 1913)',
+        'Switzerland',
+        'The Roman Empire',
+        'France in 1789',
+      ],
+      answer: 'New Zealand (followed in Europe by Finland in 1906 and Norway in 1913)',
+      explanation: 'Led by Kate Sheppard and Māori and Pākehā organizers, New Zealand passed the Electoral Act on 19 September 1893.',
+    },
+  },
+  {
+    id: 'level-35',
+    levelNumber: 35,
+    eraSpan: '1837 – 1950 CE',
+    title: 'Telecommunications, Cinema, Radio & Mass Media',
+    subtitle: 'Morse’s telegraph, transatlantic cables, Bell’s telephone, Marconi’s wireless, and cinema.',
+    visualType: 'industrial-steam',
+    video: {
+      title: 'Telegraph, Telephone & The Communications Revolution',
+      channel: 'CrashCourse History of Science',
+      youtubeId: 'pk9d2bBbLWM',
+    },
+    story:
+      'For all of human history before the 1840s, a message could travel no faster than a galloping horse or a sailing ship. The electric telegraph (1837–1844) decoupled information from physical transport for the first time: news that once took weeks to cross the Atlantic arrived in minutes after the 1866 transatlantic submarine cable. Within decades, Alexander Graham Bell’s telephone (1876), the Lumière brothers’ cinema (1895), wireless radio (1890s–1920s), and television knit the globe into a shared real-time audience.',
+    tip: 'Before the 1858–1866 transatlantic telegraph cables, the Battle of New Orleans (January 1815) was fought two weeks after the peace treaty had already been signed in Europe because the ship carrying the news was still at sea.',
+    vocabulary: [
+      { target: 'Electric Telegraph & Morse Code', translation: 'First system to transmit text messages almost instantly as electrical pulses over wires' },
+      { target: '1866 Transatlantic Cable', translation: 'Undersea copper cable laid by the SS Great Eastern linking Europe and North America in minutes' },
+      { target: 'Standard Time Zones (1884)', translation: 'Global 24-hour longitude time system created so railways and telegraphs could synchronize schedules' },
+      { target: 'Broadcast Radio (1920s)', translation: 'First mass medium to bring live news, music, and emergency alerts into millions of homes simultaneously' },
+    ],
+    timelineEvents: [
+      { label: 'Cooke, Wheatstone, and Samuel Morse demonstrate commercial electric telegraphs', yearLabel: '1837–1844', order: 1 },
+      { label: 'Permanent transatlantic submarine telegraph cable connects Ireland and Newfoundland', yearLabel: '1866', order: 2 },
+      { label: 'Bell patents the telephone (1876) & Lumière brothers screen the first public cinema (1895)', yearLabel: '1876–1895', order: 3 },
+      { label: 'Public radio broadcasting (1920s) and early television transform global news and culture', yearLabel: '1920–1950', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Chief Engineer on the Transatlantic Cable Expedition (1866)',
+      situation:
+        'Earlier undersea cables snapped or failed because high-voltage bursts fried the insulation on the ocean floor 3 kilometers down.',
+      options: [
+        {
+          label: 'Use gutta-percha natural latex insulation, armored steel wire strands, and Lord Kelvin’s ultra-sensitive mirror galvanometer to read gentle low-voltage signals',
+          isBest: true,
+          feedback:
+            'William Thomson’s (Lord Kelvin’s) mirror galvanometer and improved cable armor made the 1866 cable a triumph, slashing transatlantic communication from 10 days to minutes.',
+        },
+        {
+          label: 'Pump 100,000 volts into an uninsulated bare iron wire',
+          isBest: false,
+          feedback:
+            'High voltage destroyed the 1858 cable’s insulation in just a few weeks.',
+        },
+        {
+          label: 'Tie paper letters to migrating whales',
+          isBest: false,
+          feedback:
+            'Submarine cables remain the backbone of 99% of intercontinental internet traffic even today.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What fundamental change did the electric telegraph introduce in the 1840s?',
+      options: [
+        'For the first time in history, long-distance messages traveled faster than physical human transportation',
+        'It allowed steamships to fly through the air',
+        'It replaced all printed books with clay tablets',
+        'It generated electricity from ocean waves',
+      ],
+      answer: 'For the first time in history, long-distance messages traveled faster than physical human transportation',
+      explanation: 'By converting letters into electrical pulses traveling near the speed of light along wires, the telegraph separated communication from transport.',
+    },
+  },
+  {
+    id: 'level-36',
+    levelNumber: 36,
+    eraSpan: '1900 – 1953 CE',
+    title: 'Relativity, Quantum Mechanics & The Atomic Age',
+    subtitle: 'Marie Curie, Max Planck, Albert Einstein, Niels Bohr, Lise Meitner, and the structure of matter.',
+    visualType: 'medicine-helix',
+    video: {
+      title: 'Einstein’s Revolution & Quantum Physics',
+      channel: 'CrashCourse History of Science',
+      youtubeId: 'Uv6q6C1RVW8',
+    },
+    story:
+      'At the dawn of the 20th century, classical physics seemed nearly complete — until experiments on radioactivity, light, and atoms overturned everything. Marie Skłodowska-Curie coined the term "radioactivity" and won two Nobel Prizes; Max Planck and Niels Bohr showed that energy at the atomic scale comes in discrete packets (quanta); Albert Einstein’s 1905 and 1915 theories of relativity revealed that space and time are interwoven and mass holds vast energy (E = mc²); and Lise Meitner and Otto Frisch explained nuclear fission in 1938.',
+    tip: 'Your smartphone’s GPS receiver has to apply both Einstein’s Special and General Relativity corrections every second — otherwise satellite clock drift would throw off your map location by ~10 kilometers per day!',
+    vocabulary: [
+      { target: 'Marie Skłodowska-Curie', translation: 'Pioneer of radioactivity who discovered polonium and radium; first person to win two Nobel Prizes' },
+      { target: 'Special & General Relativity (1905/1915)', translation: 'Einstein’s theories uniting space-time, mass-energy equivalence (E = mc²), and gravity as curved spacetime' },
+      { target: 'Quantum Mechanics', translation: 'Physics of the subatomic world (Planck, Bohr, Heisenberg, Schrödinger) underlying lasers and semiconductors' },
+      { target: 'Rosalind Franklin, Watson & Crick (1953)', translation: 'Used X-ray diffraction (Photo 51) to reveal the double-helix structure of DNA' },
+    ],
+    timelineEvents: [
+      { label: 'Marie & Pierre Curie isolate polonium and radium; Planck introduces energy quanta', yearLabel: '1898–1900', order: 1 },
+      { label: 'Albert Einstein publishes Special Relativity (E = mc²) and the photoelectric effect', yearLabel: '1905', order: 2 },
+      { label: 'Niels Bohr, Heisenberg, and Schrödinger formulate Quantum Mechanics', yearLabel: '1913–1927', order: 3 },
+      { label: 'Lise Meitner explains nuclear fission (1938) & DNA’s double helix is mapped (1953)', yearLabel: '1938–1953', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Physicist Designing Modern Satellite Navigation (Applying Einstein’s 1915 Theory)',
+      situation:
+        'Atomic clocks aboard GPS satellites orbit 20,200 km above Earth at 14,000 km/h. Engineers notice the satellite clocks tick 38 microseconds faster per day than clocks on the ground.',
+      options: [
+        {
+          label: 'Apply Einstein’s Special Relativity (moving clocks tick slower) and General Relativity (clocks in weaker gravity tick faster) to keep navigation accurate to within meters',
+          isBest: true,
+          feedback:
+            'Without relativistic clock corrections, GPS positions would drift by ~10 km every single day — a daily real-world proof of Einstein’s equations.',
+        },
+        {
+          label: 'Ignore relativity and let map coordinates drift by 10 kilometers every day',
+          isBest: false,
+          feedback:
+            'High-precision atomic timekeeping requires relativistic corrections.',
+        },
+        {
+          label: 'Replace atomic clocks with hourglasses filled with sand',
+          isBest: false,
+          feedback:
+            'Sand hourglasses cannot measure nanosecond radio signal travel times.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Which modern everyday technologies depend directly on 20th-century Quantum Mechanics and Relativity?',
+      options: [
+        'Semiconductor computer chips, lasers, MRI scanners, solar cells, and GPS satellite timing',
+        'Horse-drawn plows and waterwheels',
+        'Roman concrete arches',
+        'Bronze Age chariots',
+      ],
+      answer: 'Semiconductor computer chips, lasers, MRI scanners, solar cells, and GPS satellite timing',
+      explanation: 'Transistors and lasers are direct applications of quantum mechanics, while GPS relies on relativistic time-dilation corrections.',
+    },
+  },
+  {
+    id: 'level-37',
+    levelNumber: 37,
+    eraSpan: '1945 – 1989 CE',
+    title: 'Post-WWII Reconstruction, Welfare States & The European Project',
+    subtitle: 'Bretton Woods, the Marshall Plan, Universal Declaration of Human Rights, and Nordic social models.',
+    visualType: 'radar-globe',
+    video: {
+      title: 'Post-World War II Recovery & European Integration',
+      channel: 'CrashCourse European History',
+      youtubeId: 'a6XtBL6L0ms',
+    },
+    story:
+      'Learning from the punitive mistakes that followed 1918, post-1945 leaders chose cooperative reconstruction over vengeance. The Universal Declaration of Human Rights (1948, chaired by Eleanor Roosevelt) established a global baseline of human dignity; the Marshall Plan helped rebuild war-torn cities; Western European rivals pooled coal and steel in 1951 (the seed of the European Union) so war between France and Germany would become "materially impossible"; and Nordic and European democracies built universal healthcare, pensions, and tuition-free education.',
+    tip: 'Since the founding of the European Coal and Steel Community in 1951, member states that had fought for centuries have enjoyed the longest period of peace in European history.',
+    vocabulary: [
+      { target: 'Universal Declaration of Human Rights (1948)', translation: 'UN charter affirming fundamental rights and freedoms for all human beings' },
+      { target: 'Marshall Plan (1948–1952)', translation: 'Economic recovery program that rebuilt infrastructure and industry across post-war Europe' },
+      { target: 'Schuman Declaration (1950)', translation: 'Proposal to pool French and German coal and steel production, launching European integration' },
+      { target: 'Nordic Model / Welfare State', translation: 'Combination of dynamic market economies, collective bargaining, and universal education & healthcare' },
+    ],
+    timelineEvents: [
+      { label: 'United Nations founded (1945) & Universal Declaration of Human Rights adopted (1948)', yearLabel: '1945–1948', order: 1 },
+      { label: 'Marshall Plan aids European reconstruction and industrial recovery', yearLabel: '1948–1952', order: 2 },
+      { label: 'Six European nations form the Coal and Steel Community & Treaty of Rome (EEC)', yearLabel: '1951–1957', order: 3 },
+      { label: 'Fall of the Berlin Wall reunites Europe peacefully', yearLabel: '1989', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Post-War European Statesperson (May 1950)',
+      situation:
+        'France and Germany have fought three devastating wars in 75 years (1870, 1914, 1939). How do you prevent a fourth war as Europe rebuilds?',
+      options: [
+        {
+          label: 'Place coal and steel production under a shared democratic authority and open common markets so neighbors prosper together rather than rearming in secret',
+          isBest: true,
+          feedback:
+            'Robert Schuman and Jean Monnet’s 1950 plan transformed former battlegrounds into partners and laid the foundation of the modern European Union.',
+        },
+        {
+          label: 'Impose crushing reparations and block all cross-border trade',
+          isBest: false,
+          feedback:
+            'Harsh economic isolation after 1919 contributed directly to the instability of the 1930s.',
+        },
+        {
+          label: 'Build a wall around every village in Europe',
+          isBest: false,
+          feedback:
+            'Shared infrastructure, student exchanges, and trade created lasting peace.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Why did six Western European countries create the European Coal and Steel Community in 1951?',
+      options: [
+        'To bind the industries essential for war under shared democratic oversight so future war between members would be both unthinkable and materially impossible',
+        'To ban the use of steel in bridges',
+        'To replace trains with sailing ships',
+        'To abolish all universities',
+      ],
+      answer: 'To bind the industries essential for war under shared democratic oversight so future war between members would be both unthinkable and materially impossible',
+      explanation: 'The 1951 Treaty of Paris turned the raw materials of war (coal and steel) into instruments of shared peace and economic recovery.',
+    },
+  },
+  {
+    id: 'level-38',
+    levelNumber: 38,
+    eraSpan: '1940 – 1990 CE',
+    title: 'The Green Revolution, Ecology & The Montreal Protocol',
+    subtitle: 'Norman Borlaug’s high-yield crops, Rachel Carson’s Silent Spring, Svalbard Seed Vault, and healing the ozone layer.',
+    visualType: 'neolithic-wheat',
+    video: {
+      title: 'Humans and the Environment & The Green Revolution',
+      channel: 'CrashCourse World History',
+      youtubeId: 'Yocja_N5s1I',
+    },
+    story:
+      'In the mid-20th century, agronomist Norman Borlaug bred disease-resistant, dwarf wheat varieties that — combined with irrigation and soil nutrients — doubled and tripled harvests in Mexico, India, and Pakistan, saving an estimated one billion people from famine (the Green Revolution). At the same time, biologist Rachel Carson’s Silent Spring (1962) awakened the modern environmental movement, and in 1987 every nation in the United Nations signed the Montreal Protocol to phase out ozone-depleting CFCs — proving humanity can solve global atmospheric crises.',
+    tip: 'The 1987 Montreal Protocol is the first treaty in UN history to achieve universal ratification by all 198 parties — and as a result, Earth’s protective ozone layer is steadily healing!',
+    vocabulary: [
+      { target: 'Norman Borlaug & Green Revolution', translation: 'Agronomist (1970 Nobel Peace Prize) whose disease-resistant dwarf wheat prevented mass famine' },
+      { target: 'Silent Spring (Rachel Carson, 1962)', translation: 'Landmark book documenting how indiscriminate pesticide use harmed ecosystems and birds' },
+      { target: 'Montreal Protocol (1987)', translation: 'Universal international treaty that phased out CFC chemicals and saved Earth’s ozone layer' },
+      { target: 'Svalbard Global Seed Vault (2008)', translation: 'Permafrost backup facility in Norway safeguarding over 1.2 million crop seed varieties for humanity' },
+    ],
+    timelineEvents: [
+      { label: 'Norman Borlaug develops high-yield, rust-resistant dwarf wheat in Mexico', yearLabel: '1944–1954', order: 1 },
+      { label: 'Rachel Carson publishes Silent Spring, catalyzing modern environmental science', yearLabel: '1962', order: 2 },
+      { label: 'Green Revolution harvests help India and Pakistan achieve grain self-sufficiency', yearLabel: '1965–1974', order: 3 },
+      { label: 'World nations sign the Montreal Protocol to protect and restore the stratospheric ozone layer', yearLabel: '1987', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Atmospheric Scientist & UN Negotiator in Montreal (1987)',
+      situation:
+        'Satellite and ground measurements show that chlorofluorocarbons (CFCs) used in aerosols and refrigerators are opening a dangerous hole in the stratospheric ozone layer that shields life from UV radiation.',
+      options: [
+        {
+          label: 'Negotiate a binding global phase-out schedule with a multilateral fund to help developing countries switch to safe refrigerant alternatives',
+          isBest: true,
+          feedback:
+            'The Montreal Protocol phased out ~99% of ozone-depleting substances and prevented millions of skin cancer and cataract cases worldwide.',
+        },
+        {
+          label: 'Ignore the satellite measurements until the entire ozone layer disappears',
+          isBest: false,
+          feedback:
+            'Early action based on peer-reviewed atmospheric chemistry prevented a global catastrophe.',
+        },
+        {
+          label: 'Attempt to launch giant umbrellas into the stratosphere instead of changing refrigerants',
+          isBest: false,
+          feedback:
+            'Replacing CFC chemistry at the source was practical, affordable, and effective.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'Why is the 1987 Montreal Protocol celebrated as one of the most successful international agreements in history?',
+      options: [
+        'Every UN member nation ratified it, phasing out 99% of ozone-depleting substances and putting Earth’s ozone layer on the path to recovery',
+        'It outlawed the planting of wheat',
+        'It abolished weather satellites',
+        'It moved the North Pole to the equator',
+      ],
+      answer: 'Every UN member nation ratified it, phasing out 99% of ozone-depleting substances and putting Earth’s ozone layer on the path to recovery',
+      explanation: 'Guided by the chemical discoveries of Molina, Rowland, and Crutzen (1995 Nobel Prize), the Montreal Protocol showed that science-led diplomacy works.',
+    },
+  },
+  {
+    id: 'level-39',
+    levelNumber: 39,
+    eraSpan: '1970 – Present',
+    title: 'Space Telescopes, Mars Rovers, Fusion & Deep-Earth Science',
+    subtitle: 'Voyager Golden Record, Hubble & James Webb, Curiosity & Perseverance, and gravitational waves.',
+    visualType: 'cosmic-dawn',
+    video: {
+      title: 'Exploring the Solar System & Deep Space',
+      channel: 'CrashCourse Astronomy',
+      youtubeId: 'TKM0P3XlMNA',
+    },
+    story:
+      'Following the Apollo Moon landings, humanity sent robotic ambassadors across the Solar System and beyond. Voyager 1 and 2 (1977) toured the outer giant planets and entered interstellar space carrying the Golden Record of Earth’s music and greetings; the Hubble (1990) and James Webb (2021) space telescopes peered back over 13 billion years to the first galaxies; rovers like Curiosity and Perseverance analyzed ancient lakebeds on Mars; and in 2015 LIGO detected gravitational waves — ripples in spacetime itself — from colliding black holes.',
+    tip: 'Voyager 1 is now more than 24 billion kilometers from Earth — radio signals traveling at the speed of light take over 22 hours each way to reach it!',
+    vocabulary: [
+      { target: 'Voyager Golden Record (1977)', translation: 'Gold-plated copper phonograph disc carrying sounds, images, and greetings in 55 human languages into interstellar space' },
+      { target: 'Hubble & James Webb Space Telescopes', translation: 'Space observatories operating above Earth’s atmosphere to image infant galaxies and exoplanet atmospheres' },
+      { target: 'LIGO Gravitational Wave Observatory (2015)', translation: 'Laser interferometer that detected spacetime ripples predicted by Einstein 100 years earlier' },
+      { target: 'Mars Perseverance & Ingenuity', translation: 'Robotic rover and the first aircraft to achieve powered, controlled flight on another planet (2021)' },
+    ],
+    timelineEvents: [
+      { label: 'Voyager 1 & 2 launch on the Grand Tour of the outer planets carrying the Golden Record', yearLabel: '1977', order: 1 },
+      { label: 'Hubble Space Telescope launches (1990) & first exoplanets around sun-like stars confirmed (1995)', yearLabel: '1990–1995', order: 2 },
+      { label: 'LIGO detects gravitational waves from merging black holes', yearLabel: '2015', order: 3 },
+      { label: 'Ingenuity flies on Mars & James Webb Space Telescope images the early universe', yearLabel: '2021–Present', order: 4 },
+    ],
+    decisionScenario: {
+      role: 'Chief Astronomer Designing an Infrared Space Observatory (James Webb Team)',
+      situation:
+        'Light from the earliest galaxies formed 13.5 billion years ago has been stretched by the expansion of the universe into infrared wavelengths that are blocked by Earth’s warm atmosphere.',
+      options: [
+        {
+          label: 'Launch a segmented gold-coated mirror telescope to the cold Sun-Earth L2 point 1.5 million km away, shielded by a five-layer sunshield',
+          isBest: true,
+          feedback:
+            'Operating at ~40 Kelvin (-233 °C) behind its sunshield at L2, JWST can detect faint infrared heat signatures from the earliest galaxies and exoplanet atmospheres.',
+        },
+        {
+          label: 'Place the infrared telescope next to a hot volcano at sea level',
+          isBest: false,
+          feedback:
+            'Atmospheric water vapor and heat glow brightly in infrared, blinding ground-based far-infrared observations.',
+        },
+        {
+          label: 'Paint the telescope mirror with black coal tar',
+          isBest: false,
+          feedback:
+            'Microscopic gold plating reflects infrared light with ~98% efficiency.',
+        },
+      ],
+    },
+    quiz: {
+      prompt: 'What historic first did the Ingenuity helicopter achieve in Jezero Crater on Mars in April 2021?',
+      options: [
+        'The first powered, controlled aerodynamic flight on another planet',
+        'The first steam locomotive journey on Venus',
+        'The first submarine dive on Mercury',
+        'The discovery of dinosaur fossils on the Moon',
+      ],
+      answer: 'The first powered, controlled aerodynamic flight on another planet',
+      explanation: 'Spinning counter-rotating carbon-fiber blades at ~2,500 rpm in Mars’s thin 1% atmosphere, Ingenuity completed 72 flights.',
+    },
+  },
+  {
+    id: 'level-40',
+    levelNumber: 40,
+    eraSpan: '4.5 Billion BCE – Future',
     title: 'Grand Synthesis: Collective Learning & Planetary Stewardship',
-    subtitle: 'Connecting the 5,000-year arc of writing, science, institutions, and humanity’s shared future.',
+    subtitle: 'Connecting all 40 levels of world history — writing, science, human rights, and our shared future.',
     visualType: 'ai-future-earth',
     video: {
       title: 'Globalization & The Future of History',
@@ -1558,55 +2518,55 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       youtubeId: 's_iwrt7D5OA',
     },
     story:
-      'Stepping back across all 25 levels reveals the deep pattern of human history: Collective Learning. Every time humanity invented a more powerful way to preserve and exchange ideas — cuneiform and alphabets, paper and movable type, the scientific method, telegraph and radio, the open World Wide Web, and modern AI — the pace of innovation accelerated. At the same time, rising interdependence means that energy, climate, pandemics, and peace are now planetary-scale challenges requiring global cooperation.',
-    tip: 'You have reached the capstone of the World History Learning Path! Notice how every era builds on tools and ideas inherited from multiple continents.',
+      'Stepping back across all 40 levels reveals the unifying engine of human history: Collective Learning. Every time humanity invented a more inclusive way to preserve, test, and exchange ideas — Sumerian cuneiform, the Phoenician alphabet, Indian zero and Chinese paper, Timbuktu and Baghdad libraries, Gutenberg’s press, the scientific method, universal education, the open World Wide Web, and modern AI — human problem-solving accelerated. Today, safeguarding clean energy, biodiversity, and peace is our generation’s chapter in that 5,000-year story.',
+    tip: 'Congratulations! You have completed all 40 levels of Eras of World History — from the formation of Earth and the first cities to deep-space telescopes and planetary stewardship.',
     vocabulary: [
-      { target: 'Collective Learning', translation: 'Humanity’s unique ability to accumulate, preserve, and share knowledge across generations' },
-      { target: 'Columbian & Global Exchanges', translation: 'The weaving together of once-separate hemispheric ecosystems and trade networks' },
-      { target: 'Paris Climate Agreement (2015)', translation: 'Global accord uniting 196 parties to limit planetary warming and transition to clean energy' },
-      { target: 'Planetary Stewardship', translation: 'Coordinating science, ethics, and institutions to sustain civilization and Earth’s biosphere' },
+      { target: 'Collective Learning', translation: 'Humanity’s unique capacity to accumulate, test, and share knowledge across generations and cultures' },
+      { target: 'Afro-Eurasian & Global Webs', translation: 'The gradual linking of regional societies into a single planetary network of ideas and trade' },
+      { target: 'Scientific & Civic Institutions', translation: 'Peer review, constitutional law, and universal human rights that turn knowledge into shared wellbeing' },
+      { target: 'Planetary Stewardship', translation: 'Using science, ethics, and international cooperation to sustain civilization and Earth’s biosphere' },
     ],
     timelineEvents: [
-      { label: 'First writing systems (Sumerian cuneiform & Egyptian hieroglyphs)', yearLabel: 'c. 3200 BCE', order: 1 },
-      { label: 'Paper, movable type & global maritime networks connect the hemispheres', yearLabel: '105–1500 CE', order: 2 },
-      { label: 'Scientific, Industrial & Medical revolutions transform life expectancy', yearLabel: '1600–1950 CE', order: 3 },
-      { label: 'Internet, Human Genome, Renewable Energy & AI era', yearLabel: '1969–Present', order: 4 },
+      { label: 'First cities and writing systems (Sumer, Egypt, Indus, China, Mesoamerica)', yearLabel: 'c. 3500–1200 BCE', order: 1 },
+      { label: 'Phonetic alphabets, zero, paper, Silk Roads, and oceanic wayfinding link regions', yearLabel: '1050 BCE – 1450 CE', order: 2 },
+      { label: 'Printing, Scientific, Industrial, Medical, and Suffrage revolutions transform society', yearLabel: '1450–1950 CE', order: 3 },
+      { label: 'United Nations, Internet, Ozone Recovery, Space Telescopes, Clean Energy & AI', yearLabel: '1945–Present', order: 4 },
     ],
     decisionScenario: {
-      role: 'Historian & Global Council Advisor (21st Century)',
+      role: 'Historian & Global Council Advisor (Level 40 Capstone)',
       situation:
-        'Leaders ask what lesson from 5,000 years of world history is most vital for navigating the next century of technological and environmental change.',
+        'Looking across all 40 eras of world history, future generations ask what principle best explains why civilizations flourish and overcome crises.',
       options: [
         {
-          label: 'Protect open knowledge networks, strengthen accountable institutions, and cooperate across borders on shared planetary risks',
+          label: 'Protect open knowledge networks, universal education, accountable institutions, and cross-border scientific cooperation',
           isBest: true,
           feedback:
-            'From the Library of Alexandria and Timbuktu to the Royal Society and the open Web, societies flourish when curiosity, evidence, and cooperation reinforce one another.',
+            'Across 5,000 years, every lasting renaissance — from Alexandria, Baghdad, Song China, and Timbuktu to the Royal Society, the Montreal Protocol, and the open Web — thrived on openness, evidence, and cooperation.',
         },
         {
-          label: 'Destroy all libraries and sever diplomatic communication between nations',
+          label: 'Destroy libraries and sever communication between nations',
           isBest: false,
           feedback:
-            'History repeatedly shows that destroying knowledge networks leads to stagnation and preventable conflict.',
+            'Destroying knowledge networks repeatedly led to stagnation and avoidable conflict.',
         },
         {
-          label: 'Assume history is finished and nothing new will ever happen',
+          label: 'Assume history is over and nothing can ever be improved',
           isBest: false,
           feedback:
-            'History is an ongoing human project shaped by the choices each generation makes.',
+            'History is an ongoing human endeavor shaped by informed choices.',
         },
       ],
     },
     quiz: {
-      prompt: 'Looking back across all 25 levels of World History, what recurring catalyst has most consistently accelerated human progress?',
+      prompt: 'Looking back across all 40 levels of World History, what recurring catalyst has most consistently accelerated human progress?',
       options: [
-        'New ways to store, share, and test knowledge — from writing and paper to printing, the scientific method, and the open Web',
+        'New ways to store, share, and test knowledge — from writing, alphabets, zero, and paper to printing, the scientific method, universal schooling, and the open Web',
         'Isolating societies from all trade and outside ideas',
         'Preventing people from learning to read or experiment',
         'Relying on a single unchanged technology forever',
       ],
-      answer: 'New ways to store, share, and test knowledge — from writing and paper to printing, the scientific method, and the open Web',
-      explanation: 'Collective learning — humanity’s ability to preserve and build upon knowledge across generations and cultures — is the central thread of world history.',
+      answer: 'New ways to store, share, and test knowledge — from writing, alphabets, zero, and paper to printing, the scientific method, universal schooling, and the open Web',
+      explanation: 'Collective learning — humanity’s ability to preserve, test, and build upon knowledge across generations and cultures — is the central thread of world history.',
     },
   },
 ]);

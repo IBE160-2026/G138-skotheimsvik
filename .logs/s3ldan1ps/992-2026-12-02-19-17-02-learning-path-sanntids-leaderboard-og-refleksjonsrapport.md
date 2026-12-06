@@ -284,3 +284,30 @@ Brukeren ba om å:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-06 kl. 21:25 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å utvide alle **Learning Path**-gamemodusene til **40 nivåer totalt** (`"add some more levels. 40 in total."`) og pushe endringene til GitHub.
+
+### Plan
+- Utvide `src/core/learning-path-data.js` fra 25 til **40 nivåer** (`level-26` til `level-40`) på tvers av alle 12 språk (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
+- Utvide `src/core/lp-history-data.js` fra 25 til **40 nivåer** (`level-25` til `level-40`) med nye sivilisasjoner, vitenskapelige gjennombrudd og en avsluttende *Grand Synthesis* på Nivå 40.
+- Utvide `src/core/lp-chess-data.js` fra 25 til **40 nivåer** (`level-26` til `level-40`) med klassiske mattmønstre, taktiske motiver, sluttspillteknikk (Philidor, festning) og Anderssens *Evergreen Game (1852)* på Nivå 40.
+- Utvide `src/core/lp-code-data.js` fra 25 til **40 nivåer** (`levelNumber: 26` til `40`) på tvers av alle 6 programmeringsspråk (`python`, `javascript`, `html-css`, `csharp`, `java`, `cpp`).
+- Oppdatere `tests/trainers.test.js` til å verifisere 40 nivåer i alle 4 Learning Path-gamemodusene, oppdatere cache-busting i `index.html`, kjøre `npm test`, committe og pushe til `origin main`.
+
+### Resultat
+- **Utvidet Language Learning til 40 nivåer (`src/core/learning-path-data.js`):**
+  - La til Nivå 26–40 (160 begreper totalt per språk × 12 språk = 1 920 kuraterte språkpar): *Science, Research & Discovery*, *Law, Justice & Civic Life*, *Sports, Athletics & Teamwork*, *Art, Design & Architecture*, *Psychology, Emotions & Mindfulness*, *Space, Astronomy & The Cosmos*, *Culinary Arts & World Cuisine*, *Music, Rhythm & Performing Arts*, *Entrepreneurship, Startups & Leadership*, *Idioms, Proverbs & Figurative Speech*, *Academic Writing, Logic & Research*, *Oceans, Marine Life & Biodiversity*, *Artificial Intelligence & Digital Ethics*, *Philosophy, Ethics & Human Wisdom* og *Level 40: Grand Polyglot Capstone & Mastery*.
+- **Utvidet Eras of World History til 40 nivåer (`src/core/lp-history-data.js`):**
+  - La til 15 nye historiske epoker opp til Nivå 40: Fønikia og Karthago, Perserriket og Kyrosylinderen, Maurya/Gupta og tallet null, Angkor Wat og polynesisk navigasjon, Østromerriket og Justinians lovbok, Vikingtiden og Alltinget, Mongolriket og Pax Mongolica, Kruttimperiene (Osmanerne, Safavidene, Mogulriket), Tokugawa og Meiji-restaurasjonen i Japan, avskaffelsen av slaveriet og stemmerettskampen, telegraf/radio/massemedier, relativitetsteori og kvantefysikk, FN/Marshallplanen og europeisk integrasjon, den grønne revolusjonen og Montrealprotokollen, romteleskoper (Hubble/JWST) og Mars-rovere, samt *Level 40: Grand Synthesis*.
+- **Utvidet Chess & Tactical Patterns til 40 nivåer (`src/core/lp-chess-data.js`):**
+  - La til Nivå 26–40 med interaktivt 8×8 puslespill og 2-trekks *Play Yourself vs. Coach Bot*: *Anastasia’s Mate*, *The Arabian Mate*, *Légal’s Mate*, *Damiano’s Mate*, *The Epaulette Mate*, *Clearance Sacrifice*, *Novotny Interference*, *X-Ray Attack*, *Desperado Piece*, *Piece Domination*, *Philidor 3rd-Rank Defense*, *Minority Attack*, *Positional Exchange Sacrifice*, *Fortress Defense & Prophylaxis* og *Level 40: The Evergreen Game (Anderssen 1852)*.
+- **Utvidet Code & Logic Foundations til 40 nivåer (`src/core/lp-code-data.js`):**
+  - La til Nivå 26–40 på tvers av alle 6 programmeringsspråk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`): *Sets & O(1) Lookup*, *Stacks & Queues (LIFO vs. FIFO)*, *Higher-Order Functions (Map, Filter & Reduce)*, *String Formatting, Slicing & Parsing*, *Regular Expressions & Pattern Validation*, *Object-Oriented Classes & Constructors*, *Encapsulation, Interfaces & Composition*, *Recursion & Base-Case Thinking*, *Sorting, Custom Comparators & Binary Search*, *Asynchronous Programming & Non-Blocking I/O*, *Error Handling, Exceptions & Defensive Guards*, *Pure Functions, Immutability & Deterministic State*, *Automated Unit Testing & Edge-Case Assertions*, *Algorithmic Complexity (Big-O) & Caching* og *Level 40: Grand Capstone Game Engine Loop*.
+- **Tester (`tests/trainers.test.js`):**
+  - Oppdaterte testene til å kreve 40 nivåer i alle 4 Learning Path-gamemodusene. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
