@@ -11,6 +11,8 @@
  *   and what move is better and why.
  */
 
+import { CHESS_TACTICS_LEVELS_PART2 } from './lp-chess-ext.js';
+
 export const CHESS_TACTICS_LEVELS = Object.freeze([
   {
     id: 'level-1',
@@ -3078,6 +3080,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       explanation: 'Against a Double Check, no piece can capture both attackers or block both lines — the King must move, walking straight into 23.Bd7+ Kf8 24.Bxe7#.',
     },
   },
+  ...CHESS_TACTICS_LEVELS_PART2,
 ]);
 
 /**

@@ -8,6 +8,8 @@
  * - Knowledge quizzes (`multiple-choice`, `fill-blank`)
  */
 
+import { WORLD_HISTORY_LEVELS_PART2 } from './lp-history-ext.js';
+
 export const WORLD_HISTORY_LEVELS = Object.freeze([
   {
     id: 'level-1',
@@ -2569,6 +2571,7 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       explanation: 'Collective learning — humanity’s ability to preserve, test, and build upon knowledge across generations and cultures — is the central thread of world history.',
     },
   },
+  ...WORLD_HISTORY_LEVELS_PART2,
 ]);
 
 /**

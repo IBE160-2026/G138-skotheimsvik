@@ -1,5 +1,5 @@
 /**
- * Code & Logic Foundations — 20 progressive levels starting from the absolute beginning.
+ * Code & Logic Foundations — 80 progressive levels starting from the absolute beginning.
  * Supports 6 selectable languages:
  * - Python (`python`)
  * - JavaScript (`javascript`)
@@ -11,6 +11,8 @@
  * Includes a "Try Yourself in VS Code" recommendation & starter tasks hub unlocked at Level 5+
  * (or anytime in Admin Mode) with copyable starter projects, hints, and solutions.
  */
+
+import { CODE_CURRICULUM_TOPICS_PART2 } from './lp-code-ext.js';
 
 export const SUPPORTED_CODE_LANGUAGES = Object.freeze([
   {
@@ -3203,6 +3205,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
       },
     },
   },
+  ...CODE_CURRICULUM_TOPICS_PART2,
 ]);
 
 function rotateList(arr, shift = 0) {

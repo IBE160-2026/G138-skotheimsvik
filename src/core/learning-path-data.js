@@ -16,9 +16,11 @@
  * - pl: Polish (Polski)
  * - ar: Arabic (العربية)
  *
- * Contains 20 progressive levels (80 concepts, 4 concepts per level).
+ * Contains 80 progressive levels (320 concepts, 4 concepts per level).
  * Future levels remain hidden until the user beats the current level.
  */
+
+import { CURRICULUM_LEVELS_PART2 } from './lp-languages-ext.js';
 
 export const SUPPORTED_LANGUAGES = Object.freeze([
   { id: 'en', name: 'English', nativeName: 'English', flag: '🇬🇧', badgeCode: 'EN' },
@@ -3247,19 +3249,20 @@ export const CURRICULUM_LEVELS = Object.freeze([
         ar: 'عبر الثقافات والقارات، تربط اللغة بين قلوب البشر وعقولهم',
       },
       {
-        en: 'Congratulations! You have completed all forty levels of the Language Learning Path!',
-        no: 'Gratulerer! Du har fullført alle førti nivåene i språklæringsstien!',
-        fr: 'Félicitations ! Vous avez terminé les quarante niveaux du parcours linguistique !',
-        es: '¡Felicidades! ¡Has completado los cuarenta niveles de la ruta de idiomas!',
-        de: 'Herzlichen Glückwunsch! Du hast alle vierzig Stufen des Sprachlernpfads abgeschlossen!',
-        it: 'Congratulazioni! Hai completato tutti i quaranta livelli del percorso linguistico!',
-        pt: 'Parabéns! Concluiu todos os quarenta níveis do percurso de línguas!',
-        sv: 'Grattis! Du har klarat alla fyrtio nivåer i språkinlärningsstigen!',
-        da: 'Tillykke! Du har gennemført alle fyrre niveauer i sproglæringsstien!',
-        nl: 'Gefeliciteerd! Je hebt alle veertig niveaus van het taalpad voltooid!',
-        pl: 'Gratulacje! Ukończyłeś wszystkie czterdzieści poziomów ścieżki językowej!',
-        ar: 'تهانينا! لقد أكملت جميع المستويات الأربعين في مسار تعلم اللغات!',
+        en: 'Congratulations! You have reached the halfway milestone at Level 40!',
+        no: 'Gratulerer! Du har nådd halvveismilepælen på nivå 40!',
+        fr: 'Félicitations ! Vous avez atteint le cap de mi-parcours au niveau 40 !',
+        es: '¡Felicidades! ¡Has alcanzado la mitad del camino en el nivel 40!',
+        de: 'Herzlichen Glückwunsch! Du hast den Halbzeit-Meilenstein auf Stufe 40 erreicht!',
+        it: 'Congratulazioni! Hai raggiunto il traguardo di metà percorso al livello 40!',
+        pt: 'Parabéns! Alcançou o marco de meio caminho no nível 40!',
+        sv: 'Grattis! Du har nått halvvägsmilstolpen på nivå 40!',
+        da: 'Tillykke! Du har nået halvvejsmilepælen på niveau 40!',
+        nl: 'Gefeliciteerd! Je hebt de halverwege-mijlpaal op niveau 40 bereikt!',
+        pl: 'Gratulacje! Osiągnąłeś półmetek na poziomie 40!',
+        ar: 'تهانينا! لقد وصلت إلى منتصف الطريق عند المستوى الأربعين!',
       },
     ],
   },
+  ...CURRICULUM_LEVELS_PART2,
 ]);

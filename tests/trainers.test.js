@@ -1357,7 +1357,7 @@ test('Word Rush & Word Chain enforce first-name/stage-name initial letter only a
   }
 });
 
-test('Learning Path store supports 12 source/target languages, 40 progressive levels, hidden future level spoilers, and 1 new level/day per language with free replay of completed levels', () => {
+test('Learning Path store supports 12 source/target languages, 80 progressive levels, hidden future level spoilers, and 1 new level/day per language with free replay of completed levels', () => {
   const storage = createStorage({ backend: createMemoryBackend() });
   const lp = createLearningPathStore({ storage });
 
@@ -1382,7 +1382,7 @@ test('Learning Path store supports 12 source/target languages, 40 progressive le
 
   const frToEnCourse = lp.getCourse('en', 'fr');
   assert.equal(frToEnCourse.sourceLanguageId, 'fr');
-  assert.equal(frToEnCourse.totalLevels, 40);
+  assert.equal(frToEnCourse.totalLevels, 80);
   const firstLesson = lp.getNextLesson('en', 'fr');
   assert.equal(firstLesson.id, 'level-1');
   assert.equal(firstLesson.levelNumber, 1);
@@ -1734,23 +1734,23 @@ test('leaderboard displays dates in all-time, ranks People Guesser by daily peop
   );
 });
 
-test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, Chess & Tactical Patterns, Code & Logic Foundations) expose 40 progressive levels and interactive mini-games', () => {
+test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, Chess & Tactical Patterns, Code & Logic Foundations) expose 80 progressive levels and interactive mini-games', () => {
   const storage = createStorage({ backend: createMemoryBackend() });
   const lp = createLearningPathStore({ storage });
 
   assert.equal(LEARNING_PATH_MODES.length, 4);
   for (const mode of LEARNING_PATH_MODES) {
     assert.equal(mode.available, true, `${mode.id} must be playable`);
-    assert.equal(mode.totalLevels, 40, `${mode.id} must have 40 levels`);
+    assert.equal(mode.totalLevels, 80, `${mode.id} must have 80 levels`);
   }
 
   // Verify Chess & Tactical Patterns uses the Knight (horse) icon ♞
   const chessModeMeta = LEARNING_PATH_MODES.find((m) => m.id === 'chess-tactics');
   assert.equal(chessModeMeta.icon, '♞');
 
-  // 1. Eras of World History: 40 levels from Dawn of Earth to Grand Synthesis, with animated SVG, video, history-decision & timeline-sort
+  // 1. Eras of World History: 80 levels from Dawn of Earth to Grand Synthesis, with animated SVG, video, history-decision & timeline-sort
   const historyCourse = lp.getModeCourse('world-history');
-  assert.equal(historyCourse.totalLevels, 40);
+  assert.equal(historyCourse.totalLevels, 80);
   const histLvl1 = lp.getModeNextLesson('world-history');
   assert.equal(histLvl1.levelNumber, 1);
   assert.equal(histLvl1.exercises[0].type, 'history-decision');
@@ -1758,6 +1758,11 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
   assert.ok(histLvl1.exercises[0].video.youtubeId.length >= 5);
   assert.equal(histLvl1.exercises[1].type, 'timeline-sort');
   assert.equal(histLvl1.exercises[1].events.length, 4);
+
+  const histLvl80 = historyCourse.lessons[79];
+  assert.equal(histLvl80.id, 'level-80');
+  assert.equal(histLvl80.levelNumber, 80);
+  assert.equal(histLvl80.exercises.length, 4);
 
   // Mystery level spoiler protection works in World History
   const histVisible = lp.getModeVisibleLevels('world-history', 'default', false);
@@ -1777,9 +1782,9 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
   assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-2'), false);
   assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-1'), true);
 
-  // 2. Chess & Tactical Patterns: 40 levels with interactive chess-board puzzle and 2-move chess-spar vs Coach Bot
+  // 2. Chess & Tactical Patterns: 80 levels with interactive chess-board puzzle and 2-move chess-spar vs Coach Bot
   const chessCourse = lp.getModeCourse('chess-tactics');
-  assert.equal(chessCourse.totalLevels, 40);
+  assert.equal(chessCourse.totalLevels, 80);
   const chessLvl1 = lp.getModeNextLesson('chess-tactics');
   assert.equal(chessLvl1.levelNumber, 1);
   assert.equal(chessLvl1.exercises[0].type, 'chess-board');
@@ -1789,16 +1794,25 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
   assert.equal(chessLvl1.exercises[1].steps.length, 2);
   assert.ok(chessLvl1.exercises[1].steps[0].mistakeCoach.length > 10, 'Includes coaching notice for mistakes');
 
-  // 3. Code & Logic Foundations: 6 selectable languages, 40 levels each, and VS Code starter tasks
+  const chessLvl80 = chessCourse.lessons[79];
+  assert.equal(chessLvl80.id, 'level-80');
+  assert.equal(chessLvl80.levelNumber, 80);
+  assert.equal(chessLvl80.exercises.length, 4);
+
+  // 3. Code & Logic Foundations: 6 selectable languages, 80 levels each, and VS Code starter tasks
   assert.equal(SUPPORTED_CODE_LANGUAGES.length, 6);
   for (const lang of SUPPORTED_CODE_LANGUAGES) {
     lp.setActiveCodeLanguage(lang.id);
     assert.equal(lp.getActiveCodeLanguageId(), lang.id);
     const codeCourse = lp.getModeCourse('code-logic', lang.id);
-    assert.equal(codeCourse.totalLevels, 40);
+    assert.equal(codeCourse.totalLevels, 80);
     assert.ok(codeCourse.starterTasks.length >= 2, `${lang.id} has VS Code starter tasks`);
     const codeLvl1 = lp.getModeNextLesson('code-logic', lang.id);
     assert.equal(codeLvl1.levelNumber, 1);
     assert.equal(codeLvl1.exercises.length, 4);
+    const codeLvl80 = codeCourse.lessons[79];
+    assert.equal(codeLvl80.id, 'level-80');
+    assert.equal(codeLvl80.levelNumber, 80);
+    assert.equal(codeLvl80.exercises.length, 4);
   }
 });
