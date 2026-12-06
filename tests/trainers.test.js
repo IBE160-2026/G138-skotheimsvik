@@ -818,44 +818,24 @@ test('GitHub auth and daily/all-time leaderboards record only real players with 
   assert.equal(pmDaily.length, 1);
   assert.equal(pmDaily[0].score, 11);
 
-  // Figure Pairs leaderboard records total tries (attempts) and ranks fewer tries first
-  const user2 = { login: 'alice', name: 'Alice', avatarUrl: '' };
-  lb.recordEntry({
-    user,
-    result: {
-      puzzleDate: '2026-10-15',
-      trainerId: 'figure-pairs',
-      variantKey: 'daily',
-      score: 4, // 4 mistakes
-      totalAnswered: 12, // 12 total tries
-      correctCount: 8,
-      mistakes: 4,
-      elapsedMs: 38000,
-    },
-  });
-  lb.recordEntry({
-    user: user2,
-    result: {
-      puzzleDate: '2026-10-15',
-      trainerId: 'figure-pairs',
-      variantKey: 'daily',
-      score: 1, // 1 mistake
-      totalAnswered: 9, // 9 total tries (fewer tries = rank #1)
-      correctCount: 8,
-      mistakes: 1,
-      elapsedMs: 32000,
-    },
-  });
-  const fpDaily = lb.dailyLeaderboard('2026-10-15', { trainerId: 'figure-pairs' });
-  assert.equal(fpDaily.length, 2);
-  assert.equal(fpDaily[0].login, 'alice');
-  assert.equal(fpDaily[0].score, 9);
-  assert.equal(fpDaily[1].login, 'octocat');
-  assert.equal(fpDaily[1].score, 12);
-
-  const fpAllTime = lb.allTimeLeaderboard({ trainerId: 'figure-pairs' });
-  assert.equal(fpAllTime[0].login, 'alice');
-  assert.equal(fpAllTime[0].bestScore, 9);
+  // Figure Pairs leaderboard is removed and does not record leaderboard entries
+  assert.equal(SUPPORTED_LEADERBOARD_TRAINERS.has('figure-pairs'), false);
+  assert.equal(
+    lb.recordEntry({
+      user,
+      result: {
+        puzzleDate: '2026-10-15',
+        trainerId: 'figure-pairs',
+        variantKey: 'daily',
+        score: 4,
+        totalAnswered: 12,
+        correctCount: 8,
+        mistakes: 4,
+        elapsedMs: 38000,
+      },
+    }),
+    null,
+  );
 });
 
 test('word-rush accepts compound/spaced variants (hashbrown / hash brown / hash browns) and minor 1-char typos (hotsog -> Hot Dog)', () => {
@@ -1583,7 +1563,7 @@ test('leaderboard saves rounds locally immediately and synchronizes globally on 
   assert.equal(fetchCalls, 2);
 });
 
-test('leaderboard displays dates in all-time, ranks Figure Pairs by tries + time, ranks People Guesser by daily people guessed, removes excluded modes, and syncs favorites across devices', async () => {
+test('leaderboard displays dates in all-time, ranks People Guesser by daily people guessed, removes excluded modes (including figure-pairs), and syncs favorites across devices', async () => {
   const storageDevice1 = createStorage({ backend: createMemoryBackend() });
   const storageDevice2 = createStorage({ backend: createMemoryBackend() });
 
@@ -1628,13 +1608,14 @@ test('leaderboard displays dates in all-time, ranks Figure Pairs by tries + time
   const userDan = { login: 'S3lDan1PS', avatarUrl: 'https://github.com/S3lDan1PS.png?size=120' };
   const userBipa = { login: 'bipa', avatarUrl: 'https://github.com/bipa.png?size=120' };
 
-  // 1. Removed leaderboards (connection-grid, flag-guesser, outline-guesser, capital-guesser, border-hop) are rejected
+  // 1. Removed leaderboards (connection-grid, flag-guesser, outline-guesser, capital-guesser, border-hop, figure-pairs) are rejected
   for (const removedTrainer of [
     'connection-grid',
     'flag-guesser',
     'outline-guesser',
     'capital-guesser',
     'border-hop',
+    'figure-pairs',
   ]) {
     assert.equal(SUPPORTED_LEADERBOARD_TRAINERS.has(removedTrainer), false);
     assert.equal(
@@ -1654,15 +1635,14 @@ test('leaderboard displays dates in all-time, ranks Figure Pairs by tries + time
     );
   }
 
-  // 2. All-Time tracks bestDate for every entry and Figure Pairs ranks by fewest tries + fastest time used
+  // 2. All-Time tracks bestDate and bestElapsedMs for every entry
   lb1.recordEntry({
     user: userDan,
     result: {
       puzzleDate: '2026-04-14',
-      trainerId: 'figure-pairs',
+      trainerId: 'pattern-memory',
       variantKey: 'daily',
-      score: 2,
-      totalAnswered: 10, // 10 tries
+      score: 10,
       elapsedMs: 35000, // 35.0s
     },
     sync: false,
@@ -1671,42 +1651,23 @@ test('leaderboard displays dates in all-time, ranks Figure Pairs by tries + time
     user: userBipa,
     result: {
       puzzleDate: '2026-04-15',
-      trainerId: 'figure-pairs',
+      trainerId: 'pattern-memory',
       variantKey: 'daily',
-      score: 2,
-      totalAnswered: 10, // Same 10 tries, but faster time (24.0s)
-      elapsedMs: 24000,
+      score: 10,
+      elapsedMs: 24000, // Faster time (24.0s)
     },
     sync: false,
   });
 
-  const fpAllTime = lb1.allTimeLeaderboard({ trainerId: 'figure-pairs' });
-  assert.equal(fpAllTime.length, 2);
-  assert.equal(fpAllTime[0].login, 'bipa', 'Faster time wins tie on equal tries in Figure Pairs');
-  assert.equal(fpAllTime[0].bestScore, 10);
-  assert.equal(fpAllTime[0].bestElapsedMs, 24000);
-  assert.equal(fpAllTime[0].bestDate, '2026-04-15');
-  assert.equal(fpAllTime[1].login, 'S3lDan1PS');
-  assert.equal(fpAllTime[1].bestElapsedMs, 35000);
-  assert.equal(fpAllTime[1].bestDate, '2026-04-14');
-
-  // If Dan plays again on a later date with the same 10 tries but faster (21.0s), bestElapsedMs and bestDate update
-  lb1.recordEntry({
-    user: userDan,
-    result: {
-      puzzleDate: '2026-04-16',
-      trainerId: 'figure-pairs',
-      variantKey: 'daily',
-      score: 2,
-      totalAnswered: 10,
-      elapsedMs: 21000,
-    },
-    sync: false,
-  });
-  const fpAllTimeUpdated = lb1.allTimeLeaderboard({ trainerId: 'figure-pairs' });
-  assert.equal(fpAllTimeUpdated[0].login, 'S3lDan1PS');
-  assert.equal(fpAllTimeUpdated[0].bestElapsedMs, 21000);
-  assert.equal(fpAllTimeUpdated[0].bestDate, '2026-04-16');
+  const pmAllTime = lb1.allTimeLeaderboard({ trainerId: 'pattern-memory' });
+  assert.equal(pmAllTime.length, 2);
+  assert.equal(pmAllTime[0].login, 'bipa');
+  assert.equal(pmAllTime[0].bestScore, 10);
+  assert.equal(pmAllTime[0].bestElapsedMs, 24000);
+  assert.equal(pmAllTime[0].bestDate, '2026-04-15');
+  assert.equal(pmAllTime[1].login, 'S3lDan1PS');
+  assert.equal(pmAllTime[1].bestElapsedMs, 35000);
+  assert.equal(pmAllTime[1].bestDate, '2026-04-14');
 
   // 3. People Guesser ranks by how many people a player guessed that day (best single-day score + date in All-Time)
   lb1.recordEntry({

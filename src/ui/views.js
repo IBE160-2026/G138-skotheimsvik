@@ -1279,20 +1279,6 @@ const LEADERBOARD_MODES = {
     allTimeCaption:
       'Cumulative levels cleared and single-run personal bests across all daily Pattern Memory challenges.',
   },
-  'figure-pairs': {
-    title: 'Figure Pairs',
-    heading: 'Figure Pairs Leaderboards',
-    subtitle:
-      'Ranked by fewest tries (attempts) and fastest completion time used to clear the board.',
-    playButton: 'Play Today’s Figure Pairs',
-    variantKey: 'daily',
-    dailyTab: 'Fewest Tries & Fastest Time Today',
-    allTimeTab: 'All-Time Best Tries & Time',
-    dailyCol: 'Tries Used',
-    allTimeCol: 'Best Run (Tries)',
-    allTimeCaption:
-      'Ranked by fewest tries and fastest completion time achieved on a daily Figure Pairs board, showing the date of each player’s best run.',
-  },
   'famous-people': {
     title: 'People Guesser',
     heading: 'People Guesser Leaderboards',
@@ -1492,28 +1478,6 @@ export function leaderboardView({
       el('div', {}, [
         el('div', { class: 'leaderboard-title-row' }, [
           el('h1', { text: meta.heading }),
-          el('div', { class: 'live-sync-group' }, [
-            el(
-              'span',
-              {
-                class: 'live-sync-pill',
-                title: 'Scores sync in real time across all connected devices',
-              },
-              [
-                el('span', { class: 'live-sync-dot', 'aria-hidden': 'true' }),
-                el('span', { text: 'Real-time cloud sync' }),
-              ],
-            ),
-            onRefresh
-              ? el('button', {
-                  type: 'button',
-                  class: 'sync-inline-btn',
-                  title: 'Refresh leaderboard now',
-                  text: '↻ Sync',
-                  onClick: () => onRefresh(),
-                })
-              : null,
-          ]),
         ]),
         el('p', { class: 'muted' }, [meta.subtitle]),
       ]),
@@ -1605,12 +1569,15 @@ export function leaderboardView({
   ]);
 }
 
-/** Archive: every past day, with what is left per trainer and variant (FR-39). */
+/** Archive: every past day of Daily Drills, with what is left per trainer and variant (FR-39). */
 export function archiveView({ entries, adminMode = false, onPlay, onBack }) {
   if (entries.length === 0) {
     return el('section', {}, [
       el('h1', { text: 'Archive' }),
-      el('p', { class: 'muted', text: 'No earlier puzzles yet — come back tomorrow.' }),
+      el('p', {
+        class: 'muted',
+        text: 'The Archive is exclusively for Daily Drills. No earlier daily drills yet — come back tomorrow.',
+      }),
     ]);
   }
 
@@ -1618,7 +1585,7 @@ export function archiveView({ entries, adminMode = false, onPlay, onBack }) {
     el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
     el('h1', { text: 'Archive' }),
     el('p', { class: 'muted' }, [
-      'Every day you have not played yet. Archive rounds count towards your history exactly like today’s.',
+      'The Archive is exclusively for Daily Drills — play any previous day’s daily drills you have not played yet. Archive rounds count towards your Daily Drills history just like today’s.',
     ]),
     el(
       'div',

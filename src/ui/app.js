@@ -427,7 +427,6 @@ const LEADERBOARD_TRAINER_IDS = new Set([
   'timeline-sort',
   'mental-math',
   'pattern-memory',
-  'figure-pairs',
   'famous-people',
 ]);
 

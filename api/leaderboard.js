@@ -80,7 +80,6 @@ export const SUPPORTED_LEADERBOARD_TRAINERS = new Set([
   'timeline-sort',
   'mental-math',
   'pattern-memory',
-  'figure-pairs',
   'famous-people',
 ]);
 
