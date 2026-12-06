@@ -19,9 +19,28 @@ import {
   SUPPORTED_LANGUAGES,
   UI_PROMPTS_BY_LANG,
 } from './learning-path-data.js';
+import { WORLD_HISTORY_LEVELS, buildWorldHistoryLesson } from './lp-history-data.js';
+import { CHESS_TACTICS_LEVELS, buildChessTacticsLesson } from './lp-chess-data.js';
+import {
+  CODE_CURRICULUM_TOPICS,
+  CODE_LANGUAGE_BY_ID,
+  SUPPORTED_CODE_LANGUAGES,
+  VSCODE_STARTER_TASKS,
+  buildCodeLogicLesson,
+} from './lp-code-data.js';
 
 export const MAX_LESSON_HEARTS = 5;
-export { SUPPORTED_LANGUAGES, LANGUAGE_BY_ID, CURRICULUM_LEVELS };
+export {
+  SUPPORTED_LANGUAGES,
+  LANGUAGE_BY_ID,
+  CURRICULUM_LEVELS,
+  WORLD_HISTORY_LEVELS,
+  CHESS_TACTICS_LEVELS,
+  SUPPORTED_CODE_LANGUAGES,
+  CODE_LANGUAGE_BY_ID,
+  CODE_CURRICULUM_TOPICS,
+  VSCODE_STARTER_TASKS,
+};
 
 /**
  * Learning Path gamemodes catalog (displayed in the Learning Path card grid,
@@ -32,9 +51,37 @@ export const LEARNING_PATH_MODES = Object.freeze([
     id: 'language-learning',
     name: 'Language Learning',
     tagline:
-      'Choose the language you speak and the language you want to learn. 20 progressive levels, 5 hearts, unlimited time — unlock Level 2 by beating Level 1.',
+      'Choose the language you speak and the language you want to learn. 20 progressive levels, unlimited time, stress-free coaching — unlock Level 2 by beating Level 1.',
     icon: '🌍',
+    available: true,
     totalLevels: CURRICULUM_LEVELS.length,
+  },
+  {
+    id: 'world-history',
+    name: 'Eras of World History',
+    tagline:
+      'Journey from the dawn of Earth & early humans to the modern digital era. Includes animated visuals, educational videos, Timeline Sort & Roleplay mini-games, and quizzes.',
+    icon: '🏛️',
+    available: true,
+    totalLevels: WORLD_HISTORY_LEVELS.length,
+  },
+  {
+    id: 'chess-tactics',
+    name: 'Chess & Tactical Patterns',
+    tagline:
+      'Master forks, pins, skewers, mates, and endgames on an interactive board — then play yourself vs. Coach Bot with live explanations whenever you make a mistake.',
+    icon: '♟️',
+    available: true,
+    totalLevels: CHESS_TACTICS_LEVELS.length,
+  },
+  {
+    id: 'code-logic',
+    name: 'Code & Logic Foundations',
+    tagline:
+      'Choose Python, JavaScript, HTML & CSS, C#, Java, or C++. Start from the absolute beginning, then unlock VS Code setup tips and hands-on Starter Tasks.',
+    icon: '💻',
+    available: true,
+    totalLevels: CODE_CURRICULUM_TOPICS.length,
   },
 ]);
 
@@ -273,10 +320,18 @@ function defaultRootState() {
   for (const lang of SUPPORTED_LANGUAGES) {
     languages[lang.id] = defaultLanguageState();
   }
+  const codeTracks = {};
+  for (const codeLang of SUPPORTED_CODE_LANGUAGES) {
+    codeTracks[codeLang.id] = defaultLanguageState();
+  }
   return {
     sourceLanguage: 'en',
     activeLanguage: 'no',
+    activeCodeLanguage: 'python',
     languages,
+    historyTrack: defaultLanguageState(),
+    chessTrack: defaultLanguageState(),
+    codeTracks,
   };
 }
 
@@ -302,16 +357,51 @@ export function createLearningPathStore(storageOrOpts) {
     };
   }
 
+  const initialCodeTracks = {};
+  for (const codeLang of SUPPORTED_CODE_LANGUAGES) {
+    const rawCodeState = loaded?.codeTracks?.[codeLang.id] ?? {};
+    const normalizedCompleted = {};
+    for (const [k, v] of Object.entries(rawCodeState.completedLessons ?? {})) {
+      normalizedCompleted[normalizeLessonId(k)] = v;
+    }
+    initialCodeTracks[codeLang.id] = {
+      ...defaultLanguageState(),
+      ...rawCodeState,
+      completedLessons: normalizedCompleted,
+    };
+  }
+
+  const rawHistory = loaded?.historyTrack ?? {};
+  const initialHistoryTrack = {
+    ...defaultLanguageState(),
+    ...rawHistory,
+    completedLessons: { ...(rawHistory.completedLessons ?? {}) },
+  };
+
+  const rawChess = loaded?.chessTrack ?? {};
+  const initialChessTrack = {
+    ...defaultLanguageState(),
+    ...rawChess,
+    completedLessons: { ...(rawChess.completedLessons ?? {}) },
+  };
+
   let initialActive = LANGUAGE_BY_ID[loaded?.activeLanguage] ? loaded.activeLanguage : 'no';
   let initialSource = LANGUAGE_BY_ID[loaded?.sourceLanguage] ? loaded.sourceLanguage : 'en';
   if (initialSource === initialActive) {
     initialSource = initialActive === 'en' ? 'no' : 'en';
   }
+  const initialActiveCode = CODE_LANGUAGE_BY_ID[loaded?.activeCodeLanguage]
+    ? loaded.activeCodeLanguage
+    : 'python';
 
   const state = {
     sourceLanguage: initialSource,
     activeLanguage: initialActive,
+    activeCodeLanguage: initialActiveCode,
     languages: initialLanguages,
+    historyTrack: initialHistoryTrack,
+    chessTrack: initialChessTrack,
+    codeTracks: initialCodeTracks,
   };
 
   function save() {
@@ -350,6 +440,21 @@ export function createLearningPathStore(storageOrOpts) {
     }
     save();
     return true;
+  }
+
+  function getActiveCodeLanguageId() {
+    return state.activeCodeLanguage;
+  }
+
+  function setActiveCodeLanguage(codeLangId) {
+    if (!CODE_LANGUAGE_BY_ID[codeLangId]) return false;
+    state.activeCodeLanguage = codeLangId;
+    save();
+    return true;
+  }
+
+  function getSupportedCodeLanguages() {
+    return SUPPORTED_CODE_LANGUAGES;
   }
 
   function getSupportedLanguages() {
@@ -597,11 +702,285 @@ export function createLearningPathStore(storageOrOpts) {
     };
   }
 
+  /**
+   * Resolves the progress state bucket and lesson list for any of the 4 Learning Path modes:
+   * - `language-learning` (keyed by target `langId` + `sourceLang`)
+   * - `world-history`
+   * - `chess-tactics`
+   * - `code-logic` (keyed by `codeLangId`)
+   */
+  function getModeTrackProgress(modeId, trackId = null) {
+    if (modeId === 'world-history') {
+      if (!state.historyTrack) state.historyTrack = defaultLanguageState();
+      return state.historyTrack;
+    }
+    if (modeId === 'chess-tactics') {
+      if (!state.chessTrack) state.chessTrack = defaultLanguageState();
+      return state.chessTrack;
+    }
+    if (modeId === 'code-logic') {
+      const safeCode = CODE_LANGUAGE_BY_ID[trackId] ? trackId : state.activeCodeLanguage;
+      if (!state.codeTracks[safeCode]) state.codeTracks[safeCode] = defaultLanguageState();
+      return state.codeTracks[safeCode];
+    }
+    return getLanguageProgress(trackId || state.activeLanguage);
+  }
+
+  function getModeCourse(modeId, trackId = null) {
+    if (modeId === 'world-history') {
+      const lessons = WORLD_HISTORY_LEVELS.map((lvl) => buildWorldHistoryLesson(lvl));
+      return {
+        id: 'world-history',
+        modeId: 'world-history',
+        name: 'Eras of World History',
+        shortName: 'World History',
+        nativeName: '4.5B BCE → Present',
+        flag: '🏛️',
+        badgeCode: 'HIST',
+        tagline:
+          'From the Dawn of Earth to the 21st century — with roleplay decisions, animated visuals, video explainers, Timeline Sort mini-games, and quizzes.',
+        lessons,
+        totalLevels: lessons.length,
+      };
+    }
+    if (modeId === 'chess-tactics') {
+      const lessons = CHESS_TACTICS_LEVELS.map((lvl) => buildChessTacticsLesson(lvl));
+      return {
+        id: 'chess-tactics',
+        modeId: 'chess-tactics',
+        name: 'Chess & Tactical Patterns',
+        shortName: 'Chess Tactics',
+        nativeName: 'Interactive Board & Coach Bot',
+        flag: '♟️',
+        badgeCode: 'CHESS',
+        tagline:
+          'Learn forks, pins, skewers, sacrifices, and endgames — then play yourself vs. Coach Bot with instant feedback on why a move is a mistake and what is better.',
+        lessons,
+        totalLevels: lessons.length,
+      };
+    }
+    if (modeId === 'code-logic') {
+      const safeCode = CODE_LANGUAGE_BY_ID[trackId] ? trackId : state.activeCodeLanguage;
+      const codeMeta = CODE_LANGUAGE_BY_ID[safeCode];
+      const lessons = CODE_CURRICULUM_TOPICS.map((topic) =>
+        buildCodeLogicLesson(topic, safeCode),
+      );
+      return {
+        id: safeCode,
+        modeId: 'code-logic',
+        name: `${codeMeta.name} Foundations`,
+        shortName: codeMeta.name,
+        nativeName: codeMeta.fileExt,
+        flag: codeMeta.icon,
+        badgeCode: codeMeta.badgeCode,
+        runCmd: codeMeta.runCmd,
+        vscodeExtension: codeMeta.vscodeExtension,
+        tagline: codeMeta.tagline,
+        starterTasks: VSCODE_STARTER_TASKS[safeCode] ?? [],
+        lessons,
+        totalLevels: lessons.length,
+      };
+    }
+    return getCourse(trackId || state.activeLanguage, state.sourceLanguage);
+  }
+
+  function canPlayModeToday(modeId, trackId = null, todayIso = null, adminUnlocked = false, lessonId = null) {
+    if (adminUnlocked || !todayIso) return true;
+    const prog = getModeTrackProgress(modeId, trackId);
+    if (lessonId) {
+      const normId = normalizeLessonId(lessonId);
+      if (prog.completedLessons?.[normId]) return true;
+    }
+    return prog.lastCompletedDate !== todayIso;
+  }
+
+  function getModeLessonStatuses(modeId, trackId = null, adminUnlocked = false) {
+    const course = getModeCourse(modeId, trackId);
+    const prog = getModeTrackProgress(modeId, trackId);
+    const map = {};
+    let foundCurrent = false;
+
+    for (const lesson of course.lessons) {
+      const done = Boolean(prog.completedLessons?.[lesson.id]);
+      if (done) {
+        map[lesson.id] = 'completed';
+      } else if (!foundCurrent) {
+        map[lesson.id] = 'current';
+        foundCurrent = true;
+      } else {
+        map[lesson.id] = adminUnlocked ? 'current' : 'locked';
+      }
+    }
+    return map;
+  }
+
+  function getModeVisibleLevels(modeId, trackId = null, adminUnlocked = false) {
+    if (modeId === 'language-learning') {
+      return getVisibleLevels(trackId || state.activeLanguage, state.sourceLanguage, adminUnlocked);
+    }
+    const course = getModeCourse(modeId, trackId);
+    const statuses = getModeLessonStatuses(modeId, trackId, adminUnlocked);
+    const prog = getModeTrackProgress(modeId, trackId);
+
+    const visible = [];
+    let currentLevelNumber = null;
+
+    for (const lesson of course.lessons) {
+      const status = statuses[lesson.id] ?? 'locked';
+      if (status === 'completed' || status === 'current') {
+        visible.push({
+          kind: 'level',
+          status,
+          lesson,
+          record: prog.completedLessons?.[lesson.id] ?? null,
+        });
+        if (status === 'current' && currentLevelNumber === null) {
+          currentLevelNumber = lesson.levelNumber;
+        }
+      } else if (
+        !adminUnlocked &&
+        currentLevelNumber !== null &&
+        lesson.levelNumber === currentLevelNumber + 1
+      ) {
+        visible.push({
+          kind: 'mystery-next',
+          status: 'locked',
+          levelNumber: lesson.levelNumber,
+          unlockLabel: `Unlock Level ${lesson.levelNumber} by beating Level ${currentLevelNumber}`,
+          remainingAfterThis: course.lessons.length - lesson.levelNumber,
+        });
+        break;
+      }
+    }
+    return visible;
+  }
+
+  function getModeNextLesson(modeId, trackId = null) {
+    const course = getModeCourse(modeId, trackId);
+    const prog = getModeTrackProgress(modeId, trackId);
+    for (const lesson of course.lessons) {
+      if (!prog.completedLessons?.[lesson.id]) {
+        return lesson;
+      }
+    }
+    return course.lessons[0] ?? null;
+  }
+
+  function getModeLessonById(modeId, lessonId, trackId = null) {
+    const normId = normalizeLessonId(lessonId);
+    const course = getModeCourse(modeId, trackId);
+    return course.lessons.find((l) => l.id === normId) ?? null;
+  }
+
+  function getModeSummary(modeId, trackId = null, todayIso = null) {
+    if (modeId === 'language-learning') {
+      return getSummary(trackId || state.activeLanguage, todayIso);
+    }
+    const course = getModeCourse(modeId, trackId);
+    const prog = getModeTrackProgress(modeId, trackId);
+    const completedCount = Object.keys(prog.completedLessons ?? {}).length;
+    const totalLessons = course.lessons.length;
+    const canPlay = todayIso ? canPlayModeToday(modeId, trackId, todayIso, false) : true;
+    return {
+      completedCount,
+      totalLessons,
+      xp: prog.xp || 0,
+      crowns: prog.crowns || 0,
+      streak: prog.streak || 0,
+      canPlayToday: canPlay,
+    };
+  }
+
+  function recordModeLessonCompletion({
+    modeId = 'language-learning',
+    trackId = null,
+    lessonId,
+    todayIso,
+    correctCount = 4,
+    totalCount = 4,
+  }) {
+    if (modeId === 'language-learning') {
+      return recordLessonCompletion({
+        langId: trackId || state.activeLanguage,
+        sourceLang: state.sourceLanguage,
+        lessonId,
+        todayIso,
+        correctCount,
+        totalCount,
+        heartsLeft: 0,
+      });
+    }
+    const normId = normalizeLessonId(lessonId);
+    const prog = getModeTrackProgress(modeId, trackId);
+    const course = getModeCourse(modeId, trackId);
+    const lesson = course.lessons.find((l) => l.id === normId);
+    if (!lesson) return null;
+
+    const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 100;
+    const earnedXp = lesson.xpReward ?? 30;
+
+    const prevLessonRecord = prog.completedLessons[normId];
+    const isFirstCompletion = !prevLessonRecord;
+    const newCrowns = isFirstCompletion ? 1 : 0;
+
+    if (prog.lastCompletedDate !== todayIso) {
+      if (prog.lastCompletedDate) {
+        const prev = new Date(`${prog.lastCompletedDate}T00:00:00Z`);
+        const curr = new Date(`${todayIso}T00:00:00Z`);
+        const diffDays = Math.round((curr - prev) / 86400000);
+        prog.streak = diffDays === 1 ? (prog.streak || 0) + 1 : 1;
+      } else {
+        prog.streak = 1;
+      }
+      prog.lastCompletedDate = todayIso;
+    }
+
+    prog.xp = (prog.xp || 0) + earnedXp;
+    prog.crowns = (prog.crowns || 0) + newCrowns;
+    prog.completedLessons[normId] = {
+      completedAt: todayIso,
+      bestAccuracy: Math.max(accuracy, prevLessonRecord?.bestAccuracy ?? 0),
+      crowns: Math.min(3, (prevLessonRecord?.crowns ?? 0) + 1),
+    };
+
+    const existingSet = new Set((prog.masteredWords ?? []).map((w) => w.target));
+    for (const vocab of lesson.vocabulary ?? []) {
+      if (!existingSet.has(vocab.target)) {
+        prog.masteredWords.push({
+          target: vocab.target,
+          translation: vocab.translation,
+          lessonId: normId,
+          levelNumber: lesson.levelNumber,
+        });
+        existingSet.add(vocab.target);
+      }
+    }
+
+    const unlockedNextLevelNumber =
+      lesson.levelNumber < course.lessons.length ? lesson.levelNumber + 1 : null;
+
+    save();
+    return {
+      earnedXp,
+      accuracy,
+      streak: prog.streak,
+      totalXp: prog.xp,
+      totalCrowns: prog.crowns,
+      isFirstCompletion,
+      completedLevelNumber: lesson.levelNumber,
+      unlockedNextLevelNumber,
+    };
+  }
+
   function resetAll() {
     const fresh = defaultRootState();
     state.sourceLanguage = fresh.sourceLanguage;
     state.activeLanguage = fresh.activeLanguage;
+    state.activeCodeLanguage = fresh.activeCodeLanguage;
     state.languages = fresh.languages;
+    state.historyTrack = fresh.historyTrack;
+    state.chessTrack = fresh.chessTrack;
+    state.codeTracks = fresh.codeTracks;
     save();
   }
 
@@ -611,6 +990,9 @@ export function createLearningPathStore(storageOrOpts) {
     getActiveLanguageId,
     getActiveLanguage,
     setActiveLanguage,
+    getActiveCodeLanguageId,
+    setActiveCodeLanguage,
+    getSupportedCodeLanguages,
     getSupportedLanguages,
     getLearningModes,
     getLanguageMeta,
@@ -625,6 +1007,15 @@ export function createLearningPathStore(storageOrOpts) {
     getSummary,
     canPlayToday,
     recordLessonCompletion,
+    getModeTrackProgress,
+    getModeCourse,
+    canPlayModeToday,
+    getModeLessonStatuses,
+    getModeVisibleLevels,
+    getModeNextLesson,
+    getModeLessonById,
+    getModeSummary,
+    recordModeLessonCompletion,
     resetAll,
   };
 }

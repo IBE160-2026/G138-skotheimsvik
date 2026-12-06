@@ -222,3 +222,30 @@ Brukeren ba om fire oppdateringer:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-06 kl. 20:25 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å implementere tre nye langsiktige spillmoduser i **Learning Path** (med 20 progressive nivåer hver), fjerne liv/hjerter (`❤️`) fra Learning Path til fordel for stressfri coaching uten tidsbegrensning (`∞ Time`), forklare hvorfor forrige forespørsel krasjet/stoppet opp, og pushe alt til GitHub slik at det vises på nettsiden:
+1. **Eras of World History (`world-history`):** 20 nivåer fra jordens dannelse og tidlige mennesker helt til det 21. århundre, med animerte SVG-illustrasjoner, innebygde YouTube-forklaringsvideoer, interaktive minispill (`Historical Decision` rollespill, `Timeline Sort` og `Artifact & Concept Match`) og quizer.
+2. **Chess & Tactical Patterns (`chess-tactics`):** 20 nivåer med interaktivt 8×8 sjakkbrett der spilleren først løser et taktisk mønster og deretter spiller videre selv mot **Coach Bot** (`Play Yourself vs. Coach Bot`), med umiddelbar feilvarsling som forklarer hvorfor et trekk er en feil/bukk og hvilket trekk som er bedre og hvorfor.
+3. **Code & Logic Foundations (`code-logic`):** 20 nivåer der brukeren selv velger programmeringsspråk (**Python**, **JavaScript**, **HTML & CSS**, **C#**, **Java** eller **C++**) fra helt nybegynnernivå (Level 1), og låser opp anbefaling om nedlasting av **Visual Studio Code** + praktiske **Starter Tasks** (med startkode, hint og løsningsforslag) fra Level 5+.
+
+### Plan
+- Dele opp de tre store 20-nivåers pensumene i egne modulære datafiler (`src/core/lp-history-data.js`, `src/core/lp-chess-data.js`, `src/core/lp-code-data.js`) for å unngå at enkeltresponser overstiger output-token-grensen.
+- Utvide `src/core/learning-path.js` til å eksportere alle 4 Learning Path-gamemodes (`language-learning`, `world-history`, `chess-tactics`, `code-logic`) med egen progresjon, spoilerfri `getModeVisibleLevels()` og språkvalg for koding.
+- Oppdatere `src/ui/views.js`, `src/ui/app.js` og `src/ui/styles.css` med `learningPathModeView`, sjakkbrett-komponent, animert historie-kort + videospiller, tidslinje-sortering, VS Code Starter Lab og hjertefri `mountLearningPathLesson` (`💡 Coaching Mode · ∞ Time`).
+- Utvide `tests/trainers.test.js`, kjøre `npm test`, committe og pushe til GitHub (`origin main`).
+
+### Resultat
+- **Nye modulære pensumfiler (`src/core/lp-history-data.js`, `src/core/lp-chess-data.js`, `src/core/lp-code-data.js`):**
+  - `lp-history-data.js`: 20 kronologiske nivåer fra *Dawn of Earth & Early Humans* til *The 21st Century*, hvert med historiefortelling, animert SVG-banner, innebygd YouTube-video, rollespill-beslutning (`history-decision`), tidslinjesortering (`timeline-sort`), begrepskobling (`match-pairs`) og quiz (`multiple-choice`).
+  - `lp-chess-data.js`: 20 taktiske nivåer (gafler, bindinger, spidd, avdekkerangrep, kvelningsmatt, sluttspill og Morphys Operaparti) med 8×8 interaktivt brett (`chess-board`) og 2-trekks `Play Yourself vs. Coach Bot` (`chess-spar`) med umiddelbar feilcoaching.
+  - `lp-code-data.js`: 6 valgbare språk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`) over 20 nivåer fra første kodelinje til funksjoner, løkker, feilhåndtering og VS Code Starter Tasks fra Level 5+.
+- **Stressfri Coaching Mode uten hjerter/liv (`src/core/learning-path.js`, `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - Fjernet hjerter (`❤️`) fra Learning Path-leksjonene slik at man ikke lenger kan tape på feil; hvert feilsvar gir i stedet en umiddelbar faglig forklaring med uendelig tid (`∞ Time`).
+- **Tester (`tests/trainers.test.js`):**
+  - La til enhetstest for alle 4 Learning Path-gamemodes, 20 nivåer og alle 6 kodespråk. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.

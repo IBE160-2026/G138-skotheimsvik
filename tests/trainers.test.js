@@ -52,7 +52,12 @@ import {
 } from '../src/core/leaderboard.js';
 import { mergeLeaderboardEntries, mergePreferencesSnapshots } from '../api/leaderboard.js';
 import { createPreferencesStore } from '../src/core/preferences.js';
-import { createLearningPathStore, LANGUAGE_COURSES } from '../src/core/learning-path.js';
+import {
+  createLearningPathStore,
+  LANGUAGE_COURSES,
+  LEARNING_PATH_MODES,
+  SUPPORTED_CODE_LANGUAGES,
+} from '../src/core/learning-path.js';
 import { createStorage, createMemoryBackend } from '../src/core/storage.js';
 import { createRound } from '../src/core/round.js';
 import { createClock, createFixedClock } from '../src/core/clock.js';
@@ -1727,4 +1732,68 @@ test('leaderboard displays dates in all-time, ranks People Guesser by daily peop
     ['word-rush', 'figure-pairs'],
     'Favorites stay favorited across devices for the user account',
   );
+});
+
+test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, Chess & Tactical Patterns, Code & Logic Foundations) expose 20 progressive levels and interactive mini-games', () => {
+  const storage = createStorage({ backend: createMemoryBackend() });
+  const lp = createLearningPathStore({ storage });
+
+  assert.equal(LEARNING_PATH_MODES.length, 4);
+  for (const mode of LEARNING_PATH_MODES) {
+    assert.equal(mode.available, true, `${mode.id} must be playable`);
+  }
+
+  // 1. Eras of World History: 20 levels from Dawn of Earth to 21st Century, with animated SVG, video, history-decision & timeline-sort
+  const historyCourse = lp.getModeCourse('world-history');
+  assert.equal(historyCourse.totalLevels, 20);
+  const histLvl1 = lp.getModeNextLesson('world-history');
+  assert.equal(histLvl1.levelNumber, 1);
+  assert.equal(histLvl1.exercises[0].type, 'history-decision');
+  assert.equal(histLvl1.exercises[0].visualType, 'cave-fire');
+  assert.ok(histLvl1.exercises[0].video.youtubeId.length >= 5);
+  assert.equal(histLvl1.exercises[1].type, 'timeline-sort');
+  assert.equal(histLvl1.exercises[1].events.length, 4);
+
+  // Mystery level spoiler protection works in World History
+  const histVisible = lp.getModeVisibleLevels('world-history', 'default', false);
+  assert.equal(histVisible.length, 2);
+  assert.equal(histVisible[0].status, 'current');
+  assert.equal(histVisible[1].kind, 'mystery-next');
+
+  // Complete Level 1 of World History
+  const histRec = lp.recordModeLessonCompletion({
+    modeId: 'world-history',
+    lessonId: 'level-1',
+    todayIso: '2026-12-03',
+    correctCount: 4,
+    totalCount: 4,
+  });
+  assert.equal(histRec.unlockedNextLevelNumber, 2);
+  assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-2'), false);
+  assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-1'), true);
+
+  // 2. Chess & Tactical Patterns: 20 levels with interactive chess-board puzzle and 2-move chess-spar vs Coach Bot
+  const chessCourse = lp.getModeCourse('chess-tactics');
+  assert.equal(chessCourse.totalLevels, 20);
+  const chessLvl1 = lp.getModeNextLesson('chess-tactics');
+  assert.equal(chessLvl1.levelNumber, 1);
+  assert.equal(chessLvl1.exercises[0].type, 'chess-board');
+  assert.ok(chessLvl1.exercises[0].from && chessLvl1.exercises[0].to);
+  assert.ok(Object.keys(chessLvl1.exercises[0].mistakeHints).length >= 1, 'Includes blunder explanations');
+  assert.equal(chessLvl1.exercises[1].type, 'chess-spar');
+  assert.equal(chessLvl1.exercises[1].steps.length, 2);
+  assert.ok(chessLvl1.exercises[1].steps[0].mistakeCoach.length > 10, 'Includes coaching notice for mistakes');
+
+  // 3. Code & Logic Foundations: 6 selectable languages, 20 levels each, and VS Code starter tasks
+  assert.equal(SUPPORTED_CODE_LANGUAGES.length, 6);
+  for (const lang of SUPPORTED_CODE_LANGUAGES) {
+    lp.setActiveCodeLanguage(lang.id);
+    assert.equal(lp.getActiveCodeLanguageId(), lang.id);
+    const codeCourse = lp.getModeCourse('code-logic', lang.id);
+    assert.equal(codeCourse.totalLevels, 20);
+    assert.ok(codeCourse.starterTasks.length >= 2, `${lang.id} has VS Code starter tasks`);
+    const codeLvl1 = lp.getModeNextLesson('code-logic', lang.id);
+    assert.equal(codeLvl1.levelNumber, 1);
+    assert.equal(codeLvl1.exercises.length, 4);
+  }
 });

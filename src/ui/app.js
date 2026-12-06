@@ -26,6 +26,7 @@ import {
   categoryView,
   leaderboardView,
   learningPathHubView,
+  learningPathModeView,
   learningPathView,
   mountLearningPathLesson,
   practiceView,
@@ -308,6 +309,10 @@ function goLearningPath() {
         preferences,
         onSwitchToDailyDrills: goHome,
         onOpenLanguageLearning: goLanguageLearning,
+        onOpenMode: (modeId) => {
+          if (modeId === 'language-learning') goLanguageLearning();
+          else goLearningPathMode(modeId);
+        },
         onToggleFavorite: (modeId) => {
           requireAuth(() => {
             preferences.toggleFavorite(auth.getUser(), modeId);
@@ -325,6 +330,76 @@ function goLearningPath() {
   };
   currentViewRefresh = renderLearningPathHub;
   renderLearningPathHub();
+}
+
+function goLearningPathMode(modeId) {
+  activeLearningLesson = false;
+  updateNavActiveState('learning-path');
+  const renderMode = () => {
+    show(
+      learningPathModeView({
+        modeId,
+        today: clock.today(),
+        learningPath,
+        adminUnlocked: isAdminMode(),
+        onBackToModes: goLearningPath,
+        onSwitchCodeLanguage: (codeLangId) => {
+          learningPath.setActiveCodeLanguage(codeLangId);
+          goLearningPathMode(modeId);
+        },
+        onStartModeLesson: (mId, trackId, lessonId) =>
+          startModeLesson(mId, trackId, lessonId),
+      }),
+    );
+  };
+  currentViewRefresh = renderMode;
+  renderMode();
+}
+
+function startModeLesson(modeId, trackId, lessonId) {
+  const today = clock.today();
+  if (!learningPath.canPlayModeToday(modeId, trackId, today, isAdminMode(), lessonId)) {
+    showNotice(
+      'You have already completed today’s new level for this track! Replay an unlocked level, switch tracks, or come back tomorrow.',
+    );
+    goLearningPathMode(modeId);
+    return;
+  }
+  const course = learningPath.getModeCourse(modeId, trackId);
+  const lesson = learningPath.getModeLessonById(modeId, lessonId, trackId);
+  if (!course || !lesson) {
+    goLearningPathMode(modeId);
+    return;
+  }
+  activeLearningLesson = true;
+  currentViewRefresh = null;
+  if (roundView) {
+    roundView.stop();
+    roundView = null;
+  }
+  mountLearningPathLesson(main, {
+    course,
+    lesson,
+    announce,
+    onComplete: ({ correctCount, totalCount, heartsLeft }) => {
+      activeLearningLesson = false;
+      learningPath.recordModeLessonCompletion({
+        modeId,
+        trackId,
+        lessonId,
+        todayIso: clock.today(),
+        correctCount,
+        totalCount,
+        heartsLeft,
+      });
+      goLearningPathMode(modeId);
+    },
+    onAbandon: () => {
+      activeLearningLesson = false;
+      goLearningPathMode(modeId);
+    },
+  });
+  main.focus?.();
 }
 
 function goLanguageLearning() {

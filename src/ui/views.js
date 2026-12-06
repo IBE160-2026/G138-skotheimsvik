@@ -93,6 +93,19 @@ const CATEGORY_LOGO_SVG = {
     <path d="M8 11h11v8h-4.5L11 22v-3H8v-8Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M17 16h11v8h-3v3l-3.5-3H17v-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
   </svg>`,
+  'world-history': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
+    <path d="M7 27h22M9 27V16h18v11M18 8l11 6H7l11-6Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M13 27v-8M18 27v-8M23 27v-8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  </svg>`,
+  'chess-tactics': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
+    <path d="M11 27h14M13 24h10l-1-6 3-3V10l-4 1-2-3-3 3-3 4 2 3-2 6Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+  </svg>`,
+  'code-logic': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
+    <path d="M13 13l-5 5 5 5M23 13l5 5-5 5M20 11l-4 14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
 };
 
 const REACTION_ICON_SVG = {
@@ -547,8 +560,8 @@ export function categoriesView({
 }
 
 /**
- * Learning Path Hub Menu: displays the gamemodes inside Learning Path using the
- * exact same card layout as Daily Drills (currently featuring Language Learning).
+ * Learning Path Hub Menu: displays all 4 gamemodes inside Learning Path using the
+ * exact same card layout as Daily Drills.
  */
 export function learningPathHubView({
   today,
@@ -557,21 +570,52 @@ export function learningPathHubView({
   preferences = null,
   onSwitchToDailyDrills,
   onOpenLanguageLearning,
+  onOpenMode = null,
   onToggleFavorite = null,
   onVote = null,
 }) {
   const activeLangId = learningPath.getActiveLanguageId();
   const sourceLangId = learningPath.getSourceLanguageId();
-  const course = learningPath.getCourse(activeLangId, sourceLangId);
-  const summary = learningPath.getSummary(activeLangId, today);
+  const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
+  const langCourse = learningPath.getCourse(activeLangId, sourceLangId);
   const modes = learningPath.getLearningModes();
   const favoritesList = preferences ? preferences.getFavorites(user) : [];
+
+  let totalLevelsCompletedAcrossModes = 0;
+  let totalLevelsAvailableAcrossModes = 0;
 
   const cards = modes.map((mode) => {
     const isFav = favoritesList.includes(mode.id);
     const reaction = preferences
       ? preferences.getReaction(mode.id, user)
       : { likes: 0, dislikes: 0, userVote: null };
+
+    const trackId =
+      mode.id === 'language-learning'
+        ? activeLangId
+        : mode.id === 'code-logic'
+          ? activeCodeLangId
+          : null;
+    const modeSummary = learningPath.getModeSummary
+      ? learningPath.getModeSummary(mode.id, trackId, today)
+      : learningPath.getSummary(activeLangId, today);
+
+    totalLevelsCompletedAcrossModes += modeSummary.completedCount;
+    totalLevelsAvailableAcrossModes += modeSummary.totalLessons;
+
+    let badgePrimary = '';
+    let badgeSecondary = `${modeSummary.xp} XP · 🔥 ${modeSummary.streak}d`;
+    if (mode.id === 'language-learning') {
+      badgePrimary = `${langCourse.sourceLanguageFlag} ${langCourse.sourceLanguageName} → ${langCourse.flag} ${langCourse.shortName}`;
+      badgeSecondary = `12 Languages · ${badgeSecondary}`;
+    } else if (mode.id === 'world-history') {
+      badgePrimary = '🎬 Video + Animated Visuals + Timeline Mini-Games';
+    } else if (mode.id === 'chess-tactics') {
+      badgePrimary = '♟️ Interactive Board + Play vs Coach Bot';
+    } else if (mode.id === 'code-logic') {
+      const codeCourse = learningPath.getModeCourse?.('code-logic', activeCodeLangId);
+      badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + VS Code Tasks`;
+    }
 
     return el(
       'article',
@@ -610,7 +654,7 @@ export function learningPathHubView({
               : null,
             el('span', {
               class: 'remaining-pill',
-              text: `${summary.completedCount} / ${summary.totalLessons} levels`,
+              text: `${modeSummary.completedCount} / ${modeSummary.totalLessons} levels`,
             }),
           ]),
         ]),
@@ -619,11 +663,11 @@ export function learningPathHubView({
         el('div', { class: 'lp-mode-card-badges' }, [
           el('span', {
             class: 'badge badge-accent',
-            text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} → ${course.flag} ${course.shortName}`,
+            text: badgePrimary,
           }),
           el('span', {
             class: 'badge',
-            text: `12 Languages · ${summary.xp} XP · 🔥 ${summary.streak}d`,
+            text: badgeSecondary,
           }),
         ]),
         el('div', { class: 'card-bottom' }, [
@@ -680,15 +724,21 @@ export function learningPathHubView({
               : null,
             el('p', {
               class: 'muted small practice-status',
-              text: '❤️ 5 Hearts · ∞ Time',
+              text: '∞ Time · Coaching Mode',
             }),
           ]),
-          meter(summary.completedCount, summary.totalLessons),
+          meter(modeSummary.completedCount, modeSummary.totalLessons),
           el('button', {
             type: 'button',
             class: 'primary',
             text: `Open ${mode.name}`,
-            onClick: () => onOpenLanguageLearning(),
+            onClick: () => {
+              if (mode.id === 'language-learning') {
+                onOpenLanguageLearning();
+              } else if (onOpenMode) {
+                onOpenMode(mode.id);
+              }
+            },
           }),
         ]),
       ],
@@ -706,15 +756,15 @@ export function learningPathHubView({
       el('div', { class: 'hero-text' }, [
         el('h1', { text: 'Learning Path' }),
         el('p', { class: 'muted' }, [
-          `${formatDate(today)} — Structured long-term skill paths with progressive levels and saved mastery.`,
+          `${formatDate(today)} — 4 long-term skill paths with 20 progressive levels each, interactive mini-games, and saved mastery.`,
         ]),
       ]),
       el('div', { class: 'hero-meter' }, [
         el('p', {
           class: 'hero-count',
-          text: `${summary.completedCount} of ${summary.totalLessons} levels completed in ${course.shortName}`,
+          text: `${totalLevelsCompletedAcrossModes} of ${totalLevelsAvailableAcrossModes} active track levels completed`,
         }),
-        meter(summary.completedCount, summary.totalLessons),
+        meter(totalLevelsCompletedAcrossModes, totalLevelsAvailableAcrossModes),
       ]),
     ]),
 
@@ -1886,9 +1936,9 @@ export function learningPathView({
         ]),
       ]),
       el('div', { class: 'lp-stat-pill' }, [
-        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '❤️' }),
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '💡' }),
         el('div', {}, [
-          el('strong', { text: '5 Hearts · ∞ Time' }),
+          el('strong', { text: '∞ Time · No Lives' }),
           el('span', {
             class: 'muted small',
             text: canPlayNewToday ? 'New level ready today' : 'Practice unlocked levels anytime',
@@ -1919,7 +1969,7 @@ export function learningPathView({
         el('p', {
           class: 'muted small',
           text: canPlayNewToday
-            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. You have 5 hearts and unlimited time.`
+            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and stress-free coaching!`
             : `Come back tomorrow to play your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, replay any completed level below for free practice, or switch to another language above!`,
         }),
       ]),
@@ -2089,7 +2139,7 @@ export function learningPathView({
               text: '🌱 1 new level per day per language — and you can replay completed levels anytime for practice.',
             }),
             el('li', {
-              text: '❤️ 5 Hearts & ∞ Time: learn at your own pace without countdown stress.',
+              text: '💡 ∞ Time & Stress-Free Coaching: mistakes show clear explanations instead of costing lives.',
             }),
           ]),
         ]),
@@ -2121,46 +2171,576 @@ export function learningPathView({
 }
 
 /**
- * Interactive Duolingo-style Lesson Runner (Word Bank, Multiple Choice, Fill-in-the-Blank, Match Pairs).
- * Infinite time, 5 hearts, immediate grammar explanation after each step.
+ * Mode progression screen for `world-history`, `chess-tactics`, and `code-logic`.
+ * Includes:
+ * - Language switcher for `code-logic` (Python, JS, HTML & CSS, C#, Java, C++)
+ * - "Download VS Code & Starter Tasks" interactive drawer for `code-logic` (unlocked at Level 5+ or Admin Mode)
+ * - Stepping-stone progression with unspoiled future levels
+ * - Mastered concepts / era notes / tactical motifs sidebar
+ */
+export function learningPathModeView({
+  modeId,
+  today,
+  learningPath,
+  adminUnlocked = false,
+  onBackToModes = null,
+  onSwitchCodeLanguage = null,
+  onStartModeLesson,
+}) {
+  const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
+  const trackId = modeId === 'code-logic' ? activeCodeLangId : null;
+  const course = learningPath.getModeCourse(modeId, trackId);
+  const prog = learningPath.getModeTrackProgress(modeId, trackId);
+  const canPlayNewToday = learningPath.canPlayModeToday(modeId, trackId, today, adminUnlocked);
+  const nextLesson = learningPath.getModeNextLesson(modeId, trackId);
+  const allLessons = course.lessons ?? [];
+  const visibleNodes = learningPath.getModeVisibleLevels(modeId, trackId, adminUnlocked);
+  const completedCount = Object.keys(prog.completedLessons ?? {}).length;
+
+  const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
+
+  const isCodeMode = modeId === 'code-logic';
+  const isChessMode = modeId === 'chess-tactics';
+  const isHistoryMode = modeId === 'world-history';
+
+  const codeLanguages = isCodeMode ? learningPath.getSupportedCodeLanguages() : [];
+
+  const codeSelect = isCodeMode
+    ? el(
+        'select',
+        {
+          class: 'lp-lang-select',
+          'aria-label': 'Choose programming language to learn',
+          onChange: (event) => {
+            if (onSwitchCodeLanguage) onSwitchCodeLanguage(event.target.value);
+          },
+        },
+        codeLanguages.map((lang) => {
+          const langProg = learningPath.getModeTrackProgress('code-logic', lang.id);
+          const langDone = Object.keys(langProg.completedLessons ?? {}).length;
+          return el('option', {
+            value: lang.id,
+            selected: lang.id === activeCodeLangId ? 'selected' : null,
+            text: `${lang.icon} ${lang.name} (${lang.fileExt}) — ${langDone}/${allLessons.length} levels`,
+          });
+        }),
+      )
+    : null;
+
+  const vscodeUnlocked = isCodeMode && (completedCount >= 4 || adminUnlocked);
+
+  return el('section', { class: 'learning-path-screen' }, [
+    onBackToModes
+      ? el('button', {
+          type: 'button',
+          class: 'ghost back',
+          text: '← Back to Learning Path gamemodes',
+          onClick: onBackToModes,
+        })
+      : null,
+
+    // Hero Banner
+    el('div', { class: 'lp-hero' }, [
+      el('div', { class: 'lp-hero-text' }, [
+        el('span', { class: 'hero-eyebrow', text: 'Learning Path · Gamemode' }),
+        el('h1', { class: 'hero-title', text: course.name }),
+        el('p', {
+          class: 'hero-subtitle',
+          text: course.tagline,
+        }),
+      ]),
+
+      isCodeMode
+        ? el('div', { class: 'lp-pair-picker-panel' }, [
+            el('div', { class: 'lp-picker-field' }, [
+              el('label', { class: 'lp-picker-label', text: '💻 Choose Language to Learn' }),
+              codeSelect,
+            ]),
+          ])
+        : null,
+    ]),
+
+    // Quick switch pills for Code & Logic languages
+    isCodeMode
+      ? el(
+          'div',
+          { class: 'lp-target-pills', role: 'group', 'aria-label': 'Switch programming language' },
+          codeLanguages.map((lang) => {
+            const isCurrent = lang.id === activeCodeLangId;
+            const langProg = learningPath.getModeTrackProgress('code-logic', lang.id);
+            const langCompleted = Object.keys(langProg.completedLessons ?? {}).length;
+            return el(
+              'button',
+              {
+                type: 'button',
+                class: `lp-target-pill${isCurrent ? ' is-active' : ''}`,
+                'aria-pressed': isCurrent ? 'true' : 'false',
+                onClick: () => onSwitchCodeLanguage && onSwitchCodeLanguage(lang.id),
+              },
+              [
+                el('span', { text: `${lang.icon} ${lang.name}` }),
+                el('span', {
+                  class: 'lp-target-pill-meta',
+                  text: `Lv.${Math.min(allLessons.length, langCompleted + 1)}`,
+                }),
+              ],
+            );
+          }),
+        )
+      : null,
+
+    // Stats Bar
+    el('div', { class: 'lp-stats-bar' }, [
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '🔥' }),
+        el('div', {}, [
+          el('strong', { text: `${prog.streak || 0} day${prog.streak === 1 ? '' : 's'}` }),
+          el('span', { class: 'muted small', text: 'Daily Streak' }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '⚡' }),
+        el('div', {}, [
+          el('strong', { text: `${prog.xp || 0} XP` }),
+          el('span', { class: 'muted small', text: `${course.shortName} XP` }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '👑' }),
+        el('div', {}, [
+          el('strong', {
+            text: `Level ${Math.min(allLessons.length, completedCount + 1)} / ${allLessons.length}`,
+          }),
+          el('span', { class: 'muted small', text: `${completedCount} beaten` }),
+        ]),
+      ]),
+      el('div', { class: 'lp-stat-pill' }, [
+        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '💡' }),
+        el('div', {}, [
+          el('strong', { text: '∞ Time · Coaching Mode' }),
+          el('span', {
+            class: 'muted small',
+            text: canPlayNewToday ? 'New level ready today' : 'Replay unlocked levels anytime',
+          }),
+        ]),
+      ]),
+    ]),
+
+    // Daily CTA Banner
+    el('div', { class: `lp-daily-banner${canPlayNewToday ? ' is-ready' : ' is-done'}` }, [
+      el('div', { class: 'lp-daily-banner-info' }, [
+        el('div', { class: 'lp-daily-badges' }, [
+          el('span', {
+            class: `badge ${canPlayNewToday ? 'badge-accent' : 'badge-done'}`,
+            text: canPlayNewToday
+              ? `Current Level: Level ${nextLesson?.levelNumber ?? 1}`
+              : 'Daily New Level Completed ✓',
+          }),
+          el('span', {
+            class: 'badge',
+            text: `${course.flag} ${course.nativeName}`,
+          }),
+        ]),
+        el('h2', {
+          class: 'lp-daily-title',
+          text: canPlayNewToday
+            ? `Play ${nextLesson?.title ?? 'Level 1'}`
+            : `You unlocked Level ${Math.min(allLessons.length, completedCount + 1)} in ${course.shortName}!`,
+        }),
+        el('p', {
+          class: 'muted small',
+          text: canPlayNewToday
+            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and step-by-step explanations.`
+            : `Come back tomorrow for your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, or replay any completed level below for practice!`,
+        }),
+      ]),
+      canPlayNewToday && nextLesson
+        ? el('button', {
+            type: 'button',
+            class: 'primary lp-start-cta',
+            text: `Start Level ${nextLesson.levelNumber} (+${nextLesson.xpReward} XP) →`,
+            onClick: () => onStartModeLesson(modeId, trackId, nextLesson.id),
+          })
+        : null,
+    ]),
+
+    // Main Grid: Progressive Levels on Left + Mode Sidebar (including VS Code Starter Tasks for Code) on Right
+    el('div', { class: 'lp-main-grid' }, [
+      el('div', { class: 'lp-units-column' }, [
+        el('article', { class: 'lp-unit-card' }, [
+          el('header', { class: 'lp-unit-header' }, [
+            el('div', {}, [
+              el('span', {
+                class: 'lp-unit-badge',
+                text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
+              }),
+              el('h2', {
+                class: 'lp-unit-title',
+                text: `Your ${course.shortName} Progression`,
+              }),
+              el('p', {
+                class: 'muted small',
+                text: 'Future levels remain hidden until you beat your current level.',
+              }),
+            ]),
+          ]),
+          el(
+            'div',
+            { class: 'lp-stepping-stones', role: 'list' },
+            visibleNodes.map((node, idx) => {
+              const offsetClass = STEP_OFFSETS[idx % STEP_OFFSETS.length];
+
+              if (node.kind === 'mystery-next') {
+                return el(
+                  'div',
+                  {
+                    class: `lp-node-row ${offsetClass}`,
+                    role: 'listitem',
+                  },
+                  [
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: 'lp-stone-btn is-locked',
+                        disabled: 'disabled',
+                        'aria-label': node.unlockLabel,
+                      },
+                      [
+                        el('span', {
+                          class: 'lp-stone-icon',
+                          'aria-hidden': 'true',
+                          text: '🔒',
+                        }),
+                      ],
+                    ),
+                    el('div', { class: 'lp-stone-card lp-stone-card-mystery' }, [
+                      el('div', { class: 'lp-stone-card-top' }, [
+                        el('strong', {
+                          class: 'lp-stone-title',
+                          text: `Level ${node.levelNumber} · ???`,
+                        }),
+                        el('span', { class: 'badge', text: 'Locked' }),
+                      ]),
+                      el('p', {
+                        class: 'muted small lp-stone-sub',
+                        text: node.unlockLabel,
+                      }),
+                      node.remainingAfterThis > 0
+                        ? el('span', {
+                            class: 'muted small',
+                            text: `+ ${node.remainingAfterThis} more hidden level${node.remainingAfterThis === 1 ? '' : 's'} beyond Level ${node.levelNumber}`,
+                          })
+                        : null,
+                    ]),
+                  ],
+                );
+              }
+
+              const { lesson, status, record } = node;
+              const canPlayThisNode =
+                status === 'completed' || (status === 'current' && canPlayNewToday);
+
+              return el(
+                'div',
+                {
+                  class: `lp-node-row ${offsetClass}`,
+                  role: 'listitem',
+                },
+                [
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      class: `lp-stone-btn is-${status}${!canPlayThisNode ? ' is-cooldown' : ''}`,
+                      disabled: !canPlayThisNode ? 'disabled' : null,
+                      'aria-label': `${lesson.title} (${status})${record ? ` — Best accuracy ${record.bestAccuracy}%` : ''}`,
+                      onClick: () => {
+                        if (canPlayThisNode) onStartModeLesson(modeId, trackId, lesson.id);
+                      },
+                    },
+                    [
+                      el('span', {
+                        class: 'lp-stone-icon',
+                        'aria-hidden': 'true',
+                        text: status === 'completed' ? '✓' : '★',
+                      }),
+                    ],
+                  ),
+                  el('div', { class: 'lp-stone-card' }, [
+                    el('div', { class: 'lp-stone-card-top' }, [
+                      el('strong', { class: 'lp-stone-title', text: lesson.title }),
+                      record
+                        ? el('span', {
+                            class: 'badge badge-done',
+                            text: `✓ Completed · ${record.bestAccuracy}%`,
+                          })
+                        : el('span', { class: 'badge badge-accent', text: 'Current Level' }),
+                    ]),
+                    el('p', {
+                      class: 'muted small lp-stone-sub',
+                      text:
+                        status === 'completed'
+                          ? lesson.subtitle
+                          : `${lesson.targetTitle ?? lesson.shortTitle} — Beat Level ${lesson.levelNumber} to unlock Level ${Math.min(allLessons.length, lesson.levelNumber + 1)}!`,
+                    }),
+                    canPlayThisNode
+                      ? el('button', {
+                          type: 'button',
+                          class: status === 'current' ? 'primary small' : 'ghost small',
+                          text:
+                            status === 'completed'
+                              ? `Practice Level ${lesson.levelNumber} Again (+${lesson.xpReward} XP)`
+                              : `Start Level ${lesson.levelNumber} (+${lesson.xpReward} XP)`,
+                          onClick: () => onStartModeLesson(modeId, trackId, lesson.id),
+                        })
+                      : el('span', {
+                          class: 'muted small',
+                          text: '🔒 Unlocked! Available tomorrow (1 new level per day)',
+                        }),
+                  ]),
+                ],
+              );
+            }),
+          ),
+        ]),
+      ]),
+
+      // Right Column Sidebar
+      el('aside', { class: 'lp-sidebar' }, [
+        // Special VS Code Recommendation & Starter Tasks Card for Code & Logic
+        isCodeMode
+          ? el('div', { class: 'lp-side-card lp-vscode-card' }, [
+              el('div', { style: 'display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;' }, [
+                el('h3', { class: 'section-label', style: 'margin:0;', text: '🚀 Try It Yourself in VS Code' }),
+                el('span', {
+                  class: `badge ${vscodeUnlocked ? 'badge-done' : ''}`,
+                  text: vscodeUnlocked ? 'Unlocked!' : 'Unlocks at Lv. 5',
+                }),
+              ]),
+              el('p', {
+                class: 'muted small',
+                text: vscodeUnlocked
+                  ? `You've built a solid foundation in ${course.shortName}! We recommend downloading Visual Studio Code so you can write and run real ${course.nativeName} files on your own computer.`
+                  : `Start from the very beginning in Levels 1–4. Once you reach Level 5 in ${course.shortName}, we'll unlock VS Code setup tips and hands-on Starter Tasks here!`,
+              }),
+              el('div', { class: 'lp-vscode-meta small' }, [
+                el('div', {}, [el('strong', { text: 'Starter file: ' }), el('code', { text: course.nativeName })]),
+                el('div', {}, [el('strong', { text: 'Run command: ' }), el('code', { text: course.runCmd })]),
+                el('div', {}, [el('strong', { text: 'Recommended Extension: ' }), el('span', { text: course.vscodeExtension })]),
+              ]),
+              el('a', {
+                class: 'ghost small lp-vscode-link',
+                href: 'https://code.visualstudio.com/Download',
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                text: '⬇ Download Visual Studio Code (Official Site) ↗',
+              }),
+              vscodeUnlocked && course.starterTasks?.length
+                ? el(
+                    'div',
+                    { class: 'lp-starter-tasks-list' },
+                    course.starterTasks.map((task) => {
+                      const hintBox = el('p', {
+                        class: 'lp-task-reveal muted small',
+                        hidden: 'hidden',
+                        text: `💡 Hint: ${task.hint}`,
+                      });
+                      const solBox = el('pre', {
+                        class: 'lp-code-block lp-task-reveal',
+                        hidden: 'hidden',
+                        text: task.solutionCode,
+                      });
+                      return el('div', { class: 'lp-starter-task-item' }, [
+                        el('div', { class: 'lp-starter-task-head' }, [
+                          el('strong', { text: task.title }),
+                          el('span', { class: 'badge', text: task.file }),
+                        ]),
+                        el('p', { class: 'muted small', text: task.goal }),
+                        el('pre', { class: 'lp-code-block', text: task.starterCode }),
+                        el('div', { class: 'row-actions', style: 'gap:0.4rem; margin-top:0.4rem;' }, [
+                          el('button', {
+                            type: 'button',
+                            class: 'ghost small',
+                            text: 'Show Hint',
+                            onClick: (e) => {
+                              hintBox.hidden = !hintBox.hidden;
+                              e.currentTarget.textContent = hintBox.hidden ? 'Show Hint' : 'Hide Hint';
+                            },
+                          }),
+                          el('button', {
+                            type: 'button',
+                            class: 'ghost small',
+                            text: 'Show Solution',
+                            onClick: (e) => {
+                              solBox.hidden = !solBox.hidden;
+                              e.currentTarget.textContent = solBox.hidden ? 'Show Solution' : 'Hide Solution';
+                            },
+                          }),
+                        ]),
+                        hintBox,
+                        solBox,
+                      ]);
+                    }),
+                  )
+                : null,
+            ])
+          : null,
+
+        el('div', { class: 'lp-side-card' }, [
+          el('h3', { class: 'section-label', text: `How ${course.shortName} Works` }),
+          el(
+            'ul',
+            { class: 'lp-rules-list muted small' },
+            isHistoryMode
+              ? [
+                  el('li', { text: '🎬 Animated era illustrations & optional embedded video explainers on every level.' }),
+                  el('li', { text: '🎭 Historical Decision roleplay: step into history and experience what it was like.' }),
+                  el('li', { text: '⏳ Timeline Sort mini-game + Pair Matching + Era Quiz in every lesson.' }),
+                  el('li', { text: '💡 ∞ Time & No Lives: learn from rich historical explanations at your own pace.' }),
+                ]
+              : isChessMode
+                ? [
+                    el('li', { text: '♟️ Interactive 8×8 Chessboard: click your piece, then click the target square.' }),
+                    el('li', { text: '🤖 Play Yourself vs. Coach Bot: play out a multi-move continuation after learning the pattern!' }),
+                    el('li', { text: '⚠️ Mistake Coaching: if you play a mistake or blunder, you get an immediate notice explaining WHY it fails and what move is better.' }),
+                    el('li', { text: '💡 ∞ Time & No Lives: experiment on the board without fear of failing out.' }),
+                  ]
+                : [
+                    el('li', { text: '💻 Choose between Python, JavaScript, HTML & CSS, C#, Java, and C++ anytime.' }),
+                    el('li', { text: '🧱 Start from Level 1 (your very first line of code) up to functions, loops, OOP, and debugging.' }),
+                    el('li', { text: '🚀 Unlock VS Code Starter Tasks at Level 5+ to try coding real files on your machine.' }),
+                    el('li', { text: '💡 ∞ Time & No Lives: trace code and learn from syntax explanations.' }),
+                  ],
+          ),
+        ]),
+
+        el('div', { class: 'lp-side-card' }, [
+          el('h3', {
+            class: 'section-label',
+            text: `Unlocked ${course.shortName} Milestones (${(prog.masteredWords ?? []).length})`,
+          }),
+          (prog.masteredWords ?? []).length === 0
+            ? el('p', {
+                class: 'muted small',
+                text: `Beat Level 1 in ${course.shortName} to record your first milestones here.`,
+              })
+            : el(
+                'ul',
+                { class: 'lp-vocab-list' },
+                (prog.masteredWords ?? []).map((item) =>
+                  el('li', { class: 'lp-vocab-item' }, [
+                    el('strong', { text: item.target }),
+                    el('span', { class: 'muted small', text: item.translation }),
+                  ]),
+                ),
+              ),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+const CHESS_PIECE_SYMBOLS = Object.freeze({
+  wK: '♔',
+  wQ: '♕',
+  wR: '♖',
+  wB: '♗',
+  wN: '♘',
+  wP: '♙',
+  bK: '♚',
+  bQ: '♛',
+  bR: '♜',
+  bB: '♝',
+  bN: '♞',
+  bP: '♟',
+});
+
+const CHESS_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const CHESS_RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+
+function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title = '') {
+  const palettes = {
+    'cave-fire': ['#1c1917', '#ea580c', '#fbbf24', '🔥'],
+    'fertile-crescent': ['#064e3b', '#10b981', '#fde047', '🌾'],
+    'ziggurat-nile': ['#78350f', '#f59e0b', '#fef08a', '🏺'],
+    'indus-bronze': ['#1e3a8a', '#38bdf8', '#f97316', '🛞'],
+    'iron-script': ['#312e81', '#818cf8', '#e0e7ff', '📜'],
+    'athens-parthenon': ['#0c4a6e', '#38bdf8', '#f8fafc', '🏛️'],
+    'roman-aqueduct': ['#7f1d1d', '#ef4444', '#fde047', '🦅'],
+    'silk-road': ['#581c87', '#c084fc', '#fde047', '🐪'],
+    'astrolabe-baghdad': ['#065f46', '#34d399', '#fde047', '🔭'],
+    'viking-castle': ['#1e293b', '#64748b', '#93c5fd', '⚔️'],
+    'gutenberg-press': ['#451a03', '#d97706', '#fef3c7', '📖'],
+    'caravel-compass': ['#0f172a', '#0284c7', '#bae6fd', '🧭'],
+    'newton-prism': ['#1e1b4b', '#6366f1', '#fde047', '🔬'],
+    'enlightenment-liberty': ['#172554', '#3b82f6', '#fef08a', '🗽'],
+    'steam-locomotive': ['#27272a', '#f97316', '#fde047', '🚂'],
+    'trench-biplane': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️'],
+    'radar-un': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐'],
+    'apollo-moon': ['#090d16', '#38bdf8', '#f8fafc', '🚀'],
+    'berlin-web': ['#0f172a', '#22d3ee', '#a7f3d0', '🕸️'],
+    'ai-future-earth': ['#022c22', '#10b981', '#6ee7b7', '🤖'],
+  };
+  const [bg1, bg2, accent, icon] = palettes[visualType] ?? ['#0f172a', '#2563eb', '#93c5fd', '🌍'];
+  const safeEra = String(eraSpan).replace(/[<>&"]/g, '');
+  const safeTitle = String(title).replace(/[<>&"]/g, '');
+  return `<svg class="lp-history-svg" viewBox="0 0 600 135" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle}">
+    <defs>
+      <linearGradient id="histGrad-${visualType}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${bg1}"/>
+        <stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="135" fill="url(#histGrad-${visualType})"/>
+    <circle cx="515" cy="67" r="36" fill="${accent}" opacity="0.22">
+      <animate attributeName="r" values="30;44;30" dur="3.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.18;0.38;0.18" dur="3.5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="515" cy="67" r="22" fill="${accent}" opacity="0.35">
+      <animate attributeName="r" values="20;27;20" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M0 112 Q 150 92 300 110 T 600 105 L 600 135 L 0 135 Z" fill="rgba(255,255,255,0.08)"/>
+    <text x="515" y="79" font-size="34" text-anchor="middle">${icon}</text>
+    <text x="26" y="52" fill="${accent}" font-family="monospace" font-size="13" font-weight="700">${safeEra}</text>
+    <text x="26" y="84" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="800">${safeTitle}</text>
+  </svg>`;
+}
+
+/**
+ * Interactive Lesson Runner across all 4 Learning Path gamemodes:
+ * - Language Learning (`word-bank`, `fill-blank`, `multiple-choice`, `match-pairs`)
+ * - Eras of World History (`history-decision` with SVG animation & video player, `timeline-sort`, `match-pairs`, `multiple-choice`)
+ * - Chess & Tactical Patterns (`chess-board` puzzle with blunder coaching, `chess-spar` 2-move play vs. Coach Bot, `match-pairs`, `multiple-choice`)
+ * - Code & Logic Foundations (`word-bank`, `fill-blank`, `multiple-choice`, `match-pairs`)
+ *
+ * Stress-free Coaching Mode: Unlimited time (∞), no lives/hearts lost — every mistake shows an immediate
+ * explanation of why it was wrong and what is better!
  */
 export function mountLearningPathLesson(
   container,
   { course, lesson, onComplete, onAbandon, announce },
 ) {
   let stepIndex = 0;
-  let hearts = 5;
   let correctCount = 0;
+  let mistakesMade = 0;
   const exercises = lesson.exercises ?? [];
 
-  function renderheartsBar() {
-    return el(
-      'div',
-      { class: 'lp-hearts', 'aria-label': `${hearts} of 5 hearts remaining` },
-      Array.from({ length: 5 }, (_, i) =>
-        el('span', {
-          class: `lp-heart${i < hearts ? ' is-full' : ' is-empty'}`,
-          'aria-hidden': 'true',
-          text: i < hearts ? '❤️' : '🖤',
-        }),
-      ),
-    );
-  }
-
-  function renderSummaryScreen(passed) {
+  function renderSummaryScreen() {
     const total = exercises.length;
-    const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 100;
+    const accuracy =
+      total > 0 ? Math.max(25, Math.round((correctCount / (total + mistakesMade)) * 100)) : 100;
     const nextLevelNum =
       lesson.levelNumber < (course.totalLevels ?? 20) ? lesson.levelNumber + 1 : null;
 
     render(
       container,
       el('section', { class: 'lp-lesson-summary' }, [
-        el('div', { class: 'lp-summary-badge', text: passed ? '🎉' : '💔' }),
+        el('div', { class: 'lp-summary-badge', text: '🎉' }),
         el('h1', {
-          text: passed ? `Level ${lesson.levelNumber} Complete!` : 'Out of Hearts',
+          text: `Level ${lesson.levelNumber} Complete!`,
         }),
-        passed && nextLevelNum
+        nextLevelNum
           ? el('div', { class: 'lp-unlock-celebration' }, [
               el('span', { class: 'badge badge-accent', text: `🔓 Level ${nextLevelNum} Unlocked!` }),
               el('p', {
@@ -2172,18 +2752,19 @@ export function mountLearningPathLesson(
           : null,
         el('p', {
           class: 'muted',
-          text: passed
-            ? `Great work practicing ${course.shortName} (guided in ${course.sourceLanguageName}).`
-            : 'No worries — learning takes repetition! Try the level again whenever you are ready.',
+          text: `Great work mastering ${lesson.shortTitle ?? lesson.title} in ${course.shortName}!`,
         }),
         el('div', { class: 'result-stats' }, [
           stat('Accuracy', `${accuracy}%`),
-          stat('Hearts Left', `${hearts} / 5`),
+          stat('XP Earned', `+${lesson.xpReward ?? 25} XP`),
           stat('Time Pressure', 'None (∞)'),
         ]),
-        lesson.vocabulary?.length && passed
+        lesson.vocabulary?.length
           ? el('div', { class: 'lp-summary-vocab' }, [
-              el('h2', { class: 'section-label', text: `Level ${lesson.levelNumber} Expressions Mastered` }),
+              el('h2', {
+                class: 'section-label',
+                text: `Level ${lesson.levelNumber} Key Takeaways Mastered`,
+              }),
               el(
                 'div',
                 { class: 'lp-vocab-grid' },
@@ -2197,45 +2778,38 @@ export function mountLearningPathLesson(
             ])
           : null,
         el('div', { class: 'row-actions', style: 'justify-content: center; margin-top: 1.5rem;' }, [
-          passed
-            ? el('button', {
-                type: 'button',
-                class: 'primary',
-                text: nextLevelNum
-                  ? `Unlock Level ${nextLevelNum} & Claim XP →`
-                  : 'Claim XP & Return →',
-                onClick: () =>
-                  onComplete({
-                    correctCount,
-                    totalCount: total,
-                    heartsLeft: hearts,
-                  }),
-              })
-            : el('button', {
-                type: 'button',
-                class: 'primary',
-                text: 'Back to Language Learning',
-                onClick: () => onAbandon(),
+          el('button', {
+            type: 'button',
+            class: 'primary',
+            text: nextLevelNum
+              ? `Unlock Level ${nextLevelNum} & Claim XP →`
+              : 'Claim XP & Return →',
+            onClick: () =>
+              onComplete({
+                correctCount,
+                totalCount: total,
+                heartsLeft: 0,
               }),
+          }),
         ]),
       ]),
     );
   }
 
   function renderStep() {
-    if (hearts <= 0) {
-      renderSummaryScreen(false);
-      return;
-    }
     if (stepIndex >= exercises.length) {
-      renderSummaryScreen(true);
+      renderSummaryScreen();
       return;
     }
 
     const ex = exercises[stepIndex];
     const progressPct = Math.round((stepIndex / exercises.length) * 100);
 
-    const feedbackSlot = el('div', { class: 'lp-feedback-slot', role: 'status', 'aria-live': 'polite' });
+    const feedbackSlot = el('div', {
+      class: 'lp-feedback-slot',
+      role: 'status',
+      'aria-live': 'polite',
+    });
     let stepLocked = false;
 
     function handleStepOutcome(isCorrect, explanationText, expectedAnswerText = '') {
@@ -2245,14 +2819,8 @@ export function mountLearningPathLesson(
         correctCount += 1;
         announce?.('Correct!');
       } else {
-        hearts = Math.max(0, hearts - 1);
-        announce?.(`Incorrect. ${ hearts } hearts remaining.`);
-      }
-
-      // Update hearts display immediately
-      const headerHearts = container.querySelector('.lp-hearts-wrap');
-      if (headerHearts) {
-        render(headerHearts, renderheartsBar());
+        mistakesMade += 1;
+        announce?.(`Coaching note: ${expectedAnswerText}`);
       }
 
       render(
@@ -2261,14 +2829,16 @@ export function mountLearningPathLesson(
           el('div', { class: 'lp-feedback-text' }, [
             el('strong', {
               class: 'lp-feedback-title',
-              text: isCorrect ? '✓ Correct!' : `✗ Not quite — Correct answer: ${expectedAnswerText}`,
+              text: isCorrect
+                ? '✓ Spot On!'
+                : `💡 Coaching Note — Answer: ${expectedAnswerText}`,
             }),
             explanationText ? el('p', { class: 'small', text: explanationText }) : null,
           ]),
           el('button', {
             type: 'button',
             class: 'primary',
-            text: hearts <= 0 ? 'See Summary' : stepIndex + 1 >= exercises.length ? 'Finish Lesson →' : 'Continue →',
+            text: stepIndex + 1 >= exercises.length ? 'Finish Level →' : 'Continue →',
             onClick: () => {
               stepIndex += 1;
               renderStep();
@@ -2283,7 +2853,457 @@ export function mountLearningPathLesson(
 
     let exerciseBody = null;
 
-    if (ex.type === 'multiple-choice') {
+    if (ex.type === 'history-decision') {
+      let selectedChoice = null;
+      let videoOpen = false;
+      const videoFrameWrap = el('div', { class: 'lp-history-video-wrap', hidden: 'hidden' });
+      const optionButtons = [];
+      const ytId = ex.video?.youtubeId ?? ex.videoId;
+      const ytTitle = ex.video?.title ?? ex.videoTitle ?? lesson.shortTitle;
+
+      const toggleVideoBtn = ytId
+        ? el('button', {
+            type: 'button',
+            class: 'ghost small lp-video-toggle-btn',
+            text: `▶ Watch Explainer Video: ${ytTitle}`,
+            onClick: (e) => {
+              videoOpen = !videoOpen;
+              videoFrameWrap.hidden = !videoOpen;
+              e.currentTarget.textContent = videoOpen
+                ? '✕ Hide Explainer Video'
+                : `▶ Watch Explainer Video: ${ytTitle}`;
+              if (videoOpen && !videoFrameWrap.hasChildNodes()) {
+                render(
+                  videoFrameWrap,
+                  el('div', { class: 'lp-video-embed-box' }, [
+                    el('iframe', {
+                      class: 'lp-video-iframe',
+                      src: `https://www.youtube-nocookie.com/embed/${ytId}?rel=0`,
+                      title: ytTitle ?? 'Historical Explainer Video',
+                      allow:
+                        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+                      allowfullscreen: 'allowfullscreen',
+                    }),
+                    el(
+                      'p',
+                      {
+                        class: 'muted small',
+                        style: 'margin: 0.35rem 0 0;',
+                        text: `${ytTitle ?? ''} — or open on `,
+                      },
+                      [
+                        el('a', {
+                          href: `https://www.youtube.com/watch?v=${ytId}`,
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                          text: 'YouTube ↗',
+                        }),
+                      ],
+                    ),
+                  ]),
+                );
+              }
+            },
+          })
+        : null;
+
+      const checkBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        disabled: 'disabled',
+        text: 'Make Historical Decision',
+        onClick: () => {
+          if (!selectedChoice || stepLocked) return;
+          checkBtn.hidden = true;
+          const ok = Boolean(selectedChoice.isBest ?? selectedChoice.isCorrect);
+          const correctOpt = (ex.options ?? []).find((o) => o.isBest || o.isCorrect);
+          for (const b of optionButtons) {
+            if (b.dataset.correct === 'true') b.classList.add('is-correct');
+            else if (b.dataset.label === selectedChoice.label && !ok) b.classList.add('is-wrong');
+            b.disabled = true;
+          }
+          handleStepOutcome(
+            ok,
+            `${selectedChoice.feedback ?? selectedChoice.outcome ?? ''} ${ex.explanation ?? ''}`,
+            correctOpt?.label ?? '',
+          );
+        },
+      });
+
+      for (const opt of ex.options ?? []) {
+        const isOptBest = Boolean(opt.isBest ?? opt.isCorrect);
+        const btn = el(
+          'button',
+          {
+            type: 'button',
+            class: 'lp-choice-btn lp-history-choice-btn',
+            dataset: { label: opt.label, correct: isOptBest ? 'true' : 'false' },
+            onClick: () => {
+              if (stepLocked) return;
+              selectedChoice = opt;
+              for (const b of optionButtons) b.classList.toggle('is-selected', b === btn);
+              checkBtn.disabled = false;
+            },
+          },
+          [el('span', { text: opt.label })],
+        );
+        optionButtons.push(btn);
+      }
+
+      const svgHtml =
+        ex.svgHtml ??
+        buildHistoryAnimatedSvg(
+          ex.visualType ?? lesson.visualType,
+          ex.eraSpan ?? lesson.eraSpan,
+          lesson.shortTitle ?? lesson.title,
+        );
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('div', { class: 'lp-history-scene-card' }, [
+          el('div', {
+            class: 'lp-history-svg-banner',
+            html: svgHtml,
+          }),
+          el('div', { class: 'lp-history-scene-content' }, [
+            el('div', { class: 'lp-history-era-row' }, [
+              el('span', { class: 'badge badge-accent', text: `⏳ ${ex.eraSpan ?? lesson.eraSpan}` }),
+              el('strong', { text: lesson.shortTitle ?? lesson.title }),
+              toggleVideoBtn,
+            ]),
+            videoFrameWrap,
+            el('p', { class: 'lp-history-story', text: ex.story }),
+            el('div', { class: 'lp-history-roleplay-box' }, [
+              el('span', {
+                class: 'badge',
+                text: `🎭 Roleplay: ${ex.role ?? 'What It Was Like'}`,
+              }),
+              el('p', {
+                style: 'margin: 0.4rem 0 0; font-weight: 600;',
+                text: ex.situation ?? ex.scenario,
+              }),
+            ]),
+          ]),
+        ]),
+        el('div', { class: 'lp-choices-grid' }, optionButtons),
+        el('div', { class: 'lp-check-row' }, [checkBtn]),
+      ]);
+    } else if (ex.type === 'timeline-sort') {
+      const targetEvents = ex.events ?? [];
+      // Deterministic shuffle of events so they don't appear pre-sorted
+      const pool = ex.shuffledEvents ?? [
+        targetEvents[2],
+        targetEvents[0],
+        targetEvents[3],
+        targetEvents[1],
+      ].filter(Boolean);
+      const chosenOrder = [];
+
+      const trayArea = el('div', {
+        class: 'lp-timeline-tray',
+        'aria-label': 'Your chronological timeline from earliest to latest',
+      });
+      const poolArea = el('div', {
+        class: 'lp-timeline-pool',
+        'aria-label': 'Historical events to place on the timeline',
+      });
+
+      const checkBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        disabled: 'disabled',
+        text: 'Check Timeline Order',
+        onClick: () => {
+          if (chosenOrder.length !== targetEvents.length || stepLocked) return;
+          checkBtn.hidden = true;
+          const ok = chosenOrder.every(
+            (ev, idx) => ev.label === targetEvents[idx].label,
+          );
+          const expectedStr = targetEvents
+            .map((e, i) => `${i + 1}. ${e.label} (${e.yearLabel})`)
+            .join(' → ');
+          handleStepOutcome(ok, ex.explanation, expectedStr);
+        },
+      });
+
+      function syncTimelineUI() {
+        checkBtn.disabled = chosenOrder.length !== targetEvents.length;
+
+        if (chosenOrder.length === 0) {
+          render(
+            trayArea,
+            el('span', {
+              class: 'muted small lp-tray-placeholder',
+              text: 'Tap events below in order from EARLIEST (1st) to LATEST (4th)...',
+            }),
+          );
+        } else {
+          render(
+            trayArea,
+            chosenOrder.map((ev, pos) =>
+              el(
+                'button',
+                {
+                  type: 'button',
+                  class: 'lp-timeline-slot-btn is-placed',
+                  'aria-label': `Remove #${pos + 1}: ${ev.label}`,
+                  onClick: () => {
+                    if (stepLocked) return;
+                    chosenOrder.splice(pos, 1);
+                    syncTimelineUI();
+                  },
+                },
+                [
+                  el('span', { class: 'lp-timeline-step-num', text: `#${pos + 1}` }),
+                  el('span', { text: ev.label }),
+                ],
+              ),
+            ),
+          );
+        }
+
+        render(
+          poolArea,
+          pool.map((ev) => {
+            const isUsed = chosenOrder.some((c) => c.label === ev.label);
+            return el('button', {
+              type: 'button',
+              class: `lp-word-tile lp-timeline-card-btn${isUsed ? ' is-used' : ''}`,
+              disabled: isUsed ? 'disabled' : null,
+              text: ev.label,
+              onClick: () => {
+                if (stepLocked || isUsed) return;
+                chosenOrder.push(ev);
+                syncTimelineUI();
+              },
+            });
+          }),
+        );
+      }
+
+      syncTimelineUI();
+
+      exerciseBody = el('div', { class: 'lp-exercise-body' }, [
+        el('p', {
+          class: 'muted small',
+          text: '⏳ Timeline Sort Mini-Game: Click the 4 historical milestones in chronological order from earliest (#1) to latest (#4). Click a placed card to remove it.',
+        }),
+        trayArea,
+        poolArea,
+        el('div', { class: 'lp-check-row' }, [checkBtn]),
+      ]);
+    } else if (ex.type === 'chess-board' || ex.type === 'chess-spar') {
+      const isSpar = ex.type === 'chess-spar';
+      const sparSteps = ex.steps ?? [];
+      let sparMoveIndex = 0;
+      let boardState = {
+        ...(isSpar ? sparSteps[0]?.board ?? {} : ex.board ?? ex.pieces ?? {}),
+      };
+      let selectedSquare = null;
+      let lastMoveSquares = [];
+
+      const boardContainer = el('div', { class: 'lp-chess-board-wrap' });
+      const coachNoticeSlot = el('div', {
+        class: 'lp-chess-coach-slot',
+        role: 'status',
+        'aria-live': 'polite',
+      });
+
+      function showChessCoachNotice(kind, titleText, bodyText, betterText = '') {
+        render(
+          coachNoticeSlot,
+          el('div', { class: `lp-chess-coach-banner is-${kind}` }, [
+            el('strong', { class: 'lp-chess-coach-title', text: titleText }),
+            el('p', { class: 'small', style: 'margin: 0.25rem 0 0;', text: bodyText }),
+            betterText
+              ? el('p', {
+                  class: 'small lp-chess-better-hint',
+                  style: 'margin: 0.3rem 0 0; font-weight: 600;',
+                  text: `💡 Better Move & Why: ${betterText}`,
+                })
+              : null,
+          ]),
+        );
+      }
+
+      showChessCoachNotice(
+        'info',
+        isSpar
+          ? `🤖 Play Yourself vs. Coach Bot (Move 1 of ${sparSteps.length})`
+          : `♟️ Tactical Pattern: ${ex.motif ?? 'Find the Best Move'}`,
+        isSpar
+          ? `${sparSteps[0]?.instruction ?? ''} — Click a White piece (♔♕♖♗♘♙), then click its destination square.`
+          : `${ex.conceptSummary ?? ''} — Click a White piece (♔♕♖♗♘♙), then click its destination square.`,
+      );
+
+      function handleSquareClick(sq) {
+        if (stepLocked) return;
+        const pieceAtSq = boardState[sq];
+        const isWhitePiece = pieceAtSq && pieceAtSq.startsWith('w');
+
+        if (!selectedSquare) {
+          if (isWhitePiece) {
+            selectedSquare = sq;
+            renderChessBoard();
+          } else {
+            showChessCoachNotice(
+              'info',
+              'Select a White piece first',
+              'You are playing as White (♔♕♖♗♘♙). Click one of your White pieces to choose which piece to move.',
+            );
+          }
+          return;
+        }
+
+        if (selectedSquare === sq) {
+          selectedSquare = null;
+          renderChessBoard();
+          return;
+        }
+
+        if (isWhitePiece) {
+          selectedSquare = sq;
+          renderChessBoard();
+          return;
+        }
+
+        const fromSq = selectedSquare;
+        const toSq = sq;
+        const movingPiece = boardState[fromSq];
+        selectedSquare = null;
+
+        if (!isSpar) {
+          // Single-move Tactical Board Puzzle with specific mistake/blunder coaching
+          if (fromSq === ex.from && toSq === ex.to) {
+            boardState[toSq] = movingPiece;
+            delete boardState[fromSq];
+            lastMoveSquares = [fromSq, toSq];
+            renderChessBoard();
+            showChessCoachNotice(
+              'good',
+              `✓ Brilliant! ${ex.bestMoveNotation ?? `${fromSq}→${toSq}`}`,
+              ex.successCoach ?? ex.explanation,
+            );
+            handleStepOutcome(
+              true,
+              ex.successCoach ?? ex.explanation,
+              ex.bestMoveNotation ?? `${fromSq}→${toSq}`,
+            );
+          } else {
+            mistakesMade += 1;
+            const moveKey = `${fromSq}-${toSq}`;
+            const specificHint = ex.mistakeHints?.[moveKey];
+            const whyBad = specificHint
+              ? specificHint
+              : `Playing ${fromSq} → ${toSq} misses the ${ex.motif} pattern and gives Black time to defend or counter-attack.`;
+            showChessCoachNotice(
+              'mistake',
+              `⚠️ Mistake Notice (${fromSq} → ${toSq})`,
+              whyBad,
+              ex.defaultMistake ??
+                `Move your ${CHESS_PIECE_SYMBOLS[boardState[ex.from]] ?? 'piece'} from ${ex.from} to ${ex.to} (${ex.bestMoveNotation ?? ''}). Try it on the board!`,
+            );
+            renderChessBoard();
+          }
+        } else {
+          // Multi-Move Interactive "Play Yourself vs. Coach Bot"
+          const currentStep = sparSteps[sparMoveIndex];
+          if (!currentStep) return;
+
+          if (fromSq === currentStep.from && toSq === currentStep.to) {
+            if (sparMoveIndex + 1 < sparSteps.length) {
+              const prevReply = currentStep.opponentReplyText;
+              sparMoveIndex += 1;
+              const nextStep = sparSteps[sparMoveIndex];
+              boardState = { ...(nextStep.board ?? {}) };
+              lastMoveSquares = [fromSq, toSq];
+              renderChessBoard();
+              showChessCoachNotice(
+                'good',
+                `✓ Strong Move (${fromSq} → ${toSq})! Now Move ${sparMoveIndex + 1} of ${sparSteps.length}`,
+                `${prevReply} — ${nextStep.instruction}`,
+              );
+            } else {
+              boardState[toSq] = movingPiece;
+              delete boardState[fromSq];
+              lastMoveSquares = [fromSq, toSq];
+              renderChessBoard();
+              showChessCoachNotice(
+                'good',
+                `🏆 Combination Complete (${fromSq} → ${toSq})!`,
+                currentStep.opponentReplyText,
+              );
+              handleStepOutcome(
+                true,
+                `${currentStep.opponentReplyText} ${ex.explanation ?? ''}`,
+                `${fromSq}→${toSq}`,
+              );
+            }
+          } else {
+            mistakesMade += 1;
+            showChessCoachNotice(
+              'mistake',
+              `⚠️ Coach Notice: Why ${fromSq} → ${toSq} is a mistake here`,
+              `Playing ${fromSq} → ${toSq} lets Coach Bot escape the ${ex.motif ?? 'tactical'} pressure or counter-attack.`,
+              `${currentStep.mistakeCoach} (Your piece was returned so you can play the stronger move!)`,
+            );
+            renderChessBoard();
+          }
+        }
+      }
+
+      function renderChessBoard() {
+        const rows = CHESS_RANKS.map((rank, rIdx) =>
+          el(
+            'div',
+            { class: 'lp-chess-row' },
+            CHESS_FILES.map((file, fIdx) => {
+              const sq = `${file}${rank}`;
+              const pieceCode = boardState[sq] ?? null;
+              const isLight = (rIdx + fIdx) % 2 === 0;
+              const isSelected = selectedSquare === sq;
+              const isLastMove = lastMoveSquares.includes(sq);
+              const isWhitePiece = pieceCode?.startsWith('w');
+
+              return el(
+                'button',
+                {
+                  type: 'button',
+                  class: `lp-chess-sq ${isLight ? 'is-light' : 'is-dark'}${isSelected ? ' is-selected' : ''}${isLastMove ? ' is-last-move' : ''}${pieceCode ? (isWhitePiece ? ' has-white-piece' : ' has-black-piece') : ''}`,
+                  'aria-label': `Square ${sq}${pieceCode ? ` (${pieceCode})` : ''}`,
+                  onClick: () => handleSquareClick(sq),
+                },
+                [
+                  fIdx === 0
+                    ? el('span', { class: 'lp-chess-coord-rank', text: rank })
+                    : null,
+                  rIdx === 7
+                    ? el('span', { class: 'lp-chess-coord-file', text: file })
+                    : null,
+                  pieceCode
+                    ? el('span', {
+                        class: `lp-chess-piece ${isWhitePiece ? 'is-white' : 'is-black'}`,
+                        text: CHESS_PIECE_SYMBOLS[pieceCode] ?? pieceCode,
+                      })
+                    : null,
+                ],
+              );
+            }),
+          ),
+        );
+
+        render(
+          boardContainer,
+          el('div', { class: 'lp-chess-board', role: 'grid', 'aria-label': 'Interactive 8x8 Chessboard' }, rows),
+        );
+      }
+
+      renderChessBoard();
+
+      exerciseBody = el('div', { class: 'lp-exercise-body lp-chess-exercise-body' }, [
+        boardContainer,
+        coachNoticeSlot,
+      ]);
+    } else if (ex.type === 'multiple-choice') {
       let selectedOption = null;
       const optionButtons = [];
       const checkBtn = el('button', {
@@ -2382,7 +3402,7 @@ export function mountLearningPathLesson(
             el('span', { text: ` ${ex.sentenceAfter}` }),
           ]),
           ex.translationHint
-            ? el('p', { class: 'muted small', text: `Meaning: "${ex.translationHint}"` })
+            ? el('p', { class: 'muted small', text: `Context: "${ex.translationHint}"` })
             : null,
         ]),
         el('div', { class: 'lp-word-bank' }, optionBtns),
@@ -2392,18 +3412,18 @@ export function mountLearningPathLesson(
       const chosenIndices = [];
       const answerArea = el('div', {
         class: 'lp-answer-tray',
-        'aria-label': 'Your built sentence',
+        'aria-label': 'Your built answer',
       });
       const bankArea = el('div', {
         class: 'lp-word-bank',
-        'aria-label': 'Available word tiles',
+        'aria-label': 'Available tiles',
       });
 
       const checkBtn = el('button', {
         type: 'button',
         class: 'primary lp-check-btn',
         disabled: 'disabled',
-        text: 'Check Sentence',
+        text: 'Check Answer',
         onClick: () => {
           if (chosenIndices.length === 0 || stepLocked) return;
           checkBtn.hidden = true;
@@ -2422,7 +3442,7 @@ export function mountLearningPathLesson(
             answerArea,
             el('span', {
               class: 'muted small lp-tray-placeholder',
-              text: 'Tap word tiles below in order to build your translation...',
+              text: 'Tap tiles below in order to build your answer...',
             }),
           );
         } else {
@@ -2433,7 +3453,7 @@ export function mountLearningPathLesson(
                 type: 'button',
                 class: 'lp-word-tile is-placed',
                 text: ex.tokens[tokenIdx],
-                'aria-label': `Remove "${ex.tokens[tokenIdx]}" from sentence`,
+                'aria-label': `Remove "${ex.tokens[tokenIdx]}"`,
                 onClick: () => {
                   if (stepLocked) return;
                   chosenIndices.splice(pos, 1);
@@ -2488,6 +3508,10 @@ export function mountLearningPathLesson(
       }
 
       const gridWrap = el('div', { class: 'lp-match-grid' });
+      const matchHintSlot = el('p', {
+        class: 'muted small',
+        text: 'Tap an item on the left, then tap its matching partner on the right.',
+      });
 
       function tryMatch() {
         if (selectedLeftIdx === null || selectedRightIdx === null) return;
@@ -2495,20 +3519,18 @@ export function mountLearningPathLesson(
           matchedSet.add(selectedLeftIdx);
           selectedLeftIdx = null;
           selectedRightIdx = null;
+          matchHintSlot.textContent = `✓ Matched ${matchedSet.size} of ${pairs.length} pairs!`;
           renderMatchColumns();
           if (matchedSet.size === pairs.length) {
             handleStepOutcome(true, ex.explanation, '');
           }
         } else {
-          hearts = Math.max(0, hearts - 1);
-          const headerHearts = container.querySelector('.lp-hearts-wrap');
-          if (headerHearts) render(headerHearts, renderheartsBar());
+          mistakesMade += 1;
+          const expectedPartner = pairs[selectedLeftIdx]?.right ?? '';
+          matchHintSlot.textContent = `💡 Not a match — "${pairs[selectedLeftIdx]?.left}" pairs with "${expectedPartner}". Try again!`;
           selectedLeftIdx = null;
           selectedRightIdx = null;
           renderMatchColumns();
-          if (hearts <= 0) {
-            renderSummaryScreen(false);
-          }
         }
       }
 
@@ -2561,10 +3583,7 @@ export function mountLearningPathLesson(
       renderMatchColumns();
 
       exerciseBody = el('div', { class: 'lp-exercise-body' }, [
-        el('p', {
-          class: 'muted small',
-          text: `Tap a ${course.targetLanguageLabel} item on the left, then tap its matching translation on the right.`,
-        }),
+        matchHintSlot,
         gridWrap,
       ]);
     }
@@ -2572,7 +3591,7 @@ export function mountLearningPathLesson(
     render(
       container,
       el('section', { class: 'lp-lesson-runner' }, [
-        // Lesson Top Bar: Quit, Progress Bar, Hearts, Infinite Time Badge
+        // Lesson Top Bar: Exit, Progress Bar, Coaching Badge, Infinite Time Badge
         el('div', { class: 'lp-lesson-topbar' }, [
           el('button', {
             type: 'button',
@@ -2580,14 +3599,23 @@ export function mountLearningPathLesson(
             text: '✕ Exit Lesson',
             onClick: () => onAbandon(),
           }),
-          el('div', { class: 'lp-progress-track', 'aria-label': `Exercise ${stepIndex + 1} of ${exercises.length}` }, [
-            el('div', { class: 'lp-progress-fill', style: `width: ${progressPct}%;` }),
-          ]),
-          el('div', { class: 'lp-hearts-wrap' }, [renderheartsBar()]),
+          el(
+            'div',
+            {
+              class: 'lp-progress-track',
+              'aria-label': `Exercise ${stepIndex + 1} of ${exercises.length}`,
+            },
+            [el('div', { class: 'lp-progress-fill', style: `width: ${progressPct}%;` })],
+          ),
+          el('span', {
+            class: 'badge badge-accent',
+            title: 'No lives lost on mistakes — learn with explanations',
+            text: '💡 Coaching Mode',
+          }),
           el('span', { class: 'badge', title: 'Unlimited time for learning', text: '∞ Time' }),
         ]),
 
-        // Grammar Tip Bar
+        // Tip Bar
         el('div', { class: 'lp-lesson-tip-bar' }, [
           el('span', { class: 'badge badge-accent', text: `${course.flag} ${lesson.title}` }),
           el('span', { class: 'muted small', text: `💡 Tip: ${lesson.tip}` }),
@@ -2597,7 +3625,7 @@ export function mountLearningPathLesson(
         el('div', { class: 'lp-exercise-card' }, [
           el('span', {
             class: 'section-label',
-            text: `Exercise ${stepIndex + 1} of ${exercises.length}`,
+            text: `Step ${stepIndex + 1} of ${exercises.length}`,
           }),
           el('h2', { class: 'lp-exercise-prompt', text: ex.prompt }),
           exerciseBody,
