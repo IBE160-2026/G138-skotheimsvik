@@ -431,3 +431,37 @@ Brukeren presiserte to ting:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-07 kl. 22:50 — S3lDan1PS
+
+### Oppgave
+Brukeren ga tilbakemelding på de fire Learning Path-temaene:
+- Sjakk-temaet var godkjent (`"the chess theme is okay"`).
+- De tre andre måtte gjøres helt om (`"the other ones are really really bad"`):
+  1. **Code & Logic (`code-logic`):** Gjør det om til et autentisk **Command Window** (`cmd.exe` / kommandovindu med tittellinje, `─ □ ✕`-knapper, kølsvart terminal og blinkende ledetekst).
+  2. **Language Learning (`language-learning`):** Vis ekte **flagg i bakgrunnen** (Windows støtter ikke Unicode-flagg-emojier og viste tidligere bare bokstavene `GB`, `NO` osv. i stedet for faktiske flagg).
+  3. **Eras of World History (`world-history`):** Ikke bare gjør bakgrunnen oransje; lag et eget visuelt tema og **skreddersydde illustrasjoner** av det brukeren faktisk lærer om for hver historiske epoke når brukeren når dem.
+
+### Plan
+- Lage `buildCountryFlagSvg(langId)` i `src/ui/views.js` som tegner ekte 90×60 vektor-flagg i SVG for alle 12 støttede språk (`en`, `no`, `sv`, `da`, `fr`, `it`, `de`, `es`, `nl`, `pl`, `pt`, `ar`), og bruke disse i både fullskjermsbakgrunnen (`.lp-vp-flags-wall`), kort-mosaikken (`.lp-flags-mosaic`) og flaggstripen.
+- Gjøre om `code-logic`-temaet (`lp-theme-vscode` / `body[data-lp-theme="vscode"]`) til et klassisk **Command Window**:
+  - Tittellinje (`C:\> Administrator: Command Prompt — python hello.py`) med minimer/maksimer/lukk-knapper (`─ □ ✕`).
+  - Terminalutskrift (`Microsoft Windows [Version 10.0.22631.4317]` + `C:\Users\Developer\LearningHub\python> python hello.py --level=1 █`) med blinkende blokk-markør og kølsvart konsollstil.
+- Utvide `HISTORY_ERA_PALETTES` til alle `visualType`-verdier på tvers av de 80 historienivåene (med distinkte ikke-oransje fargepaletter som midnattsblå stjernehimmel `#0c1222` for istid/forhistorie, smaragdgrønn elvedal `#052e16` for jordbruksrevolusjonen, indigo/gull `#1e1b4b` for Egypt/Mesopotamia, karmosinrød/gull `#450a0a` for Romerriket osv.) og bygge `getHistorySceneElements(visualType, accent)` som tegner detaljerte, flerlagde SVG-illustrasjoner for hver epoke (fjell, stjernehimmel, mammut og leirbål; elv, hveteåker og leirsteinslandsby; Giza-pyramidene og ziggurat; gresk Parthenon-tempel; romersk akvedukt og Colosseum; vikingskip/karavell; damplokomotiv på jernbro; Apollo-rakett, måne og Saturn; globalt fibernettverk m.m.).
+- Verifisere alle tre nye temaer med skjermbilder i nettleseren, kjøre `npm test`, oppdatere sesjonsloggen og pushe til GitHub (`origin main`).
+
+### Resultat
+- **Ekte grafiske SVG-flagg i bakgrunnen for Language Learning (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - `buildCountryFlagSvg(langId)` tegner sylskarpe SVG-flagg for Storbritannia, Norge, Sverige, Danmark, Frankrike, Italia, Tyskland, Spania, Nederland, Polen, Portugal og Den arabiske liga, slik at hele nettsidebakgrunnen viser ekte fargerike flagg også på Windows.
+- **Klassisk Command Window-tema for Code & Logic (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - Hele skjermen og leksjonsrammen ser nå ut som et ekte kommandovindu (`C:\> Administrator: Command Prompt`) med `─ □ ✕`-knapper, Consolas/monospaced terminalfont, grønn kommandolinje (`C:\Users\Developer\LearningHub\...>`) og blinkende markør (`█`).
+- **Skreddersydde epoke-illustrasjoner og fargepaletter for Eras of World History (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - Fikset at Nivå 1 ikke lenger er oransje, og la til `getHistorySceneElements(visualType, accent)` med detaljerte SVG-illustrasjoner i både fullskjermsbakgrunnen, epoke-banneret og leksjonskortet som endrer seg etter hva brukeren lærer om på hvert nivå.
+- **Tester (`tests/trainers.test.js`):**
+  - Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
+
+### Åpne punkter
+- Ingen.

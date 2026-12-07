@@ -622,8 +622,8 @@ export function learningPathHubView({
       themeCaption = '♟️ Chessboard Theme';
     } else if (mode.id === 'code-logic') {
       const codeCourse = learningPath.getModeCourse?.('code-logic', activeCodeLangId);
-      badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + VS Code Tasks`;
-      themeCaption = '💻 VS Code Theme';
+      badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + Command Terminal`;
+      themeCaption = '⌨️ Command Window Theme';
     }
 
     return el(
@@ -1918,19 +1918,14 @@ export function learningPathView({
       // Atmospheric Flags Backdrop when theme is enabled
       isThemeEnabled
         ? el('div', { class: 'lp-theme-backdrop lp-flags-backdrop', 'aria-hidden': 'true' }, [
-            el('div', { class: 'lp-flags-floating-pair' }, [
-              el('span', { class: 'lp-flag-orb lp-flag-orb-source', text: course.sourceLanguageFlag }),
-              el('span', { class: 'lp-flag-orb-bridge', text: '⇄' }),
-              el('span', { class: 'lp-flag-orb lp-flag-orb-target', text: course.flag }),
-            ]),
             el(
               'div',
               { class: 'lp-flags-mosaic' },
-              Array.from({ length: 48 }, (_, i) => {
+              Array.from({ length: 24 }, (_, i) => {
                 const l = allLanguages[i % allLanguages.length];
                 return el('span', {
                   class: `lp-mosaic-flag${l.id === activeLangId || l.id === sourceLangId ? ' is-featured' : ''}`,
-                  text: l.flag,
+                  html: buildCountryFlagSvg(l.id),
                 });
               }),
             ),
@@ -1941,9 +1936,9 @@ export function learningPathView({
       isThemeEnabled
         ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-flags' }, [
             el('div', { class: 'lp-atmosphere-left' }, [
-              el('span', { class: 'lp-atmosphere-badge', text: '🏳️ Active Flags Backdrop' }),
+              el('span', { class: 'lp-atmosphere-badge', text: '🏳️ World Flags Theme' }),
               el('strong', {
-                text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} (${course.sourceLanguageNativeName}) → ${course.flag} ${course.shortName} (${course.nativeName})`,
+                text: `${course.sourceLanguageName} (${course.sourceLanguageNativeName}) → ${course.shortName} (${course.nativeName})`,
               }),
             ]),
             el(
@@ -1953,7 +1948,7 @@ export function learningPathView({
                 el('span', {
                   class: `lp-strip-flag${lang.id === activeLangId ? ' is-target' : lang.id === sourceLangId ? ' is-source' : ''}`,
                   title: `${lang.name} (${lang.nativeName})`,
-                  text: lang.flag,
+                  html: buildCountryFlagSvg(lang.id),
                 }),
               ),
             ),
@@ -2289,32 +2284,66 @@ export function learningPathView({
  * - Mastered concepts / era notes / tactical motifs sidebar
  */
 const HISTORY_ERA_PALETTES = Object.freeze({
-  'cave-fire': ['#1c1917', '#ea580c', '#fbbf24', '🔥', 'Paleolithic Fire & Early Humanity'],
-  'fertile-crescent': ['#064e3b', '#10b981', '#fde047', '🌾', 'Neolithic Agricultural Dawn'],
-  'ziggurat-nile': ['#78350f', '#f59e0b', '#fef08a', '🏺', 'River Valley Civilizations'],
-  'indus-bronze': ['#1e3a8a', '#38bdf8', '#f97316', '🛞', 'Bronze Age Trade & Citadels'],
-  'iron-script': ['#312e81', '#818cf8', '#e0e7ff', '📜', 'Iron Age & Alphabetic Scripts'],
-  'athens-parthenon': ['#0c4a6e', '#38bdf8', '#f8fafc', '🏛️', 'Classical Antiquity & Philosophy'],
-  'roman-aqueduct': ['#7f1d1d', '#ef4444', '#fde047', '🦅', 'Imperial Rome & Engineering'],
-  'silk-road': ['#581c87', '#c084fc', '#fde047', '🐪', 'Silk Road & Transcontinental Exchange'],
-  'astrolabe-baghdad': ['#065f46', '#34d399', '#fde047', '🔭', 'Golden Age of Scholarship'],
-  'viking-castle': ['#1e293b', '#64748b', '#93c5fd', '⚔️', 'Medieval Realms & Seafarers'],
-  'gutenberg-press': ['#451a03', '#d97706', '#fef3c7', '📖', 'Renaissance & Printing Revolution'],
-  'caravel-compass': ['#0f172a', '#0284c7', '#bae6fd', '🧭', 'Age of Oceanic Exploration'],
-  'newton-prism': ['#1e1b4b', '#6366f1', '#fde047', '🔬', 'Scientific Revolution'],
-  'enlightenment-liberty': ['#172554', '#3b82f6', '#fef08a', '🗽', 'Age of Enlightenment & Revolutions'],
-  'steam-locomotive': ['#27272a', '#f97316', '#fde047', '🚂', 'Industrial Steam Era'],
-  'trench-biplane': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️', 'Early 20th Century Global Conflict'],
-  'trench-warfare': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️', 'World War Era'],
-  'radar-un': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐', 'Mid-20th Century & Global Institutions'],
-  'radar-globe': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐', 'Global Diplomacy & Cold War'],
-  'apollo-moon': ['#090d16', '#38bdf8', '#f8fafc', '🚀', 'Space Age & Lunar Exploration'],
-  'berlin-web': ['#0f172a', '#22d3ee', '#a7f3d0', '🕸️', 'Digital & Information Age'],
-  'ai-future-earth': ['#022c22', '#10b981', '#6ee7b7', '🤖', '21st Century Frontier'],
-  'americas-pyramid': ['#422006', '#d97706', '#fde047', '🌽', 'Pre-Columbian Civilizations of the Americas'],
-  'africa-caravan': ['#78350f', '#eab308', '#fef08a', '👑', 'African Kingdoms & Gold Routes'],
-  'east-asia-pagoda': ['#7f1d1d', '#f43f5e', '#fde047', '🏮', 'Dynastic East Asia'],
-  'medicine-helix': ['#064e3b', '#14b8a6', '#99f6e4', '🧬', 'Modern Science & Genomics'],
+  'cave-fire': ['#0c1222', '#1e293b', '#38bdf8', '🏔️', 'Ice Age Stars, Cave Art & Campfire'],
+  'fertile-crescent': ['#052e16', '#15803d', '#fde047', '🌾', 'Lush River Valleys & First Wheat Fields'],
+  'neolithic-wheat': ['#052e16', '#15803d', '#fde047', '🌾', 'Neolithic Farming Villages'],
+  'neolithic-hearth': ['#052e16', '#15803d', '#fde047', '🏺', 'Early Pottery & Village Hearths'],
+  'ziggurat': ['#172554', '#0284c7', '#fcd34d', '🏛️', 'Mesopotamian Ziggurats & Tigris-Euphrates'],
+  'ziggurat-nile': ['#172554', '#0284c7', '#fcd34d', '🏺', 'Cradles of River Civilization'],
+  'river-civilizations': ['#0c4a6e', '#0284c7', '#fde047', '⛵', 'Ancient River Harbors & Irrigation'],
+  'pyramids-nile': ['#1e1b4b', '#1d4ed8', '#fbbf24', '🔺', 'Giza Pyramids & Starry Nile Delta'],
+  'indus-china': ['#064e3b', '#0d9488', '#fde047', '🏯', 'Mohenjo-daro & Shang Bronze Vessels'],
+  'indus-bronze': ['#064e3b', '#0d9488', '#fde047', '🛞', 'Bronze Age Trade & Citadels'],
+  'iron-script': ['#1e1b4b', '#4338ca', '#e0e7ff', '📜', 'Phoenician Ships & Alphabetic Scrolls'],
+  'parthenon': ['#0c4a6e', '#0284c7', '#f8fafc', '🏛️', 'Classical Athens & The Acropolis'],
+  'athens-parthenon': ['#0c4a6e', '#0284c7', '#f8fafc', '🏛️', 'Classical Greece & Philosophy'],
+  'ancient-greece': ['#0c4a6e', '#0369a1', '#bae6fd', '🏛️', 'Aegean Palaces & Maritime Greece'],
+  'colosseum-aqueduct': ['#450a0a', '#991b1b', '#fde047', '🦅', 'Roman Colosseum & Stone Aqueducts'],
+  'roman-aqueduct': ['#450a0a', '#991b1b', '#fde047', '🦅', 'Imperial Rome & Aqueduct Arches'],
+  'pax-romana': ['#450a0a', '#b91c1c', '#fcd34d', '🏛️', 'Pax Romana & Mediterranean Roads'],
+  'persian-crossroads': ['#1e1b4b', '#4f46e5', '#fde047', '👑', 'Persepolis & Royal Road Caravans'],
+  'silk-road': ['#2e1065', '#6d28d9', '#fde047', '🐪', 'Silk Road Oases & Mountain Caravans'],
+  'silk-road-caravan': ['#2e1065', '#6d28d9', '#fde047', '🐪', 'Trans-Eurasian Silk Road Trade'],
+  'astrolabe-baghdad': ['#022c22', '#059669', '#fde047', '🔭', 'House of Wisdom, Domes & Star Charts'],
+  'islamic-golden-age': ['#022c22', '#059669', '#fde047', '🕌', 'Scholars, Optics & Star Observatories'],
+  'viking-longship': ['#090d16', '#0f766e', '#6ee7b7', '⛵', 'Northern Lights, Fjords & Viking Longships'],
+  'viking-castle': ['#0f172a', '#334155', '#93c5fd', '🏰', 'Medieval Stone Castles & Cathedrals'],
+  'americas-mali': ['#064e3b', '#16a34a', '#fde047', '👑', 'Tenochtitlan Temples & Timbuktu Towers'],
+  'americas-pyramid': ['#064e3b', '#15803d', '#fde047', '🌽', 'Maya & Aztec Step Pyramids'],
+  'americas-precolumbian': ['#064e3b', '#0d9488', '#fde047', '🗿', 'Andean Peaks & Mesoamerican Monuments'],
+  'africa-caravan': ['#1e1b4b', '#4338ca', '#fcd34d', '👑', 'Great Zimbabwe & Trans-Saharan Gold Routes'],
+  'east-asia-pagoda': ['#3b0764', '#be123c', '#fde047', '🏮', 'Imperial Pagodas & Blossom Mountains'],
+  'east-asian-print': ['#1e293b', '#0f766e', '#99f6e4', '📜', 'Song/Tang Pagodas & Woodblock Printing'],
+  'indian-ocean-monsoon': ['#0c4a6e', '#0284c7', '#fde047', '⛵', 'Indian Ocean Monsoon Dhows & Spice Ports'],
+  'printing-press': ['#1e1b4b', '#6d28d9', '#fef08a', '📖', 'Renaissance Domes & Gutenberg Press'],
+  'gutenberg-press': ['#1e1b4b', '#6d28d9', '#fef08a', '📖', 'Renaissance & Printing Revolution'],
+  'renaissance-press': ['#1e1b4b', '#6d28d9', '#fef08a', '🎨', 'Florentine Domes & Movable Type'],
+  'renaissance-Dome': ['#1e1b4b', '#6d28d9', '#fef08a', '🏛️', 'Brunelleschi’s Dome & Renaissance Art'],
+  'colombian-ships': ['#082f49', '#0369a1', '#bae6fd', '🧭', 'Ocean Caravels & Compass Navigation'],
+  'caravel-compass': ['#082f49', '#0369a1', '#bae6fd', '🧭', 'Age of Oceanic Exploration'],
+  'telescope-orbit': ['#090d16', '#312e81', '#fde047', '🔭', 'Galileo’s Telescope & Planetary Orbits'],
+  'newton-prism': ['#090d16', '#312e81', '#fde047', '🔬', 'Newton’s Prism & Celestial Mechanics'],
+  'scientific-observatory': ['#090d16', '#1e3a8a', '#93c5fd', '🔭', 'Observatory Domes & Scientific Instruments'],
+  'enlightenment-quill': ['#172554', '#1d4ed8', '#fef08a', '🗽', 'Enlightenment Salons & Constitutional Liberty'],
+  'enlightenment-salon': ['#172554', '#1d4ed8', '#fef08a', '📜', 'Age of Reason & Democratic Charters'],
+  'enlightenment-liberty': ['#172554', '#1d4ed8', '#fef08a', '🗽', 'Age of Enlightenment & Revolutions'],
+  'steam-locomotive': ['#0f172a', '#334155', '#38bdf8', '🚂', 'Iron Bridges, Steam Locomotives & Railways'],
+  'industrial-steam': ['#0f172a', '#334155', '#38bdf8', '⚙️', 'Steam Engines, Mills & Iron Viaducts'],
+  'lightbulb-telegraph': ['#090d16', '#1e3a8a', '#fde047', '💡', 'Electric City Skylines & Telegraph Lines'],
+  'biplane-poppy': ['#1e293b', '#475569', '#f43f5e', '✈️', 'Biplanes, Searchlights & Flanders Poppies'],
+  'trench-biplane': ['#1e293b', '#475569', '#f43f5e', '✈️', 'Early 20th Century Aviation & Conflict'],
+  'trench-warfare': ['#1e293b', '#475569', '#f43f5e', '✈️', 'World War Era'],
+  'radar-globe': ['#082f49', '#0284c7', '#7dd3fc', '🌐', 'Radar Domes & Global United Nations'],
+  'radar-un': ['#082f49', '#0284c7', '#7dd3fc', '🌐', 'United Nations & Post-War Reconstruction'],
+  'united-nations-hall': ['#082f49', '#0284c7', '#7dd3fc', '🕊️', 'International Law & Global Diplomacy'],
+  'apollo-moon': ['#030712', '#1e1b4b', '#38bdf8', '🚀', 'Saturn V Launch, Moon Lander & Earthrise'],
+  'space-apollo': ['#030712', '#1e1b4b', '#38bdf8', '🌕', 'Orbital Satellites & Deep Space Probes'],
+  'berlin-web': ['#042f2e', '#0f766e', '#2dd4bf', '🌐', 'Open Berlin Gate & Global Fiber-Optic Web'],
+  'digital-web': ['#042f2e', '#0f766e', '#2dd4bf', '💻', 'Submarine Cables & The World Wide Web'],
+  'medicine-helix': ['#022c22', '#0d9488', '#5eead4', '🧬', 'DNA Double Helix & Modern Medicine'],
+  'pasteur-lab': ['#022c22', '#0d9488', '#5eead4', '🔬', 'Microbiology, Vaccines & Laboratory Science'],
+  'cosmic-dawn': ['#030712', '#311042', '#c084fc', '🌌', 'Spiral Galaxies, Nebulae & Cosmic Dawn'],
+  'ai-future-earth': ['#022c22', '#059669', '#34d399', '🤖', 'Wind Turbines, Solar Grids & AI Networks'],
 });
 
 function getHistoryEraVisualMeta(lesson) {
@@ -2411,7 +2440,7 @@ export function learningPathModeView({
   const themeButtonLabel = isChessMode
     ? `♟️ Chessboard Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
     : isCodeMode
-      ? `💻 VS Code Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
+      ? `⌨️ Command Window Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
       : `🏛️ Current Era Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`;
 
   const sectionStyle =
@@ -2462,68 +2491,67 @@ export function learningPathModeView({
           ])
         : null,
 
-      isThemeEnabled && isCodeMode
-        ? el('div', { class: 'lp-theme-backdrop lp-vscode-backdrop', 'aria-hidden': 'true' }, [
-            el('div', { class: 'lp-vscode-watermark-code' }, [
-              el('span', { text: `// ${course.nativeName} · VS Code Workspace` }),
-              el('span', { text: `01  import { mastery } from "${course.id}";` }),
-              el('span', { text: `02  const level = ${Math.min(allLessons.length, completedCount + 1)};` }),
-              el('span', { text: `03  run("${course.runCmd}");` }),
-            ]),
-          ])
-        : null,
-
       isThemeEnabled && isHistoryMode && eraMeta
         ? el('div', { class: 'lp-theme-backdrop lp-era-backdrop', 'aria-hidden': 'true' }, [
             el('div', {
               class: 'lp-era-backdrop-svg',
               html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
             }),
-            el('span', { class: 'lp-era-watermark-icon', text: eraMeta.icon }),
           ])
         : null,
 
       // Mode-Specific Top Chrome / Live Atmosphere Banner when Theme is Enabled
       isThemeEnabled && isCodeMode
-        ? el('div', { class: 'lp-vscode-window-chrome', 'aria-label': 'VS Code Theme Header' }, [
-            el('div', { class: 'lp-vscode-window-dots', 'aria-hidden': 'true' }, [
-              el('span', { class: 'lp-vscode-dot is-close' }),
-              el('span', { class: 'lp-vscode-dot is-min' }),
-              el('span', { class: 'lp-vscode-dot is-max' }),
+        ? el('div', { class: 'lp-cmd-window-bar', 'aria-label': 'Command Prompt Header' }, [
+            el('div', { class: 'lp-cmd-title-left' }, [
+              el('span', { class: 'lp-cmd-icon', 'aria-hidden': 'true', text: 'C:\\>' }),
+              el('strong', {
+                text: `Administrator: Command Prompt — ${course.runCmd}`,
+              }),
             ]),
-            el('div', { class: 'lp-vscode-tabs' }, [
-              el('div', { class: 'lp-vscode-tab is-active' }, [
-                el('span', { text: course.flag }),
-                el('strong', { text: course.nativeName }),
-                el('span', { class: 'lp-vscode-tab-dot', text: '●' }),
-              ]),
-              el('div', { class: 'lp-vscode-tab' }, [
-                el('span', { text: '📄' }),
-                el('span', { text: `level_${Math.min(allLessons.length, completedCount + 1)}.md` }),
-              ]),
+            el('div', { class: 'lp-cmd-win-controls', 'aria-hidden': 'true' }, [
+              el('span', { class: 'lp-cmd-ctrl', text: '─' }),
+              el('span', { class: 'lp-cmd-ctrl', text: '□' }),
+              el('span', { class: 'lp-cmd-ctrl is-close', text: '✕' }),
             ]),
-            el('div', { class: 'lp-vscode-status-pill' }, [
-              el('span', { text: `⚡ ${course.runCmd}` }),
-              el('span', { class: 'lp-vscode-branch', text: '⎇ main · UTF-8' }),
+          ])
+        : null,
+
+      isThemeEnabled && isCodeMode
+        ? el('div', { class: 'lp-cmd-shell-output', 'aria-hidden': 'true' }, [
+            el('div', {
+              class: 'lp-cmd-line is-muted',
+              text: 'Microsoft Windows [Version 10.0.22631.4317] · LearningHub Command Shell',
+            }),
+            el('div', { class: 'lp-cmd-line' }, [
+              el('span', {
+                class: 'lp-cmd-prompt-path',
+                text: `C:\\Users\\Developer\\LearningHub\\${course.id}> `,
+              }),
+              el('span', {
+                class: 'lp-cmd-typed',
+                text: `${course.runCmd} --level=${Math.min(allLessons.length, completedCount + 1)}`,
+              }),
+              el('span', { class: 'lp-cmd-cursor', text: '█' }),
             ]),
           ])
         : null,
 
       isThemeEnabled && isHistoryMode && eraMeta
-        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-era' }, [
-            el('div', { class: 'lp-atmosphere-left' }, [
+        ? el('div', { class: 'lp-era-scene-banner' }, [
+            el('div', {
+              class: 'lp-era-scene-art',
+              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
+            }),
+            el('div', { class: 'lp-era-scene-caption' }, [
               el('span', {
                 class: 'lp-atmosphere-badge',
-                text: `${eraMeta.icon} Current Era Backdrop · Level ${eraMeta.levelNumber}`,
+                text: `${eraMeta.icon} Era Theme · Level ${eraMeta.levelNumber} of ${allLessons.length}`,
               }),
               el('strong', {
                 text: `${eraMeta.eraSpan} — ${eraMeta.eraTitle} (${eraMeta.atmosphereLabel})`,
               }),
             ]),
-            el('span', {
-              class: 'muted small',
-              text: 'Background evolves automatically as you advance through history!',
-            }),
           ])
         : null,
 
@@ -3040,57 +3068,338 @@ function buildChessPieceSvg(pieceCode) {
 const CHESS_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const CHESS_RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
+function buildCountryFlagSvg(langId) {
+  const id = String(langId || 'en').toLowerCase();
+  let body = '';
+  if (id === 'no') {
+    body = `
+      <rect width="90" height="60" fill="#ba0c2f"/>
+      <rect x="24" y="0" width="14" height="60" fill="#ffffff"/>
+      <rect x="0" y="23" width="90" height="14" fill="#ffffff"/>
+      <rect x="27" y="0" width="8" height="60" fill="#00205b"/>
+      <rect x="0" y="26" width="90" height="8" fill="#00205b"/>
+    `;
+  } else if (id === 'sv') {
+    body = `
+      <rect width="90" height="60" fill="#006aa7"/>
+      <rect x="25" y="0" width="12" height="60" fill="#fecc02"/>
+      <rect x="0" y="24" width="90" height="12" fill="#fecc02"/>
+    `;
+  } else if (id === 'da') {
+    body = `
+      <rect width="90" height="60" fill="#c8102e"/>
+      <rect x="25" y="0" width="10" height="60" fill="#ffffff"/>
+      <rect x="0" y="25" width="90" height="10" fill="#ffffff"/>
+    `;
+  } else if (id === 'fr') {
+    body = `
+      <rect width="30" height="60" x="0" fill="#002395"/>
+      <rect width="30" height="60" x="30" fill="#ffffff"/>
+      <rect width="30" height="60" x="60" fill="#ed2939"/>
+    `;
+  } else if (id === 'it') {
+    body = `
+      <rect width="30" height="60" x="0" fill="#009246"/>
+      <rect width="30" height="60" x="30" fill="#ffffff"/>
+      <rect width="30" height="60" x="60" fill="#ce2b37"/>
+    `;
+  } else if (id === 'de') {
+    body = `
+      <rect width="90" height="20" y="0" fill="#111111"/>
+      <rect width="90" height="20" y="20" fill="#dd0000"/>
+      <rect width="90" height="20" y="40" fill="#ffce00"/>
+    `;
+  } else if (id === 'es') {
+    body = `
+      <rect width="90" height="15" y="0" fill="#aa151b"/>
+      <rect width="90" height="30" y="15" fill="#f1bf00"/>
+      <rect width="90" height="15" y="45" fill="#aa151b"/>
+      <circle cx="26" cy="30" r="6" fill="#aa151b"/>
+    `;
+  } else if (id === 'nl') {
+    body = `
+      <rect width="90" height="20" y="0" fill="#ae1c28"/>
+      <rect width="90" height="20" y="20" fill="#ffffff"/>
+      <rect width="90" height="20" y="40" fill="#21468b"/>
+    `;
+  } else if (id === 'pl') {
+    body = `
+      <rect width="90" height="30" y="0" fill="#ffffff"/>
+      <rect width="90" height="30" y="30" fill="#dc143c"/>
+    `;
+  } else if (id === 'pt') {
+    body = `
+      <rect width="36" height="60" x="0" fill="#006600"/>
+      <rect width="54" height="60" x="36" fill="#ff0000"/>
+      <circle cx="36" cy="30" r="10" fill="#ffcc00"/>
+      <circle cx="36" cy="30" r="6" fill="#ffffff"/>
+    `;
+  } else if (id === 'ar') {
+    body = `
+      <rect width="90" height="60" fill="#006c35"/>
+      <rect x="20" y="22" width="50" height="7" rx="3" fill="#ffffff" opacity="0.9"/>
+      <rect x="28" y="36" width="34" height="4" rx="2" fill="#ffffff"/>
+    `;
+  } else {
+    // 'en' Union Jack
+    body = `
+      <rect width="90" height="60" fill="#012169"/>
+      <path d="M0,0 L90,60 M90,0 L0,60" stroke="#ffffff" stroke-width="12"/>
+      <path d="M0,0 L90,60 M90,0 L0,60" stroke="#c8102e" stroke-width="6"/>
+      <rect x="37" y="0" width="16" height="60" fill="#ffffff"/>
+      <rect x="0" y="22" width="90" height="16" fill="#ffffff"/>
+      <rect x="40" y="0" width="10" height="60" fill="#c8102e"/>
+      <rect x="0" y="25" width="90" height="10" fill="#c8102e"/>
+    `;
+  }
+  return `<svg class="lp-flag-svg" viewBox="0 0 90 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+}
+
+function getHistorySceneElements(visualType = 'cave-fire', accent = '#38bdf8') {
+  const t = String(visualType || 'cave-fire');
+  // Stars common layer
+  const stars = `
+    <g fill="#ffffff" opacity="0.55">
+      <circle cx="70" cy="22" r="1.4"/><circle cx="155" cy="34" r="1.8"/><circle cx="240" cy="18" r="1.2"/>
+      <circle cx="330" cy="28" r="1.6"/><circle cx="420" cy="16" r="1.5"/><circle cx="540" cy="26" r="1.3"/>
+      <circle cx="640" cy="20" r="1.7"/><circle cx="750" cy="32" r="1.4"/><circle cx="860" cy="18" r="1.6"/>
+      <circle cx="960" cy="28" r="1.3"/><circle cx="1080" cy="22" r="1.8"/>
+    </g>
+  `;
+
+  if (t === 'cave-fire') {
+    // Prehistoric starry mountains, mammoth silhouette, pine trees, glowing campfire
+    return `
+      ${stars}
+      <path d="M80 42 C180 18, 290 58, 410 30 C520 8, 660 48, 790 25" stroke="#38bdf8" stroke-width="4" opacity="0.28" fill="none"/>
+      <polygon points="0,190 0,105 130,52 250,115 390,44 530,118 680,58 830,122 980,62 1120,115 1200,82 1200,190" fill="rgba(15,23,42,0.75)"/>
+      <polygon points="0,190 90,120 210,152 340,95 490,150 640,98 790,148 940,102 1090,148 1200,118 1200,190" fill="rgba(30,41,59,0.85)"/>
+      <!-- Mammoth silhouette on ridge -->
+      <g transform="translate(250,96) scale(0.85)" fill="#090d16">
+        <ellipse cx="45" cy="28" rx="28" ry="20"/>
+        <circle cx="20" cy="22" r="14"/>
+        <path d="M10 26 Q -6 38 4 46" stroke="#090d16" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M12 30 Q -12 28 -8 16" stroke="#fef08a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <rect x="24" y="42" width="7" height="18" rx="2"/><rect x="36" y="44" width="7" height="16" rx="2"/>
+        <rect x="52" y="44" width="7" height="16" rx="2"/><rect x="63" y="42" width="7" height="18" rx="2"/>
+      </g>
+      <!-- Glowing Paleolithic Campfire -->
+      <g transform="translate(760,112)">
+        <circle cx="30" cy="26" r="42" fill="#f59e0b" opacity="0.18">
+          <animate attributeName="r" values="36;48;36" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="10" y="44" width="40" height="7" rx="3" transform="rotate(-12 30 47)" fill="#78350f"/>
+        <rect x="10" y="44" width="40" height="7" rx="3" transform="rotate(12 30 47)" fill="#92400e"/>
+        <path d="M30 6 C14 22, 16 40, 30 46 C44 40, 46 22, 30 6 Z" fill="#f97316"/>
+        <path d="M30 16 C21 26, 22 39, 30 44 C38 39, 39 26, 30 16 Z" fill="#fde047"/>
+      </g>
+    `;
+  }
+
+  if (t === 'fertile-crescent' || t === 'neolithic-wheat' || t === 'neolithic-hearth') {
+    // Rising sun over river valley, irrigated fields, mud-brick houses, golden wheat stalks
+    return `
+      <circle cx="920" cy="64" r="38" fill="#fde047" opacity="0.85"/>
+      <circle cx="920" cy="64" r="56" fill="#fde047" opacity="0.22"/>
+      <path d="M0 135 Q 240 95 520 128 T 1200 112 L 1200 190 L 0 190 Z" fill="rgba(6,78,59,0.85)"/>
+      <!-- Winding River -->
+      <path d="M480 125 Q 560 145 430 165 T 620 190 L 790 190 Q 610 165 690 145 T 550 125 Z" fill="#38bdf8" opacity="0.72"/>
+      <!-- Neolithic Mud-brick village -->
+      <g transform="translate(180,98)" fill="#d97706">
+        <rect x="0" y="22" width="48" height="32" rx="3"/><rect x="14" y="10" width="22" height="14" rx="2" fill="#b45309"/>
+        <rect x="56" y="16" width="58" height="38" rx="3" fill="#f59e0b"/>
+        <rect x="74" y="32" width="14" height="22" fill="#451a03"/>
+        <rect x="122" y="26" width="42" height="28" rx="3"/>
+      </g>
+      <!-- Golden Wheat Stalks -->
+      <g stroke="#fde047" stroke-width="3" fill="none">
+        <path d="M840 175 L840 115 M834 125 L840 118 L846 125 M834 136 L840 129 L846 136"/>
+        <path d="M868 175 L868 110 M862 120 L868 113 L874 120 M862 131 L868 124 L874 131"/>
+        <path d="M896 175 L896 118 M890 128 L896 121 L902 128 M890 139 L896 132 L902 139"/>
+      </g>
+    `;
+  }
+
+  if (t === 'pyramids-nile' || t === 'ziggurat' || t === 'ziggurat-nile' || t === 'river-civilizations') {
+    // Great Pyramids of Giza & Mesopotamian Ziggurat + Nile river + palm silhouettes
+    return `
+      ${stars}
+      <circle cx="980" cy="52" r="28" fill="#fef08a" opacity="0.9"/>
+      <!-- Great Pyramids & Ziggurat -->
+      <polygon points="150,160 270,58 390,160" fill="#f59e0b"/>
+      <polygon points="270,58 390,160 335,160" fill="#b45309"/>
+      <polygon points="340,160 445,74 550,160" fill="#fbbf24"/>
+      <polygon points="445,74 550,160 500,160" fill="#d97706"/>
+      <!-- Stepped Ziggurat -->
+      <g transform="translate(680,82)" fill="#fcd34d">
+        <rect x="0" y="54" width="150" height="24" rx="2" fill="#d97706"/>
+        <rect x="22" y="34" width="106" height="20" rx="2" fill="#f59e0b"/>
+        <rect x="44" y="16" width="62" height="18" rx="2" fill="#fbbf24"/>
+        <rect x="62" y="2" width="26" height="14" rx="2" fill="#fef08a"/>
+      </g>
+      <rect x="0" y="158" width="1200" height="32" fill="#0284c7" opacity="0.65"/>
+    `;
+  }
+
+  if (t === 'parthenon' || t === 'athens-parthenon' || t === 'ancient-greece' || t === 'enlightenment-salon' || t === 'enlightenment-quill' || t === 'enlightenment-liberty') {
+    // Classical Acropolis / Parthenon columns & pediment on hilltop
+    return `
+      ${stars}
+      <path d="M0 165 Q 320 115 640 148 T 1200 135 L 1200 190 L 0 190 Z" fill="rgba(12,74,110,0.75)"/>
+      <g transform="translate(520,42)" fill="#f8fafc">
+        <polygon points="0,38 110,2 220,38" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="8" y="38" width="204" height="8" fill="#cbd5e1"/>
+        <rect x="18" y="46" width="14" height="62"/><rect x="48" y="46" width="14" height="62"/>
+        <rect x="78" y="46" width="14" height="62"/><rect x="108" y="46" width="14" height="62"/>
+        <rect x="138" y="46" width="14" height="62"/><rect x="168" y="46" width="14" height="62"/>
+        <rect x="192" y="46" width="14" height="62"/>
+        <rect x="6" y="108" width="208" height="10" fill="#cbd5e1"/>
+        <rect x="0" y="118" width="220" height="10" fill="#94a3b8"/>
+      </g>
+    `;
+  }
+
+  if (t === 'colosseum-aqueduct' || t === 'roman-aqueduct' || t === 'pax-romana') {
+    // Roman Aqueduct double-tier arches & Colosseum silhouette
+    return `
+      ${stars}
+      <g transform="translate(80,68)" fill="#fca5a5" opacity="0.88">
+        <rect x="0" y="0" width="520" height="10" fill="#fde047"/>
+        <path d="M0,10 H520 V52 H490 A22,22 0 0 0 446,52 H420 A22,22 0 0 0 376,52 H350 A22,22 0 0 0 306,52 H280 A22,22 0 0 0 236,52 H210 A22,22 0 0 0 166,52 H140 A22,22 0 0 0 96,52 H70 A22,22 0 0 0 26,52 H0 Z"/>
+        <path d="M0,52 H520 V105 H485 A26,28 0 0 0 433,105 H400 A26,28 0 0 0 348,105 H315 A26,28 0 0 0 263,105 H230 A26,28 0 0 0 178,105 H145 A26,28 0 0 0 93,105 H60 A26,28 0 0 0 8,105 H0 Z" fill="#f87171"/>
+      </g>
+      <g transform="translate(720,56)" fill="#fde047" opacity="0.9">
+        <path d="M0,115 V30 L110,10 L240,22 V115 Z" fill="#b91c1c"/>
+        <rect x="24" y="42" width="18" height="26" rx="9" fill="#450a0a"/>
+        <rect x="60" y="40" width="18" height="26" rx="9" fill="#450a0a"/>
+        <rect x="96" y="38" width="18" height="26" rx="9" fill="#450a0a"/>
+        <rect x="132" y="40" width="18" height="26" rx="9" fill="#450a0a"/>
+        <rect x="168" y="42" width="18" height="26" rx="9" fill="#450a0a"/>
+        <rect x="24" y="78" width="18" height="28" rx="9" fill="#450a0a"/>
+        <rect x="60" y="78" width="18" height="28" rx="9" fill="#450a0a"/>
+        <rect x="96" y="78" width="18" height="28" rx="9" fill="#450a0a"/>
+        <rect x="132" y="78" width="18" height="28" rx="9" fill="#450a0a"/>
+        <rect x="168" y="78" width="18" height="28" rx="9" fill="#450a0a"/>
+      </g>
+    `;
+  }
+
+  if (t === 'viking-longship' || t === 'viking-castle' || t === 'colombian-ships' || t === 'caravel-compass' || t === 'indian-ocean-monsoon') {
+    // Ocean waves, Aurora / Compass rose, and Viking Longship / Age of Sail Caravel
+    return `
+      ${stars}
+      <path d="M120 35 C280 5, 440 65, 620 28 C780 4, 940 54, 1100 22" stroke="${accent}" stroke-width="6" opacity="0.32" fill="none"/>
+      <!-- Ship with striped sail -->
+      <g transform="translate(560,44)">
+        <line x1="95" y1="8" x2="95" y2="96" stroke="#fde047" stroke-width="5"/>
+        <path d="M45,22 Q95,14 145,22 Q155,56 140,84 Q95,78 50,84 Q35,56 45,22 Z" fill="#f8fafc"/>
+        <path d="M65,20 L65,82 M95,18 L95,80 M125,20 L125,82" stroke="#ef4444" stroke-width="8"/>
+        <path d="M15,82 C25,112 165,112 175,82 L190,62 C182,78 160,92 95,92 C30,92 8,78 0,62 Z" fill="#92400e"/>
+        <circle cx="45" cy="92" r="7" fill="#fbbf24"/><circle cx="70" cy="94" r="7" fill="#ef4444"/>
+        <circle cx="95" cy="95" r="7" fill="#fbbf24"/><circle cx="120" cy="94" r="7" fill="#ef4444"/>
+        <circle cx="145" cy="92" r="7" fill="#fbbf24"/>
+      </g>
+      <path d="M0 148 Q 100 132 200 148 T 400 148 T 600 148 T 800 148 T 1000 148 T 1200 148 L 1200 190 L 0 190 Z" fill="#0284c7" opacity="0.65"/>
+    `;
+  }
+
+  if (t === 'steam-locomotive' || t === 'industrial-steam' || t === 'lightbulb-telegraph') {
+    // Iron viaduct bridge, steam locomotive with glowing headlamp & smoke puffs
+    return `
+      ${stars}
+      <!-- Iron Viaduct Bridge -->
+      <rect x="0" y="142" width="1200" height="8" fill="#64748b"/>
+      <g transform="translate(460,68)">
+        <!-- Steam puffs -->
+        <circle cx="42" cy="8" r="12" fill="#cbd5e1" opacity="0.55"/>
+        <circle cx="18" cy="-2" r="16" fill="#cbd5e1" opacity="0.4"/>
+        <circle cx="-12" cy="-10" r="20" fill="#cbd5e1" opacity="0.28"/>
+        <!-- Locomotive body -->
+        <rect x="30" y="34" width="130" height="32" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="38" y="14" width="14" height="22" fill="#334155"/>
+        <rect x="135" y="18" width="46" height="48" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="145" y="26" width="24" height="16" fill="#fde047"/>
+        <polygon points="12,66 30,44 30,66" fill="#ef4444"/>
+        <polygon points="30,42 120,18 120,68" fill="#fde047" opacity="0.16"/>
+        <circle cx="52" cy="68" r="11" fill="#334155" stroke="#fde047" stroke-width="3"/>
+        <circle cx="88" cy="68" r="11" fill="#334155" stroke="#fde047" stroke-width="3"/>
+        <circle cx="124" cy="68" r="11" fill="#334155" stroke="#fde047" stroke-width="3"/>
+        <circle cx="160" cy="68" r="11" fill="#334155" stroke="#fde047" stroke-width="3"/>
+      </g>
+    `;
+  }
+
+  if (t === 'apollo-moon' || t === 'space-apollo' || t === 'telescope-orbit' || t === 'newton-prism' || t === 'scientific-observatory' || t === 'cosmic-dawn') {
+    // Deep space stars, ringed planet, cratered Moon, and Saturn V / Apollo rocket
+    return `
+      ${stars}
+      <!-- Cratered Moon -->
+      <circle cx="940" cy="68" r="44" fill="#e2e8f0"/>
+      <circle cx="924" cy="54" r="9" fill="#cbd5e1"/><circle cx="956" cy="76" r="12" fill="#cbd5e1"/><circle cx="932" cy="86" r="6" fill="#cbd5e1"/>
+      <!-- Ringed Planet -->
+      <circle cx="260" cy="64" r="22" fill="#38bdf8"/>
+      <ellipse cx="260" cy="64" rx="42" ry="9" transform="rotate(-18 260 64)" stroke="#fde047" stroke-width="3.5" fill="none"/>
+      <!-- Rocket -->
+      <g transform="translate(610,28) rotate(22)">
+        <path d="M24,0 C12,18 12,48 12,68 L36,68 C36,48 36,18 24,0 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="2"/>
+        <polygon points="12,50 0,72 12,68" fill="#ef4444"/>
+        <polygon points="36,50 48,72 36,68" fill="#ef4444"/>
+        <circle cx="24" cy="34" r="6" fill="#38bdf8"/>
+        <path d="M16,68 L24,96 L32,68 Z" fill="#fde047"/>
+      </g>
+    `;
+  }
+
+  if (t === 'berlin-web' || t === 'digital-web' || t === 'ai-future-earth' || t === 'radar-globe' || t === 'radar-un' || t === 'united-nations-hall' || t === 'medicine-helix' || t === 'pasteur-lab') {
+    // Digital network nodes, latitude/longitude globe grid, DNA / renewable wind turbines
+    return `
+      ${stars}
+      <g stroke="${accent}" stroke-width="1.8" opacity="0.42" fill="none">
+        <circle cx="880" cy="88" r="58"/>
+        <ellipse cx="880" cy="88" rx="30" ry="58"/>
+        <line x1="822" y1="88" x2="938" y2="88"/>
+        <line x1="830" y1="62" x2="930" y2="62"/>
+        <line x1="830" y1="114" x2="930" y2="114"/>
+        <polyline points="180,120 290,68 410,108 530,54 660,96 780,58"/>
+      </g>
+      <g fill="${accent}">
+        <circle cx="180" cy="120" r="5"/><circle cx="290" cy="68" r="6"/><circle cx="410" cy="108" r="5"/>
+        <circle cx="530" cy="54" r="6"/><circle cx="660" cy="96" r="5"/><circle cx="780" cy="58" r="6"/>
+      </g>
+    `;
+  }
+
+  // Default rich silk-road / pagoda / step-pyramid / observatory landscape
+  return `
+    ${stars}
+    <circle cx="940" cy="56" r="34" fill="${accent}" opacity="0.82"/>
+    <polygon points="0,190 140,88 290,148 460,72 640,145 820,82 1010,148 1200,92 1200,190" fill="rgba(15,23,42,0.58)"/>
+    <path d="M0 152 Q 300 120 600 148 T 1200 138 L 1200 190 L 0 190 Z" fill="rgba(15,23,42,0.82)"/>
+  `;
+}
+
 function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title = '') {
-  const palettes = {
-    'cave-fire': ['#1c1917', '#ea580c', '#fbbf24', '🔥'],
-    'fertile-crescent': ['#064e3b', '#10b981', '#fde047', '🌾'],
-    'ziggurat-nile': ['#78350f', '#f59e0b', '#fef08a', '🏺'],
-    'indus-bronze': ['#1e3a8a', '#38bdf8', '#f97316', '🛞'],
-    'iron-script': ['#312e81', '#818cf8', '#e0e7ff', '📜'],
-    'athens-parthenon': ['#0c4a6e', '#38bdf8', '#f8fafc', '🏛️'],
-    'roman-aqueduct': ['#7f1d1d', '#ef4444', '#fde047', '🦅'],
-    'silk-road': ['#581c87', '#c084fc', '#fde047', '🐪'],
-    'astrolabe-baghdad': ['#065f46', '#34d399', '#fde047', '🔭'],
-    'viking-castle': ['#1e293b', '#64748b', '#93c5fd', '⚔️'],
-    'gutenberg-press': ['#451a03', '#d97706', '#fef3c7', '📖'],
-    'caravel-compass': ['#0f172a', '#0284c7', '#bae6fd', '🧭'],
-    'newton-prism': ['#1e1b4b', '#6366f1', '#fde047', '🔬'],
-    'enlightenment-liberty': ['#172554', '#3b82f6', '#fef08a', '🗽'],
-    'steam-locomotive': ['#27272a', '#f97316', '#fde047', '🚂'],
-    'trench-biplane': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️'],
-    'trench-warfare': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️'],
-    'radar-un': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐'],
-    'radar-globe': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐'],
-    'apollo-moon': ['#090d16', '#38bdf8', '#f8fafc', '🚀'],
-    'berlin-web': ['#0f172a', '#22d3ee', '#a7f3d0', '🕸️'],
-    'ai-future-earth': ['#022c22', '#10b981', '#6ee7b7', '🤖'],
-    'americas-pyramid': ['#422006', '#d97706', '#fde047', '🌽'],
-    'africa-caravan': ['#78350f', '#eab308', '#fef08a', '👑'],
-    'east-asia-pagoda': ['#7f1d1d', '#f43f5e', '#fde047', '🏮'],
-    'medicine-helix': ['#064e3b', '#14b8a6', '#99f6e4', '🧬'],
-  };
-  const [bg1, bg2, accent, icon] = palettes[visualType] ?? ['#0f172a', '#2563eb', '#93c5fd', '🌍'];
+  const [bg1, bg2, accent, icon] = HISTORY_ERA_PALETTES[visualType] ?? [
+    '#0f172a',
+    '#1d4ed8',
+    '#93c5fd',
+    '🌍',
+  ];
   const safeEra = String(eraSpan).replace(/[<>&"]/g, '');
   const safeTitle = String(title).replace(/[<>&"]/g, '');
-  return `<svg class="lp-history-svg" viewBox="0 0 600 135" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle}">
+  const sceneMarkup = getHistorySceneElements(visualType, accent);
+  return `<svg class="lp-history-svg" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle}">
     <defs>
       <linearGradient id="histGrad-${visualType}" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${bg1}"/>
         <stop offset="100%" stop-color="${bg2}"/>
       </linearGradient>
     </defs>
-    <rect width="600" height="135" fill="url(#histGrad-${visualType})"/>
-    <circle cx="515" cy="67" r="36" fill="${accent}" opacity="0.22">
-      <animate attributeName="r" values="30;44;30" dur="3.5s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.18;0.38;0.18" dur="3.5s" repeatCount="indefinite"/>
-    </circle>
-    <circle cx="515" cy="67" r="22" fill="${accent}" opacity="0.35">
-      <animate attributeName="r" values="20;27;20" dur="2.2s" repeatCount="indefinite"/>
-    </circle>
-    <path d="M0 112 Q 150 92 300 110 T 600 105 L 600 135 L 0 135 Z" fill="rgba(255,255,255,0.08)"/>
-    <text x="515" y="79" font-size="34" text-anchor="middle">${icon}</text>
-    <text x="26" y="52" fill="${accent}" font-family="monospace" font-size="13" font-weight="700">${safeEra}</text>
-    <text x="26" y="84" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="800">${safeTitle}</text>
+    <rect width="1200" height="190" fill="url(#histGrad-${visualType})"/>
+    ${sceneMarkup}
+    <text x="1115" y="106" font-size="52" text-anchor="middle">${icon}</text>
+    <text x="42" y="64" fill="${accent}" font-family="monospace" font-size="20" font-weight="700">${safeEra}</text>
+    <text x="42" y="104" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="800">${safeTitle}</text>
   </svg>`;
 }
 
@@ -4058,21 +4367,20 @@ export function mountLearningPathLesson(
           el('span', { class: 'badge', title: 'Unlimited time for learning', text: '∞ Time' }),
         ]),
 
-        // VS Code Header strip inside Code & Logic lesson runner when theme is active
+        // Command Prompt Title Bar inside Code & Logic lesson runner when theme is active
         isThemeEnabled && modeId === 'code-logic'
-          ? el('div', { class: 'lp-vscode-window-chrome lp-vscode-chrome-compact' }, [
-              el('div', { class: 'lp-vscode-window-dots', 'aria-hidden': 'true' }, [
-                el('span', { class: 'lp-vscode-dot is-close' }),
-                el('span', { class: 'lp-vscode-dot is-min' }),
-                el('span', { class: 'lp-vscode-dot is-max' }),
+          ? el('div', { class: 'lp-cmd-window-bar' }, [
+              el('div', { class: 'lp-cmd-title-left' }, [
+                el('span', { class: 'lp-cmd-icon', 'aria-hidden': 'true', text: 'C:\\>' }),
+                el('strong', {
+                  text: `Command Prompt — ${course.runCmd} · Level ${lesson.levelNumber} (Step ${stepIndex + 1}/${exercises.length})`,
+                }),
               ]),
-              el('div', { class: 'lp-vscode-tabs' }, [
-                el('div', { class: 'lp-vscode-tab is-active' }, [
-                  el('span', { text: course.flag }),
-                  el('strong', { text: `${course.nativeName} · Lv.${lesson.levelNumber}` }),
-                ]),
+              el('div', { class: 'lp-cmd-win-controls', 'aria-hidden': 'true' }, [
+                el('span', { class: 'lp-cmd-ctrl', text: '─' }),
+                el('span', { class: 'lp-cmd-ctrl', text: '□' }),
+                el('span', { class: 'lp-cmd-ctrl is-close', text: '✕' }),
               ]),
-              el('span', { class: 'lp-vscode-status-pill', text: `Step ${stepIndex + 1}/${exercises.length}` }),
             ])
           : null,
 
@@ -4117,4 +4425,4 @@ export function mountLearningPathLesson(
   renderStep();
 }
 
-export { render, getHistoryEraVisualMeta, buildHistoryAnimatedSvg, buildChessPieceSvg };
+export { render, getHistoryEraVisualMeta, buildHistoryAnimatedSvg, buildChessPieceSvg, buildCountryFlagSvg };

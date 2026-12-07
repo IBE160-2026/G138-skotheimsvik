@@ -1,0 +1,18 @@
+{
+  "favoritesByUser": {
+    "__guest__": {
+      "items": [],
+      "updatedAt": 0
+    },
+    "s3ldan1ps": {
+      "items": [
+        "word-chain"
+      ],
+      "updatedAt": 0
+    }
+  },
+  "votesByCategory": {
+    "word-chain": {}
+  },
+  "updatedAt": 1796680287177
+}

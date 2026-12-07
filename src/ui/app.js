@@ -22,6 +22,7 @@ import { createRoundView } from './round-view.js';
 import {
   archiveView,
   briefingView,
+  buildCountryFlagSvg,
   buildHistoryAnimatedSvg,
   categoriesView,
   categoryView,
@@ -114,38 +115,43 @@ function syncViewportPathTheme(modeId = null, activeLesson = null) {
     const allLangs = learningPath.getSupportedLanguages();
     const srcId = learningPath.getSourceLanguageId();
     const tgtId = learningPath.getActiveLanguageId();
-    const tiles = Array.from({ length: 72 }, (_, idx) => {
+    const tiles = Array.from({ length: 48 }, (_, idx) => {
       const lang = allLangs[idx % allLangs.length];
       const isActivePair = lang.id === srcId || lang.id === tgtId;
-      return el('span', {
-        class: `lp-vp-flag-tile${isActivePair ? ' is-pair' : ''}`,
-        text: lang.flag,
-      });
+      return el(
+        'div',
+        {
+          class: `lp-vp-flag-tile${isActivePair ? ' is-pair' : ''}`,
+        },
+        [
+          el('div', { class: 'lp-vp-flag-svg-wrap', html: buildCountryFlagSvg(lang.id) }),
+          el('span', { class: 'lp-vp-flag-code', text: lang.name }),
+        ],
+      );
     });
     render(canvas, el('div', { class: 'lp-vp-flags-wall' }, tiles));
   } else if (modeId === 'code-logic') {
     document.body.dataset.lpTheme = 'vscode';
     const activeCodeId = learningPath.getActiveCodeLanguageId();
     const course = learningPath.getModeCourse('code-logic', activeCodeId);
-    const lines = [
-      `// ${course.name} — Visual Studio Code Environment`,
-      `01  import { Engine, Curriculum, Coaching } from "@learninghub/${course.id}";`,
-      `02  `,
-      `03  export async function runWorkspace(level = 1) {`,
-      `04    const runtime = new Engine({ file: "${course.nativeName}", cmd: "${course.runCmd}" });`,
-      `05    const result = await runtime.verifyStep({ mode: "infinite-time", coaching: true });`,
-      `06    if (result.passed) return runtime.unlockNextLevel(level + 1);`,
-      `07  }`,
-      `08  `,
-      `09  // Terminal: $ ${course.runCmd}  [0 errors, 0 warnings]`,
-      `10  export default runWorkspace;`,
+    const prog = learningPath.getModeTrackProgress('code-logic', activeCodeId);
+    const currLvl = Object.keys(prog.completedLessons ?? {}).length + 1;
+    const cmdLines = [
+      `Microsoft Windows [Version 10.0.22631.4317]`,
+      `(c) Microsoft Corporation. All rights reserved.`,
+      ``,
+      `C:\\Users\\Developer\\LearningHub\\${course.id}> ${course.runCmd} --level=${currLvl}`,
+      `[INFO] Initializing ${course.name} runtime (${course.nativeName})...`,
+      `[OK] Coaching shell ready · Unlimited time (∞) · 0 errors`,
+      ``,
+      `C:\\Users\\Developer\\LearningHub\\${course.id}> _`,
     ];
     render(
       canvas,
       el(
         'div',
-        { class: 'lp-vp-vscode-scene' },
-        lines.map((line) => el('div', { class: 'lp-vp-code-line', text: line })),
+        { class: 'lp-vp-cmd-backdrop' },
+        cmdLines.map((line) => el('div', { class: 'lp-vp-cmd-line', text: line })),
       ),
     );
   } else if (modeId === 'world-history') {
@@ -161,11 +167,6 @@ function syncViewportPathTheme(modeId = null, activeLesson = null) {
         el('div', {
           class: 'lp-vp-era-svg-wrap',
           html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
-        }),
-        el('div', { class: 'lp-vp-era-giant-emblem', text: eraMeta.icon }),
-        el('div', {
-          class: 'lp-vp-era-label',
-          text: `${eraMeta.eraSpan} · ${eraMeta.eraTitle}`,
         }),
       ]),
     );

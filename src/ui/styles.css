@@ -4188,80 +4188,120 @@ body[data-lp-theme='chess'] {
 
 /* 2. Full-Website Languages Flags Background (`body[data-lp-theme="flags"]`) */
 body[data-lp-theme='flags'] {
-  background-color: var(--bg);
+  background-color: #0b132b;
   background-image:
-    radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.28), transparent 48%),
-    radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.26), transparent 50%),
-    radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.22), transparent 55%),
-    repeating-linear-gradient(
-      135deg,
-      rgba(59, 130, 246, 0.07) 0px,
-      rgba(59, 130, 246, 0.07) 36px,
-      rgba(16, 185, 129, 0.07) 36px,
-      rgba(16, 185, 129, 0.07) 72px
-    );
+    radial-gradient(circle at 20% 25%, rgba(30, 64, 175, 0.35), transparent 55%),
+    radial-gradient(circle at 80% 75%, rgba(15, 118, 110, 0.28), transparent 55%);
+  background-attachment: fixed;
+}
+
+[data-theme='light'] body[data-lp-theme='flags'] {
+  background-color: #e2e8f0;
+  background-image:
+    radial-gradient(circle at 20% 25%, rgba(59, 130, 246, 0.18), transparent 55%),
+    radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.16), transparent 55%);
   background-attachment: fixed;
 }
 
 .lp-vp-flags-wall {
   position: absolute;
-  inset: -4rem;
+  inset: -3rem;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
   align-items: center;
   justify-items: center;
-  gap: 1.8rem;
-  transform: rotate(-8deg);
-  opacity: 0.22;
-  font-size: clamp(2.6rem, 4.8vw, 4.2rem);
+  gap: 1.4rem;
+  padding: 2rem;
+  transform: rotate(-5deg);
+  opacity: 0.42;
+}
+
+.lp-vp-flag-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+  opacity: 0.72;
 }
 
 .lp-vp-flag-tile.is-pair {
   opacity: 1;
-  transform: scale(1.28);
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  transform: scale(1.14);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
 }
 
-/* 3. Full-Website VS Code Background (`body[data-lp-theme="vscode"]`) */
+.lp-vp-flag-svg-wrap {
+  width: 96px;
+  height: 64px;
+  border-radius: 5px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.lp-flag-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lp-vp-flag-code {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  text-transform: uppercase;
+}
+
+/* 3. Full-Website Command Window Background (`body[data-lp-theme="vscode"]`) */
 body[data-lp-theme='vscode'] {
-  background-color: #1e1e1e;
+  background-color: #050505;
   background-image:
-    linear-gradient(90deg, rgba(0, 122, 204, 0.18) 0px, rgba(0, 122, 204, 0.18) 54px, transparent 54px),
     repeating-linear-gradient(
       0deg,
-      rgba(56, 189, 248, 0.075) 0px,
-      rgba(56, 189, 248, 0.075) 1px,
+      rgba(255, 255, 255, 0.02) 0px,
+      rgba(255, 255, 255, 0.02) 1px,
       transparent 1px,
-      transparent 28px
+      transparent 3px
     ),
-    radial-gradient(circle at 85% 15%, rgba(0, 122, 204, 0.28), transparent 55%);
+    radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.08), transparent 70%);
   background-attachment: fixed;
 }
 
-.lp-vp-vscode-scene {
+.lp-vp-cmd-backdrop {
   position: absolute;
   top: 4.5rem;
-  left: 1.25rem;
-  right: 1.25rem;
+  left: 1.5rem;
+  right: 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: clamp(0.82rem, 1.3vw, 1.05rem);
-  color: #569cd6;
-  opacity: 0.24;
+  gap: 0.25rem;
+  font-family: 'Consolas', 'Lucida Console', var(--font-mono), monospace;
+  font-size: 0.86rem;
+  color: #22c55e;
+  opacity: 0.28;
+}
+
+.lp-vp-cmd-line {
+  min-height: 1.1rem;
 }
 
 /* 4. Full-Website Dynamic Era Background (`body[data-lp-theme="era"]`) */
 body[data-lp-theme='era'] {
-  --era-bg-1: #1c1917;
-  --era-bg-2: #ea580c;
-  --era-accent: #fbbf24;
+  --era-bg-1: #0c1222;
+  --era-bg-2: #1e293b;
+  --era-accent: #38bdf8;
   background-color: var(--era-bg-1);
   background-image:
-    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--era-accent) 42%, transparent), transparent 52%),
-    radial-gradient(circle at 15% 82%, color-mix(in srgb, var(--era-bg-2) 48%, transparent), transparent 58%),
-    linear-gradient(155deg, var(--era-bg-1) 0%, var(--era-bg-2) 100%);
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--era-accent) 32%, transparent), transparent 55%),
+    radial-gradient(circle at 15% 82%, color-mix(in srgb, var(--era-bg-2) 65%, transparent), transparent 60%),
+    linear-gradient(165deg, var(--era-bg-1) 0%, var(--era-bg-2) 100%);
   background-attachment: fixed;
 }
 
@@ -4275,35 +4315,15 @@ body[data-lp-theme='era'] {
   top: 3.2rem;
   left: 0;
   right: 0;
-  opacity: 0.28;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 0) 98%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 0) 98%);
+  opacity: 0.52;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 35%, rgba(0, 0, 0, 0) 98%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 35%, rgba(0, 0, 0, 0) 98%);
 }
 
 .lp-vp-era-svg-wrap .lp-history-svg {
   width: 100%;
-  height: 360px;
+  height: 420px;
   object-fit: cover;
-}
-
-.lp-vp-era-giant-emblem {
-  position: absolute;
-  bottom: 5%;
-  right: 4%;
-  font-size: clamp(7rem, 16vw, 14rem);
-  opacity: 0.2;
-  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
-}
-
-.lp-vp-era-label {
-  position: absolute;
-  bottom: 3%;
-  left: 3%;
-  font-family: var(--font-mono);
-  font-size: clamp(0.95rem, 1.8vw, 1.35rem);
-  font-weight: 800;
-  color: var(--era-accent);
-  opacity: 0.32;
 }
 
 .learning-path-screen.is-themed > *:not(.lp-theme-backdrop),
@@ -4395,18 +4415,7 @@ body[data-lp-theme='era'] {
 /* -------------------------------------------------------------- THEME 2: Languages Flags Background (`lp-theme-flags`) */
 .lp-theme-flags {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)) !important;
-  background-color: color-mix(in srgb, var(--surface) 82%, transparent);
-  background-image:
-    radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.16), transparent 45%),
-    radial-gradient(circle at 88% 20%, rgba(16, 185, 129, 0.15), transparent 48%),
-    radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.12), transparent 55%),
-    repeating-linear-gradient(
-      135deg,
-      rgba(59, 130, 246, 0.04) 0px,
-      rgba(59, 130, 246, 0.04) 24px,
-      transparent 24px,
-      transparent 48px
-    );
+  background-color: color-mix(in srgb, var(--surface) 86%, transparent);
 }
 
 .lp-flags-backdrop {
@@ -4416,23 +4425,6 @@ body[data-lp-theme='era'] {
   padding: 1.5rem;
 }
 
-.lp-flags-floating-pair {
-  position: absolute;
-  top: 4.2rem;
-  right: 2.5rem;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  opacity: 0.16;
-  font-size: clamp(3.2rem, 7vw, 5.5rem);
-  transform: rotate(-4deg);
-}
-
-.lp-flag-orb-bridge {
-  font-size: 2rem;
-  opacity: 0.7;
-}
-
 .lp-flags-mosaic {
   position: absolute;
   inset: 0;
@@ -4440,180 +4432,198 @@ body[data-lp-theme='era'] {
   grid-template-columns: repeat(6, 1fr);
   align-items: center;
   justify-items: center;
-  gap: 2rem;
-  padding: 2rem;
-  opacity: 0.075;
-  font-size: clamp(2.4rem, 5vw, 4rem);
+  gap: 1.6rem;
+  padding: 1.5rem;
+  opacity: 0.16;
+}
+
+.lp-mosaic-flag {
+  width: 78px;
+  height: 52px;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
 }
 
 .lp-mosaic-flag.is-featured {
   opacity: 1;
-  transform: scale(1.25);
+  transform: scale(1.18);
 }
 
 .lp-atmosphere-flags-strip {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .lp-strip-flag {
-  font-size: 1.15rem;
-  padding: 0.12rem 0.32rem;
-  border-radius: 6px;
-  opacity: 0.65;
+  width: 34px;
+  height: 23px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: inline-flex;
+  opacity: 0.72;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .lp-strip-flag.is-target,
 .lp-strip-flag.is-source {
   opacity: 1;
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
-  border: 1px solid var(--accent);
-  transform: scale(1.12);
+  border-color: var(--accent);
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-/* -------------------------------------------------------------- THEME 3: VS Code Inspired Background (`lp-theme-vscode`) */
+/* -------------------------------------------------------------- THEME 3: Command Window Theme (`lp-theme-vscode`) */
 .lp-theme-vscode {
-  border-color: #007acc !important;
-  background-color: color-mix(in srgb, #1e1e1e 22%, var(--bg-elevated));
-  background-image:
-    linear-gradient(90deg, rgba(0, 122, 204, 0.1) 0px, rgba(0, 122, 204, 0.1) 38px, transparent 38px),
-    repeating-linear-gradient(
-      0deg,
-      rgba(56, 189, 248, 0.045) 0px,
-      rgba(56, 189, 248, 0.045) 1px,
-      transparent 1px,
-      transparent 26px
-    ),
-    radial-gradient(circle at 90% 10%, rgba(0, 122, 204, 0.18), transparent 50%);
+  --surface: #111111;
+  --surface-2: #181818;
+  --bg-elevated: #0c0c0c;
+  --text: #e5e5e5;
+  --text-muted: #a3a3a3;
+  --border: #2e2e2e;
+  --border-strong: #454545;
+  --accent: #22c55e;
+  font-family: 'Consolas', 'Lucida Console', var(--font-mono), monospace;
+  background: #0c0c0c !important;
+  color: #e5e5e5 !important;
+  border: 2px solid #525252 !important;
+  border-radius: 6px !important;
+  padding: 0 1.25rem 1.25rem !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: none !important;
 }
 
-.lp-vscode-backdrop {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  padding: 2rem;
-}
-
-.lp-vscode-watermark-code {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  color: var(--accent);
-  opacity: 0.14;
-  text-align: left;
-  padding: 1rem 1.25rem;
-  border-left: 3px solid #007acc;
-}
-
-.lp-vscode-window-chrome {
+.lp-cmd-window-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  padding: 0.5rem 0.9rem;
-  background: #1e1e1e;
-  color: #cccccc;
-  border: 1px solid #333333;
-  border-bottom: 2px solid #007acc;
-  border-radius: var(--r-sm);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  box-shadow: var(--shadow-1);
+  margin: 0 -1.25rem 0.5rem;
+  padding: 0.48rem 0.85rem;
+  background: #1f1f1f;
+  color: #f5f5f5;
+  border-bottom: 1px solid #3f3f3f;
+  font-family: 'Consolas', 'Lucida Console', var(--font-mono), monospace;
+  font-size: 0.8rem;
+  user-select: none;
 }
 
-.lp-vscode-chrome-compact {
-  padding: 0.38rem 0.75rem;
-}
-
-.lp-vscode-window-dots {
+.lp-cmd-title-left {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  gap: 0.55rem;
 }
 
-.lp-vscode-dot {
-  width: 0.68rem;
-  height: 0.68rem;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.lp-vscode-dot.is-close { background: #ff5f56; }
-.lp-vscode-dot.is-min { background: #ffbd2e; }
-.lp-vscode-dot.is-max { background: #27c93f; }
-
-.lp-vscode-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-}
-
-.lp-vscode-tab {
+.lp-cmd-icon {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.26rem 0.7rem;
-  border-radius: 5px;
-  background: #2d2d2d;
-  color: #9ca3af;
-  border: 1px solid transparent;
-}
-
-.lp-vscode-tab.is-active {
-  background: #252526;
-  color: #ffffff;
-  border-color: #007acc;
-}
-
-.lp-vscode-tab-dot {
-  color: #38bdf8;
-  font-size: 0.68rem;
-}
-
-.lp-vscode-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 4px;
-  background: #007acc;
-  color: #ffffff;
+  justify-content: center;
+  padding: 0.1rem 0.35rem;
+  background: #0c0c0c;
+  color: #e5e5e5;
+  border: 1px solid #525252;
+  font-size: 0.7rem;
   font-weight: 700;
-  font-size: 0.73rem;
 }
 
-.lp-vscode-branch {
-  opacity: 0.9;
+.lp-cmd-win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.lp-cmd-ctrl {
+  width: 1.8rem;
+  height: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  color: #d4d4d4;
+  border-radius: 3px;
+}
+
+.lp-cmd-ctrl.is-close {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+.lp-cmd-shell-output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  background: #050505;
+  border: 1px solid #333333;
+  border-left: 3px solid #22c55e;
+  border-radius: 4px;
+  font-family: 'Consolas', 'Lucida Console', var(--font-mono), monospace;
+  font-size: 0.84rem;
+  color: #d4d4d4;
+}
+
+.lp-cmd-line.is-muted {
+  color: #737373;
+  font-size: 0.76rem;
+}
+
+.lp-cmd-prompt-path {
+  color: #22c55e;
+  font-weight: 700;
+}
+
+.lp-cmd-typed {
+  color: #f8fafc;
+}
+
+.lp-cmd-cursor {
+  display: inline-block;
+  margin-left: 0.2rem;
+  color: #22c55e;
+  animation: cmdBlink 1s steps(2, start) infinite;
+}
+
+@keyframes cmdBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.lp-theme-vscode .lp-topbar-controls {
+  margin-top: 0.75rem;
 }
 
 .lp-theme-vscode .lp-hero,
 .lp-theme-vscode .lp-unit-card,
 .lp-theme-vscode .lp-side-card,
-.lp-theme-vscode .lp-exercise-card {
-  border-color: color-mix(in srgb, #007acc 38%, var(--border-strong));
+.lp-theme-vscode .lp-exercise-card,
+.lp-theme-vscode .lp-stat-pill,
+.lp-theme-vscode .lp-stone-card {
+  background: #111111;
+  border-color: #333333;
+  border-radius: 4px;
+}
+
+.lp-theme-vscode .lp-unit-header {
+  background: #171717;
+  border-bottom-color: #333333;
 }
 
 /* -------------------------------------------------------------- THEME 4: Dynamic Historical Era Background (`lp-theme-era`) */
 .lp-theme-era {
-  --era-bg-1: #1c1917;
-  --era-bg-2: #ea580c;
-  --era-accent: #fbbf24;
-  border-color: color-mix(in srgb, var(--era-accent) 60%, var(--border-strong)) !important;
-  background-color: var(--bg-elevated);
+  --era-bg-1: #0c1222;
+  --era-bg-2: #1e293b;
+  --era-accent: #38bdf8;
+  border-color: color-mix(in srgb, var(--era-accent) 65%, var(--border-strong)) !important;
+  background-color: color-mix(in srgb, var(--era-bg-1) 42%, var(--surface));
   background-image:
     radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--era-accent) 26%, transparent), transparent 52%),
-    radial-gradient(circle at 12% 85%, color-mix(in srgb, var(--era-bg-2) 24%, transparent), transparent 55%),
     linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--era-bg-1) 20%, var(--bg-elevated)),
-      color-mix(in srgb, var(--era-bg-2) 18%, var(--bg-elevated))
+      160deg,
+      color-mix(in srgb, var(--era-bg-1) 55%, var(--surface)),
+      color-mix(in srgb, var(--era-bg-2) 48%, var(--surface))
     );
 }
 
@@ -4622,7 +4632,7 @@ body[data-lp-theme='era'] {
   top: 0;
   left: 0;
   right: 0;
-  opacity: 0.16;
+  opacity: 0.14;
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
   -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
 }
@@ -4632,27 +4642,42 @@ body[data-lp-theme='era'] {
   object-fit: cover;
 }
 
-.lp-era-watermark-icon {
-  position: absolute;
-  bottom: 4%;
-  right: 4%;
-  font-size: clamp(5rem, 11vw, 9rem);
-  opacity: 0.11;
-  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.35));
+.lp-era-scene-banner {
+  border-radius: var(--r);
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--era-accent) 65%, var(--border-strong));
+  background: var(--era-bg-1);
+  box-shadow: var(--shadow-2);
 }
 
-.lp-atmosphere-era {
-  border-color: color-mix(in srgb, var(--era-accent) 55%, var(--border-strong));
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--era-bg-2) 22%, var(--surface)),
-    color-mix(in srgb, var(--surface) 92%, transparent)
-  );
+.lp-era-scene-art {
+  width: 100%;
+  line-height: 0;
 }
 
-.lp-atmosphere-era .lp-atmosphere-badge {
+.lp-era-scene-art .lp-history-svg {
+  width: 100%;
+  height: 185px;
+  max-height: 185px;
+  object-fit: cover;
+  display: block;
+}
+
+.lp-era-scene-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.65rem 1.1rem;
+  background: color-mix(in srgb, var(--era-bg-1) 75%, var(--surface));
+  border-top: 1px solid color-mix(in srgb, var(--era-accent) 45%, transparent);
+  font-size: 0.88rem;
+}
+
+.lp-era-scene-caption .lp-atmosphere-badge {
   background: color-mix(in srgb, var(--era-accent) 22%, var(--surface-2));
-  color: var(--text);
+  color: var(--era-accent);
   border-color: color-mix(in srgb, var(--era-accent) 60%, transparent);
 }
 
@@ -4663,7 +4688,7 @@ body[data-lp-theme='era'] {
   .lp-step-dots {
     display: none;
   }
-  .lp-vscode-window-chrome {
+  .lp-cmd-window-bar {
     font-size: 0.72rem;
   }
 }
