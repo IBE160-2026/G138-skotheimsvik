@@ -1814,5 +1814,30 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
     assert.equal(codeLvl80.id, 'level-80');
     assert.equal(codeLvl80.levelNumber, 80);
     assert.equal(codeLvl80.exercises.length, 4);
+    const matchEx = codeLvl1.exercises.find((ex) => ex.type === 'match-pairs');
+    assert.equal(new Set(matchEx.pairs.map((p) => p.left)).size, 4, `${lang.id} match-pairs has 4 unique left items`);
+    assert.equal(new Set(matchEx.pairs.map((p) => p.right)).size, 4, `${lang.id} match-pairs has 4 unique right items`);
+  }
+
+  // 4. Verify dom.render flattens nested node arrays so word-bank, timeline-sort, and match-pairs buttons mount as real elements
+  const capturedChildren = [];
+  const fakeContainer = {
+    replaceChildren(...items) {
+      capturedChildren.length = 0;
+      capturedChildren.push(...items);
+    },
+  };
+  const fakeBtn1 = { tagName: 'BUTTON', label: 'print(' };
+  const fakeBtn2 = { tagName: 'BUTTON', label: '"Hello, World!"' };
+  views.render(fakeContainer, [fakeBtn1, [fakeBtn2, null]]);
+  assert.deepEqual(capturedChildren, [fakeBtn1, fakeBtn2]);
+
+  // 5. Verify per-mode theme toggle (Chessboard, Flags, VS Code, Current Era) persists and toggles cleanly
+  for (const mode of LEARNING_PATH_MODES) {
+    assert.equal(lp.isModeThemeEnabled(mode.id), true, `${mode.id} theme enabled by default`);
+    assert.equal(lp.toggleModeTheme(mode.id), false);
+    assert.equal(lp.isModeThemeEnabled(mode.id), false);
+    assert.equal(lp.setModeThemeEnabled(mode.id, true), true);
+    assert.equal(lp.isModeThemeEnabled(mode.id), true);
   }
 });

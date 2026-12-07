@@ -3235,23 +3235,26 @@ export function buildCodeLogicLesson(topicDef, codeLangId = 'python') {
   // Build 4-pair concept matching from current & nearby levels in the chosen language
   const prevTopic = CODE_CURRICULUM_TOPICS[Math.max(0, lvl - 2)];
   const nextTopic = CODE_CURRICULUM_TOPICS[Math.min(CODE_CURRICULUM_TOPICS.length - 1, lvl)];
+  const fourthTopic = lvl === 1 ? nextTopic : prevTopic;
+  const fourthLangData = fourthTopic.byLang[safeLang] ?? fourthTopic.byLang.python;
   const pairs = [
     { left: langData.cmd.replace(/\n\s*/g, ' '), right: topicDef.title },
     { left: `${langData.blankBefore}${langData.blankAnswer}${langData.blankAfter}`.replace(/\n\s*/g, ' '), right: `Key syntax (${langData.blankAnswer})` },
     { left: q.code.replace(/\n\s*/g, ' → '), right: `Outputs: ${q.answer}` },
     {
-      left: (prevTopic.byLang[safeLang]?.cmd ?? prevTopic.byLang.python.cmd).replace(/\n\s*/g, ' '),
-      right: lvl === 1 ? (nextTopic.byLang[safeLang]?. blankAnswer ?? 'Next concept') : prevTopic.title,
+      left: fourthLangData.cmd.replace(/\n\s*/g, ' '),
+      right: fourthTopic.title,
     },
   ];
 
   // Ensure unique left/right pairs
   const uniquePairs = [];
   const seenLeft = new Set();
-  for (const p of pairs) {
+  for (let i = 0; i < pairs.length; i += 1) {
+    const p = pairs[i];
     let leftKey = p.left;
-    if (seenLeft.has(leftKey)) {
-      leftKey = `${langMeta.badgeCode}: ${leftKey}`;
+    while (seenLeft.has(leftKey)) {
+      leftKey = `${langMeta.badgeCode}${i > 1 ? ` #${i}` : ''}: ${p.left}`;
     }
     seenLeft.add(leftKey);
     uniquePairs.push({ left: leftKey, right: p.right });

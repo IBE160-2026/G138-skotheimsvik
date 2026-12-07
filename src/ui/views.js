@@ -574,6 +574,7 @@ export function learningPathHubView({
   onOpenMode = null,
   onToggleFavorite = null,
   onVote = null,
+  onToggleModeTheme = null,
 }) {
   const activeLangId = learningPath.getActiveLanguageId();
   const sourceLangId = learningPath.getSourceLanguageId();
@@ -587,6 +588,7 @@ export function learningPathHubView({
 
   const cards = modes.map((mode) => {
     const isFav = favoritesList.includes(mode.id);
+    const isThemeOn = learningPath.isModeThemeEnabled?.(mode.id) ?? true;
     const reaction = preferences
       ? preferences.getReaction(mode.id, user)
       : { likes: 0, dislikes: 0, userVote: null };
@@ -606,22 +608,28 @@ export function learningPathHubView({
 
     let badgePrimary = '';
     let badgeSecondary = `${modeSummary.xp} XP · 🔥 ${modeSummary.streak}d`;
+    let themeCaption = '';
     if (mode.id === 'language-learning') {
       badgePrimary = `${langCourse.sourceLanguageFlag} ${langCourse.sourceLanguageName} → ${langCourse.flag} ${langCourse.shortName}`;
       badgeSecondary = `12 Languages · ${badgeSecondary}`;
+      themeCaption = '🏳️ Flags Theme';
     } else if (mode.id === 'world-history') {
-      badgePrimary = '🎬 Video + Animated Visuals + Timeline Mini-Games';
+      const histNext = learningPath.getModeNextLesson?.('world-history', null);
+      badgePrimary = `⏳ Current Era: ${histNext?.eraSpan ?? '300,000 BCE'} · ${histNext?.shortTitle ?? 'Dawn of Humanity'}`;
+      themeCaption = '🏛️ Live Era Theme';
     } else if (mode.id === 'chess-tactics') {
       badgePrimary = '♞ Interactive Board + Play vs Coach Bot';
+      themeCaption = '♟️ Chessboard Theme';
     } else if (mode.id === 'code-logic') {
       const codeCourse = learningPath.getModeCourse?.('code-logic', activeCodeLangId);
       badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + VS Code Tasks`;
+      themeCaption = '💻 VS Code Theme';
     }
 
     return el(
       'article',
       {
-        class: `card category-card category-card-word-rush${isFav ? ' category-card-favorite' : ''}`,
+        class: `card category-card category-card-word-rush lp-hub-mode-card lp-hub-card-${mode.id}${isThemeOn ? ' has-path-theme' : ''}${isFav ? ' category-card-favorite' : ''}`,
       },
       [
         el('div', { class: 'category-card-top' }, [
@@ -631,6 +639,19 @@ export function learningPathHubView({
             html: CATEGORY_LOGO_SVG[mode.id] ?? mode.icon,
           }),
           el('div', { class: 'category-card-actions' }, [
+            onToggleModeTheme
+              ? el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: `lp-card-theme-chip${isThemeOn ? ' is-on' : ''}`,
+                    'aria-pressed': String(isThemeOn),
+                    title: `Toggle ${themeCaption} for ${mode.name}`,
+                    onClick: () => onToggleModeTheme(mode.id),
+                  },
+                  [el('span', { text: `${themeCaption}: ${isThemeOn ? 'ON' : 'OFF'}` })],
+                )
+              : null,
             onToggleFavorite
               ? el(
                   'button',
@@ -732,7 +753,7 @@ export function learningPathHubView({
           el('button', {
             type: 'button',
             class: 'primary',
-            text: `Open ${mode.name}`,
+            text: `Open ${mode.name} →`,
             onClick: () => {
               if (mode.id === 'language-learning') {
                 onOpenLanguageLearning();
@@ -757,7 +778,7 @@ export function learningPathHubView({
       el('div', { class: 'hero-text' }, [
         el('h1', { text: 'Learning Path' }),
         el('p', { class: 'muted' }, [
-          `${formatDate(today)} — 4 long-term skill paths with 20 progressive levels each, interactive mini-games, and saved mastery.`,
+          `${formatDate(today)} — 4 long-term skill paths with 80 progressive levels each, custom atmospheric themes, interactive mini-games, and saved mastery.`,
         ]),
       ]),
       el('div', { class: 'hero-meter' }, [
@@ -1796,6 +1817,7 @@ export function learningPathView({
   onSwitchSourceLanguage = null,
   onSwitchLanguage,
   onStartLesson,
+  onToggleTheme = null,
 }) {
   const allLanguages = learningPath.getSupportedLanguages();
   const sourceLangId = learningPath.getSourceLanguageId();
@@ -1807,6 +1829,8 @@ export function learningPathView({
   const allLessons = learningPath.getAllLessonsFlat(activeLangId, sourceLangId);
   const visibleNodes = learningPath.getVisibleLevels(activeLangId, sourceLangId, adminUnlocked);
   const completedCount = Object.keys(prog.completedLessons ?? {}).length;
+  const progressPct = allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
+  const isThemeEnabled = learningPath.isModeThemeEnabled?.('language-learning') ?? true;
 
   const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
 
@@ -1850,39 +1874,114 @@ export function learningPathView({
       }),
   );
 
-  return el('section', { class: 'learning-path-screen' }, [
-    onBackToModes
-      ? el('button', {
-          type: 'button',
-          class: 'ghost back',
-          text: '← Back to Learning Path gamemodes',
-          onClick: onBackToModes,
-        })
-      : null,
-
-    // Top Hero & Dual Language Selector ("I speak" -> "I want to learn")
-    el('div', { class: 'lp-hero' }, [
-      el('div', { class: 'lp-hero-text' }, [
-        el('span', { class: 'hero-eyebrow', text: 'Learning Path · Gamemode' }),
-        el('h1', { class: 'hero-title', text: 'Language Learning' }),
-        el('p', {
-          class: 'hero-subtitle',
-          text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} → ${course.flag} ${course.shortName} · Beat your current level to unlock the next level!`,
-        }),
+  return el(
+    'section',
+    {
+      class: `learning-path-screen lp-mode-language-learning${isThemeEnabled ? ' is-themed lp-theme-flags' : ''}`,
+      dataset: {
+        sourceFlag: course.sourceLanguageFlag,
+        targetFlag: course.flag,
+      },
+    },
+    [
+      // Top Navigation & Theme Toggle Bar
+      el('div', { class: 'lp-topbar-controls' }, [
+        onBackToModes
+          ? el('button', {
+              type: 'button',
+              class: 'ghost back',
+              text: '← Back to Learning Path gamemodes',
+              onClick: onBackToModes,
+            })
+          : el('span'),
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
+            'aria-pressed': String(isThemeEnabled),
+            title: 'Toggle World Flags background theme for Language Learning',
+            onClick: () => {
+              if (onToggleTheme) onToggleTheme('language-learning');
+              else learningPath.toggleModeTheme?.('language-learning');
+            },
+          },
+          [
+            el('span', { class: 'lp-theme-toggle-icon', 'aria-hidden': 'true', text: '🏳️' }),
+            el('span', {
+              text: `Flags Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`,
+            }),
+          ],
+        ),
       ]),
 
-      el('div', { class: 'lp-pair-picker-panel' }, [
-        el('div', { class: 'lp-picker-field' }, [
-          el('label', { class: 'lp-picker-label', text: '🗣️ I speak (Guide Language)' }),
-          sourceSelect,
+      // Atmospheric Flags Backdrop when theme is enabled
+      isThemeEnabled
+        ? el('div', { class: 'lp-theme-backdrop lp-flags-backdrop', 'aria-hidden': 'true' }, [
+            el('div', { class: 'lp-flags-floating-pair' }, [
+              el('span', { class: 'lp-flag-orb lp-flag-orb-source', text: course.sourceLanguageFlag }),
+              el('span', { class: 'lp-flag-orb-bridge', text: '⇄' }),
+              el('span', { class: 'lp-flag-orb lp-flag-orb-target', text: course.flag }),
+            ]),
+            el(
+              'div',
+              { class: 'lp-flags-mosaic' },
+              allLanguages.map((l) =>
+                el('span', {
+                  class: `lp-mosaic-flag${l.id === activeLangId || l.id === sourceLangId ? ' is-featured' : ''}`,
+                  text: l.flag,
+                }),
+              ),
+            ),
+          ])
+        : null,
+
+      // Active Theme Banner
+      isThemeEnabled
+        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-flags' }, [
+            el('div', { class: 'lp-atmosphere-left' }, [
+              el('span', { class: 'lp-atmosphere-badge', text: '🏳️ Active Flags Backdrop' }),
+              el('strong', {
+                text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} (${course.sourceLanguageNativeName}) → ${course.flag} ${course.shortName} (${course.nativeName})`,
+              }),
+            ]),
+            el(
+              'div',
+              { class: 'lp-atmosphere-flags-strip', 'aria-hidden': 'true' },
+              allLanguages.map((lang) =>
+                el('span', {
+                  class: `lp-strip-flag${lang.id === activeLangId ? ' is-target' : lang.id === sourceLangId ? ' is-source' : ''}`,
+                  title: `${lang.name} (${lang.nativeName})`,
+                  text: lang.flag,
+                }),
+              ),
+            ),
+          ])
+        : null,
+
+      // Top Hero & Dual Language Selector ("I speak" -> "I want to learn")
+      el('div', { class: 'lp-hero' }, [
+        el('div', { class: 'lp-hero-text' }, [
+          el('span', { class: 'hero-eyebrow', text: 'Learning Path · Gamemode' }),
+          el('h1', { class: 'hero-title', text: 'Language Learning' }),
+          el('p', {
+            class: 'hero-subtitle',
+            text: `${course.sourceLanguageFlag} ${course.sourceLanguageName} → ${course.flag} ${course.shortName} · Beat your current level to unlock the next level!`,
+          }),
         ]),
-        el('div', { class: 'lp-picker-arrow', 'aria-hidden': 'true', text: '→' }),
-        el('div', { class: 'lp-picker-field' }, [
-          el('label', { class: 'lp-picker-label', text: '🎯 I want to learn' }),
-          targetSelect,
+
+        el('div', { class: 'lp-pair-picker-panel' }, [
+          el('div', { class: 'lp-picker-field' }, [
+            el('label', { class: 'lp-picker-label', text: '🗣️ I speak (Guide Language)' }),
+            sourceSelect,
+          ]),
+          el('div', { class: 'lp-picker-arrow', 'aria-hidden': 'true', text: '→' }),
+          el('div', { class: 'lp-picker-field' }, [
+            el('label', { class: 'lp-picker-label', text: '🎯 I want to learn' }),
+            targetSelect,
+          ]),
         ]),
       ]),
-    ]),
 
     // Quick flag pills for switching target language
     el(
@@ -1989,19 +2088,28 @@ export function learningPathView({
       el('div', { class: 'lp-units-column' }, [
         el('article', { class: 'lp-unit-card' }, [
           el('header', { class: 'lp-unit-header' }, [
-            el('div', {}, [
-              el('span', {
-                class: 'lp-unit-badge',
-                text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
-              }),
-              el('h2', {
-                class: 'lp-unit-title',
-                text: `Your ${course.shortName} Progression (Guided in ${course.sourceLanguageName})`,
-              }),
-              el('p', {
-                class: 'muted small',
-                text: 'Future levels remain hidden until you beat your current level.',
-              }),
+            el('div', { class: 'lp-unit-header-top' }, [
+              el('div', {}, [
+                el('span', {
+                  class: 'lp-unit-badge',
+                  text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
+                }),
+                el('h2', {
+                  class: 'lp-unit-title',
+                  text: `Your ${course.shortName} Progression (Guided in ${course.sourceLanguageName})`,
+                }),
+                el('p', {
+                  class: 'muted small',
+                  text: 'Future levels remain hidden until you beat your current level.',
+                }),
+              ]),
+              el('div', { class: 'lp-unit-progress-summary' }, [
+                el('strong', { text: `${progressPct}%` }),
+                el('span', { class: 'muted small', text: `${completedCount}/${allLessons.length} levels` }),
+              ]),
+            ]),
+            el('div', { class: 'lp-course-progress-bar', 'aria-hidden': 'true' }, [
+              el('div', { class: 'lp-course-progress-fill', style: `width: ${progressPct}%;` }),
             ]),
           ]),
           el(
@@ -2179,6 +2287,57 @@ export function learningPathView({
  * - Stepping-stone progression with unspoiled future levels
  * - Mastered concepts / era notes / tactical motifs sidebar
  */
+const HISTORY_ERA_PALETTES = Object.freeze({
+  'cave-fire': ['#1c1917', '#ea580c', '#fbbf24', '🔥', 'Paleolithic Fire & Early Humanity'],
+  'fertile-crescent': ['#064e3b', '#10b981', '#fde047', '🌾', 'Neolithic Agricultural Dawn'],
+  'ziggurat-nile': ['#78350f', '#f59e0b', '#fef08a', '🏺', 'River Valley Civilizations'],
+  'indus-bronze': ['#1e3a8a', '#38bdf8', '#f97316', '🛞', 'Bronze Age Trade & Citadels'],
+  'iron-script': ['#312e81', '#818cf8', '#e0e7ff', '📜', 'Iron Age & Alphabetic Scripts'],
+  'athens-parthenon': ['#0c4a6e', '#38bdf8', '#f8fafc', '🏛️', 'Classical Antiquity & Philosophy'],
+  'roman-aqueduct': ['#7f1d1d', '#ef4444', '#fde047', '🦅', 'Imperial Rome & Engineering'],
+  'silk-road': ['#581c87', '#c084fc', '#fde047', '🐪', 'Silk Road & Transcontinental Exchange'],
+  'astrolabe-baghdad': ['#065f46', '#34d399', '#fde047', '🔭', 'Golden Age of Scholarship'],
+  'viking-castle': ['#1e293b', '#64748b', '#93c5fd', '⚔️', 'Medieval Realms & Seafarers'],
+  'gutenberg-press': ['#451a03', '#d97706', '#fef3c7', '📖', 'Renaissance & Printing Revolution'],
+  'caravel-compass': ['#0f172a', '#0284c7', '#bae6fd', '🧭', 'Age of Oceanic Exploration'],
+  'newton-prism': ['#1e1b4b', '#6366f1', '#fde047', '🔬', 'Scientific Revolution'],
+  'enlightenment-liberty': ['#172554', '#3b82f6', '#fef08a', '🗽', 'Age of Enlightenment & Revolutions'],
+  'steam-locomotive': ['#27272a', '#f97316', '#fde047', '🚂', 'Industrial Steam Era'],
+  'trench-biplane': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️', 'Early 20th Century Global Conflict'],
+  'trench-warfare': ['#3f3f46', '#a1a1aa', '#fca5a5', '✈️', 'World War Era'],
+  'radar-un': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐', 'Mid-20th Century & Global Institutions'],
+  'radar-globe': ['#1e3a8a', '#60a5fa', '#ffffff', '🌐', 'Global Diplomacy & Cold War'],
+  'apollo-moon': ['#090d16', '#38bdf8', '#f8fafc', '🚀', 'Space Age & Lunar Exploration'],
+  'berlin-web': ['#0f172a', '#22d3ee', '#a7f3d0', '🕸️', 'Digital & Information Age'],
+  'ai-future-earth': ['#022c22', '#10b981', '#6ee7b7', '🤖', '21st Century Frontier'],
+  'americas-pyramid': ['#422006', '#d97706', '#fde047', '🌽', 'Pre-Columbian Civilizations of the Americas'],
+  'africa-caravan': ['#78350f', '#eab308', '#fef08a', '👑', 'African Kingdoms & Gold Routes'],
+  'east-asia-pagoda': ['#7f1d1d', '#f43f5e', '#fde047', '🏮', 'Dynastic East Asia'],
+  'medicine-helix': ['#064e3b', '#14b8a6', '#99f6e4', '🧬', 'Modern Science & Genomics'],
+});
+
+function getHistoryEraVisualMeta(lesson) {
+  const visualType = lesson?.visualType ?? 'cave-fire';
+  const [bg1, bg2, accent, icon, atmosphereLabel] = HISTORY_ERA_PALETTES[visualType] ?? [
+    '#0f172a',
+    '#2563eb',
+    '#93c5fd',
+    '🌍',
+    'World History',
+  ];
+  return {
+    visualType,
+    bg1,
+    bg2,
+    accent,
+    icon,
+    atmosphereLabel,
+    eraSpan: lesson?.eraSpan ?? '300,000 BCE',
+    eraTitle: lesson?.shortTitle ?? lesson?.title ?? 'The Dawn of Humanity',
+    levelNumber: lesson?.levelNumber ?? 1,
+  };
+}
+
 export function learningPathModeView({
   modeId,
   today,
@@ -2187,6 +2346,7 @@ export function learningPathModeView({
   onBackToModes = null,
   onSwitchCodeLanguage = null,
   onStartModeLesson,
+  onToggleTheme = null,
 }) {
   const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
   const trackId = modeId === 'code-logic' ? activeCodeLangId : null;
@@ -2197,12 +2357,19 @@ export function learningPathModeView({
   const allLessons = course.lessons ?? [];
   const visibleNodes = learningPath.getModeVisibleLevels(modeId, trackId, adminUnlocked);
   const completedCount = Object.keys(prog.completedLessons ?? {}).length;
+  const progressPct = allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
+  const isThemeEnabled = learningPath.isModeThemeEnabled?.(modeId) ?? true;
 
   const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
 
   const isCodeMode = modeId === 'code-logic';
   const isChessMode = modeId === 'chess-tactics';
   const isHistoryMode = modeId === 'world-history';
+
+  const currentEraLesson = isHistoryMode
+    ? nextLesson ?? allLessons[allLessons.length - 1] ?? allLessons[0]
+    : null;
+  const eraMeta = isHistoryMode ? getHistoryEraVisualMeta(currentEraLesson) : null;
 
   const codeLanguages = isCodeMode ? learningPath.getSupportedCodeLanguages() : [];
 
@@ -2230,18 +2397,153 @@ export function learningPathModeView({
 
   const vscodeUnlocked = isCodeMode && (completedCount >= 4 || adminUnlocked);
 
-  return el('section', { class: 'learning-path-screen' }, [
-    onBackToModes
-      ? el('button', {
-          type: 'button',
-          class: 'ghost back',
-          text: '← Back to Learning Path gamemodes',
-          onClick: onBackToModes,
-        })
-      : null,
+  const themeClass = isThemeEnabled
+    ? isChessMode
+      ? ' is-themed lp-theme-chess'
+      : isCodeMode
+        ? ' is-themed lp-theme-vscode'
+        : isHistoryMode
+          ? ' is-themed lp-theme-era'
+          : ''
+    : '';
 
-    // Hero Banner
-    el('div', { class: 'lp-hero' }, [
+  const themeButtonLabel = isChessMode
+    ? `♟️ Chessboard Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
+    : isCodeMode
+      ? `💻 VS Code Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
+      : `🏛️ Current Era Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`;
+
+  const sectionStyle =
+    isHistoryMode && isThemeEnabled && eraMeta
+      ? `--era-bg-1: ${eraMeta.bg1}; --era-bg-2: ${eraMeta.bg2}; --era-accent: ${eraMeta.accent};`
+      : null;
+
+  return el(
+    'section',
+    {
+      class: `learning-path-screen lp-mode-${modeId}${themeClass}`,
+      style: sectionStyle,
+    },
+    [
+      // Top Navigation & Theme Toggle Bar
+      el('div', { class: 'lp-topbar-controls' }, [
+        onBackToModes
+          ? el('button', {
+              type: 'button',
+              class: 'ghost back',
+              text: '← Back to Learning Path gamemodes',
+              onClick: onBackToModes,
+            })
+          : el('span'),
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
+            'aria-pressed': String(isThemeEnabled),
+            title: `Toggle immersive background theme for ${course.name}`,
+            onClick: () => {
+              if (onToggleTheme) onToggleTheme(modeId);
+              else learningPath.toggleModeTheme?.(modeId);
+            },
+          },
+          [el('span', { text: themeButtonLabel })],
+        ),
+      ]),
+
+      // Mode-Specific Atmospheric Backdrop when Theme is Enabled
+      isThemeEnabled && isChessMode
+        ? el('div', { class: 'lp-theme-backdrop lp-chess-backdrop', 'aria-hidden': 'true' }, [
+            el('span', { class: 'lp-chess-watermark lp-chess-wm-1', text: '♞' }),
+            el('span', { class: 'lp-chess-watermark lp-chess-wm-2', text: '♛' }),
+            el('span', { class: 'lp-chess-watermark lp-chess-wm-3', text: '♜' }),
+            el('span', { class: 'lp-chess-watermark lp-chess-wm-4', text: '♚' }),
+          ])
+        : null,
+
+      isThemeEnabled && isCodeMode
+        ? el('div', { class: 'lp-theme-backdrop lp-vscode-backdrop', 'aria-hidden': 'true' }, [
+            el('div', { class: 'lp-vscode-watermark-code' }, [
+              el('span', { text: `// ${course.nativeName} · VS Code Workspace` }),
+              el('span', { text: `01  import { mastery } from "${course.id}";` }),
+              el('span', { text: `02  const level = ${Math.min(allLessons.length, completedCount + 1)};` }),
+              el('span', { text: `03  run("${course.runCmd}");` }),
+            ]),
+          ])
+        : null,
+
+      isThemeEnabled && isHistoryMode && eraMeta
+        ? el('div', { class: 'lp-theme-backdrop lp-era-backdrop', 'aria-hidden': 'true' }, [
+            el('div', {
+              class: 'lp-era-backdrop-svg',
+              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
+            }),
+            el('span', { class: 'lp-era-watermark-icon', text: eraMeta.icon }),
+          ])
+        : null,
+
+      // Mode-Specific Top Chrome / Live Atmosphere Banner when Theme is Enabled
+      isThemeEnabled && isCodeMode
+        ? el('div', { class: 'lp-vscode-window-chrome', 'aria-label': 'VS Code Theme Header' }, [
+            el('div', { class: 'lp-vscode-window-dots', 'aria-hidden': 'true' }, [
+              el('span', { class: 'lp-vscode-dot is-close' }),
+              el('span', { class: 'lp-vscode-dot is-min' }),
+              el('span', { class: 'lp-vscode-dot is-max' }),
+            ]),
+            el('div', { class: 'lp-vscode-tabs' }, [
+              el('div', { class: 'lp-vscode-tab is-active' }, [
+                el('span', { text: course.flag }),
+                el('strong', { text: course.nativeName }),
+                el('span', { class: 'lp-vscode-tab-dot', text: '●' }),
+              ]),
+              el('div', { class: 'lp-vscode-tab' }, [
+                el('span', { text: '📄' }),
+                el('span', { text: `level_${Math.min(allLessons.length, completedCount + 1)}.md` }),
+              ]),
+            ]),
+            el('div', { class: 'lp-vscode-status-pill' }, [
+              el('span', { text: `⚡ ${course.runCmd}` }),
+              el('span', { class: 'lp-vscode-branch', text: '⎇ main · UTF-8' }),
+            ]),
+          ])
+        : null,
+
+      isThemeEnabled && isHistoryMode && eraMeta
+        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-era' }, [
+            el('div', { class: 'lp-atmosphere-left' }, [
+              el('span', {
+                class: 'lp-atmosphere-badge',
+                text: `${eraMeta.icon} Current Era Backdrop · Level ${eraMeta.levelNumber}`,
+              }),
+              el('strong', {
+                text: `${eraMeta.eraSpan} — ${eraMeta.eraTitle} (${eraMeta.atmosphereLabel})`,
+              }),
+            ]),
+            el('span', {
+              class: 'muted small',
+              text: 'Background evolves automatically as you advance through history!',
+            }),
+          ])
+        : null,
+
+      isThemeEnabled && isChessMode
+        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-chess' }, [
+            el('div', { class: 'lp-atmosphere-left' }, [
+              el('span', { class: 'lp-atmosphere-badge', text: '♟️ Grandmaster Chessboard Theme' }),
+              el('strong', {
+                text: `Active Motif: ${nextLesson?.shortTitle ?? 'Tactical Mastery'} · Level ${nextLesson?.levelNumber ?? allLessons.length} of ${allLessons.length}`,
+              }),
+            ]),
+            el('span', {
+              class: 'lp-chess-pieces-strip',
+              'aria-hidden': 'true',
+              text: '♔ ♕ ♖ ♗ ♘ ♙ vs ♚ ♛ ♜ ♝ ♞ ♟',
+            }),
+          ])
+        : null,
+
+      // Hero Banner
+      el('div', { class: 'lp-hero' }, [
       el('div', { class: 'lp-hero-text' }, [
         el('span', { class: 'hero-eyebrow', text: 'Learning Path · Gamemode' }),
         el('h1', { class: 'hero-title', text: course.name }),
@@ -2370,19 +2672,28 @@ export function learningPathModeView({
       el('div', { class: 'lp-units-column' }, [
         el('article', { class: 'lp-unit-card' }, [
           el('header', { class: 'lp-unit-header' }, [
-            el('div', {}, [
-              el('span', {
-                class: 'lp-unit-badge',
-                text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
-              }),
-              el('h2', {
-                class: 'lp-unit-title',
-                text: `Your ${course.shortName} Progression`,
-              }),
-              el('p', {
-                class: 'muted small',
-                text: 'Future levels remain hidden until you beat your current level.',
-              }),
+            el('div', { class: 'lp-unit-header-top' }, [
+              el('div', {}, [
+                el('span', {
+                  class: 'lp-unit-badge',
+                  text: `${course.flag} ${course.shortName.toUpperCase()} PATH · ${allLessons.length} LEVELS TOTAL`,
+                }),
+                el('h2', {
+                  class: 'lp-unit-title',
+                  text: `Your ${course.shortName} Progression`,
+                }),
+                el('p', {
+                  class: 'muted small',
+                  text: 'Future levels remain hidden until you beat your current level.',
+                }),
+              ]),
+              el('div', { class: 'lp-unit-progress-summary' }, [
+                el('strong', { text: `${progressPct}%` }),
+                el('span', { class: 'muted small', text: `${completedCount}/${allLessons.length} levels` }),
+              ]),
+            ]),
+            el('div', { class: 'lp-course-progress-bar', 'aria-hidden': 'true' }, [
+              el('div', { class: 'lp-course-progress-fill', style: `width: ${progressPct}%;` }),
             ]),
           ]),
           el(
@@ -2726,23 +3037,44 @@ function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title =
  */
 export function mountLearningPathLesson(
   container,
-  { course, lesson, onComplete, onAbandon, announce },
+  { course, lesson, learningPath = null, onComplete, onAbandon, announce },
 ) {
   let stepIndex = 0;
   let correctCount = 0;
   let mistakesMade = 0;
   const exercises = lesson.exercises ?? [];
+  const modeId = course?.modeId ?? 'language-learning';
+
+  function getRunnerThemeMeta() {
+    const isThemeEnabled = learningPath?.isModeThemeEnabled?.(modeId) ?? true;
+    const themeClass = isThemeEnabled
+      ? modeId === 'chess-tactics'
+        ? ' is-themed lp-theme-chess'
+        : modeId === 'code-logic'
+          ? ' is-themed lp-theme-vscode'
+          : modeId === 'world-history'
+            ? ' is-themed lp-theme-era'
+            : ' is-themed lp-theme-flags'
+      : '';
+    const eraMeta = modeId === 'world-history' ? getHistoryEraVisualMeta(lesson) : null;
+    const style =
+      isThemeEnabled && modeId === 'world-history' && eraMeta
+        ? `--era-bg-1: ${eraMeta.bg1}; --era-bg-2: ${eraMeta.bg2}; --era-accent: ${eraMeta.accent};`
+        : null;
+    return { isThemeEnabled, themeClass, eraMeta, style };
+  }
 
   function renderSummaryScreen() {
     const total = exercises.length;
     const accuracy =
       total > 0 ? Math.max(25, Math.round((correctCount / (total + mistakesMade)) * 100)) : 100;
     const nextLevelNum =
-      lesson.levelNumber < (course.totalLevels ?? 20) ? lesson.levelNumber + 1 : null;
+      lesson.levelNumber < (course.totalLevels ?? 80) ? lesson.levelNumber + 1 : null;
+    const { themeClass, style } = getRunnerThemeMeta();
 
     render(
       container,
-      el('section', { class: 'lp-lesson-summary' }, [
+      el('section', { class: `lp-lesson-summary lp-mode-${modeId}${themeClass}`, style }, [
         el('div', { class: 'lp-summary-badge', text: '🎉' }),
         el('h1', {
           text: `Level ${lesson.levelNumber} Complete!`,
@@ -3595,10 +3927,15 @@ export function mountLearningPathLesson(
       ]);
     }
 
-    render(
-      container,
-      el('section', { class: 'lp-lesson-runner' }, [
-        // Lesson Top Bar: Exit, Progress Bar, Coaching Badge, Infinite Time Badge
+    const { isThemeEnabled, themeClass, eraMeta, style } = getRunnerThemeMeta();
+    const runnerEl = el(
+      'section',
+      {
+        class: `lp-lesson-runner lp-mode-${modeId}${themeClass}`,
+        style,
+      },
+      [
+        // Lesson Top Bar: Exit, Step Dots + Progress Bar, Theme Toggle, Coaching Badge, Infinite Time Badge
         el('div', { class: 'lp-lesson-topbar' }, [
           el('button', {
             type: 'button',
@@ -3614,6 +3951,35 @@ export function mountLearningPathLesson(
             },
             [el('div', { class: 'lp-progress-fill', style: `width: ${progressPct}%;` })],
           ),
+          el(
+            'div',
+            { class: 'lp-step-dots', 'aria-hidden': 'true' },
+            exercises.map((_, i) =>
+              el('span', {
+                class: `lp-step-dot${i < stepIndex ? ' is-done' : i === stepIndex ? ' is-current' : ''}`,
+                text: i < stepIndex ? '✓' : String(i + 1),
+              }),
+            ),
+          ),
+          learningPath?.toggleModeTheme
+            ? el('button', {
+                type: 'button',
+                class: `lp-theme-toggle-btn lp-theme-toggle-compact${isThemeEnabled ? ' is-active' : ''}`,
+                'aria-pressed': String(isThemeEnabled),
+                title: 'Toggle path theme background',
+                text: `🎨 Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`,
+                onClick: (e) => {
+                  const nextOn = learningPath.toggleModeTheme(modeId);
+                  e.currentTarget.setAttribute('aria-pressed', String(nextOn));
+                  e.currentTarget.classList.toggle('is-active', nextOn);
+                  e.currentTarget.textContent = `🎨 Theme: ${nextOn ? 'ON' : 'OFF'}`;
+                  const nextMeta = getRunnerThemeMeta();
+                  runnerEl.className = `lp-lesson-runner lp-mode-${modeId}${nextMeta.themeClass}`;
+                  if (nextMeta.style) runnerEl.setAttribute('style', nextMeta.style);
+                  else runnerEl.removeAttribute('style');
+                },
+              })
+            : null,
           el('span', {
             class: 'badge badge-accent',
             title: 'No lives lost on mistakes — learn with explanations',
@@ -3622,24 +3988,60 @@ export function mountLearningPathLesson(
           el('span', { class: 'badge', title: 'Unlimited time for learning', text: '∞ Time' }),
         ]),
 
-        // Tip Bar
+        // VS Code Header strip inside Code & Logic lesson runner when theme is active
+        isThemeEnabled && modeId === 'code-logic'
+          ? el('div', { class: 'lp-vscode-window-chrome lp-vscode-chrome-compact' }, [
+              el('div', { class: 'lp-vscode-window-dots', 'aria-hidden': 'true' }, [
+                el('span', { class: 'lp-vscode-dot is-close' }),
+                el('span', { class: 'lp-vscode-dot is-min' }),
+                el('span', { class: 'lp-vscode-dot is-max' }),
+              ]),
+              el('div', { class: 'lp-vscode-tabs' }, [
+                el('div', { class: 'lp-vscode-tab is-active' }, [
+                  el('span', { text: course.flag }),
+                  el('strong', { text: `${course.nativeName} · Lv.${lesson.levelNumber}` }),
+                ]),
+              ]),
+              el('span', { class: 'lp-vscode-status-pill', text: `Step ${stepIndex + 1}/${exercises.length}` }),
+            ])
+          : null,
+
+        // Tip Bar (with Era or Flag context when themed)
         el('div', { class: 'lp-lesson-tip-bar' }, [
-          el('span', { class: 'badge badge-accent', text: `${course.flag} ${lesson.title}` }),
+          el('span', {
+            class: 'badge badge-accent',
+            text:
+              modeId === 'world-history' && eraMeta
+                ? `${eraMeta.icon} ${eraMeta.eraSpan} · ${lesson.title}`
+                : modeId === 'language-learning' && course.sourceLanguageFlag
+                  ? `${course.sourceLanguageFlag} → ${course.flag} ${lesson.title}`
+                  : `${course.flag} ${lesson.title}`,
+          }),
           el('span', { class: 'muted small', text: `💡 Tip: ${lesson.tip}` }),
         ]),
 
         // Exercise Prompt Heading
         el('div', { class: 'lp-exercise-card' }, [
-          el('span', {
-            class: 'section-label',
-            text: `Step ${stepIndex + 1} of ${exercises.length}`,
-          }),
+          el('div', { class: 'lp-exercise-card-head' }, [
+            el('span', {
+              class: 'section-label',
+              text: `Step ${stepIndex + 1} of ${exercises.length}`,
+            }),
+            modeId === 'world-history' && eraMeta
+              ? el('span', {
+                  class: 'badge',
+                  text: `${eraMeta.icon} ${eraMeta.atmosphereLabel}`,
+                })
+              : null,
+          ]),
           el('h2', { class: 'lp-exercise-prompt', text: ex.prompt }),
           exerciseBody,
           feedbackSlot,
         ]),
-      ]),
+      ],
     );
+
+    render(container, runnerEl);
   }
 
   renderStep();

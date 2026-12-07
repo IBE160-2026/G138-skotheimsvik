@@ -3892,3 +3892,606 @@ select:hover { border-color: var(--border-strong); }
   overflow-x: auto;
   white-space: pre-wrap;
 }
+
+/* ============================================================== 19. Learning Path UI/UX Enhancements & Immersive Path Themes */
+
+/* Top bar controls & Theme Toggle button */
+.lp-topbar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  position: relative;
+  z-index: 2;
+}
+
+.lp-topbar-controls .back {
+  margin-bottom: 0;
+}
+
+.lp-theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: var(--shadow-1);
+}
+
+.lp-theme-toggle-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.lp-theme-toggle-btn.is-active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lp-theme-toggle-compact {
+  padding: 0.32rem 0.7rem;
+  font-size: 0.76rem;
+}
+
+/* Hub Card Theme Chips & Themed Accents */
+.lp-card-theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lp-card-theme-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.lp-card-theme-chip.is-on {
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lp-hub-mode-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.lp-hub-card-chess-tactics.has-path-theme {
+  background-image:
+    linear-gradient(135deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--surface) 95%, transparent)),
+    repeating-conic-gradient(rgba(181, 136, 99, 0.22) 0% 25%, rgba(240, 217, 181, 0.12) 0% 50%);
+  background-size: 100% 100%, 44px 44px;
+}
+
+.lp-hub-card-language-learning.has-path-theme {
+  background-image:
+    radial-gradient(circle at 92% 16%, rgba(59, 130, 246, 0.14), transparent 48%),
+    radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.12), transparent 45%);
+}
+
+.lp-hub-card-code-logic.has-path-theme {
+  border-color: rgba(56, 189, 248, 0.45);
+  background-image:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(30, 41, 59, 0.14)),
+    repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.05) 0px, rgba(56, 189, 248, 0.05) 1px, transparent 1px, transparent 22px);
+}
+
+.lp-hub-card-world-history.has-path-theme {
+  border-color: rgba(245, 158, 11, 0.45);
+  background-image:
+    radial-gradient(circle at 88% 20%, rgba(245, 158, 11, 0.16), transparent 52%),
+    linear-gradient(135deg, rgba(120, 53, 15, 0.08), transparent 70%);
+}
+
+/* Unit Header Progress Bar & Stepping-Stone Path Spine */
+.lp-unit-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lp-unit-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.lp-unit-progress-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-width: 5.5rem;
+}
+
+.lp-unit-progress-summary strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.lp-course-progress-bar {
+  width: 100%;
+  height: 0.55rem;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.lp-course-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--good));
+  border-radius: var(--r-pill);
+  transition: width 0.35s ease;
+}
+
+.lp-stepping-stones {
+  position: relative;
+}
+
+.lp-stepping-stones::before {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  bottom: 2rem;
+  left: 2.85rem;
+  width: 3px;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 45%, var(--border-strong)) 0px,
+    color-mix(in srgb, var(--accent) 45%, var(--border-strong)) 8px,
+    transparent 8px,
+    transparent 15px
+  );
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+.lp-node-row {
+  position: relative;
+  z-index: 1;
+}
+
+/* Lesson Step Dots & Exercise Card Header */
+.lp-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.lp-step-dot {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.lp-step-dot.is-current {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.lp-step-dot.is-done {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 18%, var(--surface));
+  color: var(--good);
+}
+
+.lp-exercise-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Base Themed Screen Container */
+.learning-path-screen.is-themed,
+.lp-lesson-runner.is-themed,
+.lp-lesson-summary.is-themed {
+  position: relative;
+  padding: 1.35rem;
+  border-radius: var(--r-lg);
+  border: 1.5px solid var(--border-strong);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--shadow-2);
+}
+
+.learning-path-screen.is-themed > *:not(.lp-theme-backdrop),
+.lp-lesson-runner.is-themed > *:not(.lp-theme-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+.lp-theme-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Atmosphere Banner shared layout */
+.lp-theme-atmosphere-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: 0.86rem;
+}
+
+.lp-atmosphere-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.lp-atmosphere-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* -------------------------------------------------------------- THEME 1: Chessboard Background (`lp-theme-chess`) */
+.lp-theme-chess {
+  --chess-sq-light: rgba(240, 217, 181, 0.13);
+  --chess-sq-dark: rgba(181, 136, 99, 0.22);
+  border-color: rgba(181, 136, 99, 0.65) !important;
+  background-color: var(--bg-elevated);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(217, 119, 6, 0.14), transparent 65%),
+    repeating-conic-gradient(var(--chess-sq-dark) 0% 25%, var(--chess-sq-light) 0% 50%);
+  background-size: 100% 100%, 64px 64px;
+}
+
+.lp-chess-backdrop .lp-chess-watermark {
+  position: absolute;
+  font-size: clamp(4.5rem, 10vw, 8rem);
+  opacity: 0.08;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
+  user-select: none;
+}
+
+.lp-chess-wm-1 { top: 3%; right: 4%; transform: rotate(12deg); }
+.lp-chess-wm-2 { bottom: 6%; left: 3%; transform: rotate(-10deg); }
+.lp-chess-wm-3 { top: 45%; right: 2%; transform: rotate(-8deg); }
+.lp-chess-wm-4 { bottom: 18%; right: 32%; transform: rotate(8deg); }
+
+.lp-atmosphere-chess {
+  border-color: rgba(181, 136, 99, 0.6);
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.16), color-mix(in srgb, var(--surface) 90%, transparent));
+}
+
+.lp-chess-pieces-strip {
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+/* -------------------------------------------------------------- THEME 2: Languages Flags Background (`lp-theme-flags`) */
+.lp-theme-flags {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)) !important;
+  background-color: var(--bg-elevated);
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.16), transparent 45%),
+    radial-gradient(circle at 88% 20%, rgba(16, 185, 129, 0.15), transparent 48%),
+    radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.12), transparent 55%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.04) 0px,
+      rgba(59, 130, 246, 0.04) 24px,
+      transparent 24px,
+      transparent 48px
+    );
+}
+
+.lp-flags-backdrop {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem;
+}
+
+.lp-flags-floating-pair {
+  position: absolute;
+  top: 4.2rem;
+  right: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  opacity: 0.16;
+  font-size: clamp(3.2rem, 7vw, 5.5rem);
+  transform: rotate(-4deg);
+}
+
+.lp-flag-orb-bridge {
+  font-size: 2rem;
+  opacity: 0.7;
+}
+
+.lp-flags-mosaic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 2rem;
+  padding: 2rem;
+  opacity: 0.075;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+
+.lp-mosaic-flag.is-featured {
+  opacity: 1;
+  transform: scale(1.25);
+}
+
+.lp-atmosphere-flags-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.lp-strip-flag {
+  font-size: 1.15rem;
+  padding: 0.12rem 0.32rem;
+  border-radius: 6px;
+  opacity: 0.65;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.lp-strip-flag.is-target,
+.lp-strip-flag.is-source {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  border: 1px solid var(--accent);
+  transform: scale(1.12);
+}
+
+/* -------------------------------------------------------------- THEME 3: VS Code Inspired Background (`lp-theme-vscode`) */
+.lp-theme-vscode {
+  border-color: #007acc !important;
+  background-color: color-mix(in srgb, #1e1e1e 22%, var(--bg-elevated));
+  background-image:
+    linear-gradient(90deg, rgba(0, 122, 204, 0.1) 0px, rgba(0, 122, 204, 0.1) 38px, transparent 38px),
+    repeating-linear-gradient(
+      0deg,
+      rgba(56, 189, 248, 0.045) 0px,
+      rgba(56, 189, 248, 0.045) 1px,
+      transparent 1px,
+      transparent 26px
+    ),
+    radial-gradient(circle at 90% 10%, rgba(0, 122, 204, 0.18), transparent 50%);
+}
+
+.lp-vscode-backdrop {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 2rem;
+}
+
+.lp-vscode-watermark-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--accent);
+  opacity: 0.14;
+  text-align: left;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid #007acc;
+}
+
+.lp-vscode-window-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.5rem 0.9rem;
+  background: #1e1e1e;
+  color: #cccccc;
+  border: 1px solid #333333;
+  border-bottom: 2px solid #007acc;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  box-shadow: var(--shadow-1);
+}
+
+.lp-vscode-chrome-compact {
+  padding: 0.38rem 0.75rem;
+}
+
+.lp-vscode-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.lp-vscode-dot {
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.lp-vscode-dot.is-close { background: #ff5f56; }
+.lp-vscode-dot.is-min { background: #ffbd2e; }
+.lp-vscode-dot.is-max { background: #27c93f; }
+
+.lp-vscode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.lp-vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.26rem 0.7rem;
+  border-radius: 5px;
+  background: #2d2d2d;
+  color: #9ca3af;
+  border: 1px solid transparent;
+}
+
+.lp-vscode-tab.is-active {
+  background: #252526;
+  color: #ffffff;
+  border-color: #007acc;
+}
+
+.lp-vscode-tab-dot {
+  color: #38bdf8;
+  font-size: 0.68rem;
+}
+
+.lp-vscode-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 4px;
+  background: #007acc;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.73rem;
+}
+
+.lp-vscode-branch {
+  opacity: 0.9;
+}
+
+.lp-theme-vscode .lp-hero,
+.lp-theme-vscode .lp-unit-card,
+.lp-theme-vscode .lp-side-card,
+.lp-theme-vscode .lp-exercise-card {
+  border-color: color-mix(in srgb, #007acc 38%, var(--border-strong));
+}
+
+/* -------------------------------------------------------------- THEME 4: Dynamic Historical Era Background (`lp-theme-era`) */
+.lp-theme-era {
+  --era-bg-1: #1c1917;
+  --era-bg-2: #ea580c;
+  --era-accent: #fbbf24;
+  border-color: color-mix(in srgb, var(--era-accent) 60%, var(--border-strong)) !important;
+  background-color: var(--bg-elevated);
+  background-image:
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--era-accent) 26%, transparent), transparent 52%),
+    radial-gradient(circle at 12% 85%, color-mix(in srgb, var(--era-bg-2) 24%, transparent), transparent 55%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--era-bg-1) 20%, var(--bg-elevated)),
+      color-mix(in srgb, var(--era-bg-2) 18%, var(--bg-elevated))
+    );
+}
+
+.lp-era-backdrop-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  opacity: 0.16;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
+}
+
+.lp-era-backdrop-svg .lp-history-svg {
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.lp-era-watermark-icon {
+  position: absolute;
+  bottom: 4%;
+  right: 4%;
+  font-size: clamp(5rem, 11vw, 9rem);
+  opacity: 0.11;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.35));
+}
+
+.lp-atmosphere-era {
+  border-color: color-mix(in srgb, var(--era-accent) 55%, var(--border-strong));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--era-bg-2) 22%, var(--surface)),
+    color-mix(in srgb, var(--surface) 92%, transparent)
+  );
+}
+
+.lp-atmosphere-era .lp-atmosphere-badge {
+  background: color-mix(in srgb, var(--era-accent) 22%, var(--surface-2));
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--era-accent) 60%, transparent);
+}
+
+@media (max-width: 720px) {
+  .lp-stepping-stones::before {
+    left: 2.1rem;
+  }
+  .lp-step-dots {
+    display: none;
+  }
+  .lp-vscode-window-chrome {
+    font-size: 0.72rem;
+  }
+}
+

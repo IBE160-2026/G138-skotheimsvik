@@ -325,6 +325,10 @@ function goLearningPath() {
             goLearningPath();
           }, 'learning-path');
         },
+        onToggleModeTheme: (modeId) => {
+          learningPath.toggleModeTheme(modeId);
+          goLearningPath();
+        },
       }),
     );
   };
@@ -349,6 +353,10 @@ function goLearningPathMode(modeId) {
         },
         onStartModeLesson: (mId, trackId, lessonId) =>
           startModeLesson(mId, trackId, lessonId),
+        onToggleTheme: (mId) => {
+          learningPath.toggleModeTheme(mId || modeId);
+          goLearningPathMode(modeId);
+        },
       }),
     );
   };
@@ -380,6 +388,7 @@ function startModeLesson(modeId, trackId, lessonId) {
   mountLearningPathLesson(main, {
     course,
     lesson,
+    learningPath,
     announce,
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;
@@ -421,6 +430,10 @@ function goLanguageLearning() {
           goLanguageLearning();
         },
         onStartLesson: (langId, lessonId) => startLearningPathLesson(langId, lessonId),
+        onToggleTheme: () => {
+          learningPath.toggleModeTheme('language-learning');
+          goLanguageLearning();
+        },
       }),
     );
   };
@@ -453,6 +466,7 @@ function startLearningPathLesson(langId, lessonId) {
   mountLearningPathLesson(main, {
     course,
     lesson,
+    learningPath,
     announce,
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;

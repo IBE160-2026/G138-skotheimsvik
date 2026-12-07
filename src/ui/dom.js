@@ -39,7 +39,7 @@ export function el(tag, attrs = {}, children = []) {
 
 /** Replace a container's contents. */
 export function render(container, ...nodes) {
-  container.replaceChildren(...nodes.filter(Boolean));
+  container.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
 }
 
 /** A labelled statistic block. The value may be a string or a node. */

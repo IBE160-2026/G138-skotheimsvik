@@ -328,6 +328,12 @@ function defaultRootState() {
     sourceLanguage: 'en',
     activeLanguage: 'no',
     activeCodeLanguage: 'python',
+    modeThemes: {
+      'language-learning': true,
+      'world-history': true,
+      'chess-tactics': true,
+      'code-logic': true,
+    },
     languages,
     historyTrack: defaultLanguageState(),
     chessTrack: defaultLanguageState(),
@@ -394,10 +400,22 @@ export function createLearningPathStore(storageOrOpts) {
     ? loaded.activeCodeLanguage
     : 'python';
 
+  const defaultThemes = {
+    'language-learning': true,
+    'world-history': true,
+    'chess-tactics': true,
+    'code-logic': true,
+  };
+  const initialModeThemes = {
+    ...defaultThemes,
+    ...(loaded?.modeThemes && typeof loaded.modeThemes === 'object' ? loaded.modeThemes : {}),
+  };
+
   const state = {
     sourceLanguage: initialSource,
     activeLanguage: initialActive,
     activeCodeLanguage: initialActiveCode,
+    modeThemes: initialModeThemes,
     languages: initialLanguages,
     historyTrack: initialHistoryTrack,
     chessTrack: initialChessTrack,
@@ -453,6 +471,26 @@ export function createLearningPathStore(storageOrOpts) {
     return true;
   }
 
+  function isModeThemeEnabled(modeId = 'language-learning') {
+    if (!state.modeThemes || typeof state.modeThemes !== 'object') {
+      state.modeThemes = { ...defaultThemes };
+    }
+    return state.modeThemes[modeId] !== false;
+  }
+
+  function setModeThemeEnabled(modeId, enabled) {
+    if (!state.modeThemes || typeof state.modeThemes !== 'object') {
+      state.modeThemes = { ...defaultThemes };
+    }
+    state.modeThemes[modeId] = Boolean(enabled);
+    save();
+    return state.modeThemes[modeId];
+  }
+
+  function toggleModeTheme(modeId = 'language-learning') {
+    return setModeThemeEnabled(modeId, !isModeThemeEnabled(modeId));
+  }
+
   function getSupportedCodeLanguages() {
     return SUPPORTED_CODE_LANGUAGES;
   }
@@ -477,6 +515,7 @@ export function createLearningPathStore(storageOrOpts) {
     );
     return {
       id: targetMeta.id,
+      modeId: 'language-learning',
       name: `${targetMeta.name} (${targetMeta.nativeName})`,
       shortName: targetMeta.name,
       nativeName: targetMeta.nativeName,
@@ -977,6 +1016,7 @@ export function createLearningPathStore(storageOrOpts) {
     state.sourceLanguage = fresh.sourceLanguage;
     state.activeLanguage = fresh.activeLanguage;
     state.activeCodeLanguage = fresh.activeCodeLanguage;
+    state.modeThemes = fresh.modeThemes;
     state.languages = fresh.languages;
     state.historyTrack = fresh.historyTrack;
     state.chessTrack = fresh.chessTrack;
@@ -992,6 +1032,9 @@ export function createLearningPathStore(storageOrOpts) {
     setActiveLanguage,
     getActiveCodeLanguageId,
     setActiveCodeLanguage,
+    isModeThemeEnabled,
+    setModeThemeEnabled,
+    toggleModeTheme,
     getSupportedCodeLanguages,
     getSupportedLanguages,
     getLearningModes,
