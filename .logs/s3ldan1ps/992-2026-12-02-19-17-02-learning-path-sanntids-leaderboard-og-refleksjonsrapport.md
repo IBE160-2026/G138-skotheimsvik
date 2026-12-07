@@ -339,3 +339,28 @@ Brukeren ba om å utvide alle de fire **Learning Path**-gamemodusene videre fra 
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-07 kl. 22:04 — S3lDan1PS
+
+### Oppgave
+Brukeren rapporterte at programmeringsstien (**Code & Logic Foundations** i **Learning Path**) virket ødelagt fordi det ikke dukket opp noen knapper inne i leksjonene (`"seems like the programming learning path is glitched. seems like there are no buttons"`).
+
+### Plan
+- Reprodusere feilen i nettleseren ved å åpne **Learning Path → Code & Logic Foundations → Level 1**.
+- Undersøke hvordan `mountLearningPathLesson` i `src/ui/views.js` og `render()` i `src/ui/dom.js` monterer knapper for `word-bank`, `timeline-sort` og `match-pairs`.
+- Fikse `render(container, ...nodes)` i `src/ui/dom.js` slik at nøstede arrays med DOM-noder flates ut før `container.replaceChildren(...)` kalles.
+- Fikse par-byggeren i `buildCodeLogicLesson` i `src/core/lp-code-data.js` slik at `match-pairs` på Nivå 1 alltid får 4 unike kode/konsept-par uten duplikate nøkler.
+- Verifisere i nettleseren gjennom alle 4 stegene i Nivå 1 og utvide testsuiten i `tests/trainers.test.js`.
+
+### Resultat
+- **Fikset manglende knapper i Learning Path-leksjoner (`src/ui/dom.js`):**
+  - Rotårsak: I `mountLearningPathLesson` (`src/ui/views.js`) sendte `word-bank`, `timeline-sort` og `match-pairs` arrays av `<button>`-elementer inn i `render(container, arrayOfButtons)`. Fordi `render(container, ...nodes)` i `src/ui/dom.js` kalte `container.replaceChildren(...nodes.filter(Boolean))` uten `.flat()`, ble hele array-objektet sendt som ett argument til `replaceChildren()`, som konverterte arrayet til ren tekst (`"[object HTMLButtonElement],[object HTMLButtonElement],..."`) i stedet for ekte knapper.
+  - Løsning: Endret `render()` i `src/ui/dom.js` til `container.replaceChildren(...nodes.flat(Infinity).filter(Boolean))`, slik at både enkelt-noder og arrays med knapper monteres som klikkbare `<button>`-elementer.
+- **Unike knappepar i Code & Logic `match-pairs` (`src/core/lp-code-data.js`):**
+  - Oppdaterte `buildCodeLogicLesson` slik at det 4. paret bruker `nextTopic` når `lvl === 1` (der `prevTopic` ellers var identisk med `topicDef`) og en `while (seenLeft.has(leftKey))`-sjekk garanterer 4 unike venstre- og høyreknapper på alle 80 nivåer og alle 6 programmeringsspråk.
+- **Verifisering og tester (`tests/trainers.test.js`, `index.html`):**
+  - Verifisert visuelt i nettleseren på tvers av alle 4 stegene i `Code & Logic Foundations` (`Code Builder`, `Syntax Fill-in-the-Blank`, `Output Trace` og `Concept Match`).
+  - La til regresjonstester i `tests/trainers.test.js` for `dom.render` med nøstede arrays og 4 unike `match-pairs`-knapper per språk. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
