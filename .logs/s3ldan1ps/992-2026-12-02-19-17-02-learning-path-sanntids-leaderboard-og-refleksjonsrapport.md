@@ -403,3 +403,31 @@ Brukeren ba om å:
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-07 kl. 22:38 — S3lDan1PS
+
+### Oppgave
+Brukeren presiserte to ting:
+1. Temaene i Learning Path skulle ikke bare være en ramme/bakgrunn rundt selve kort-containeren, men gjøre **hele nettside-bakgrunnen (`document.body` / full viewport)** om til det valgte temaet (`"theese are not themes there are just outlines. i mean like make the entire website background into the theme i mentioned."`).
+2. Sjakkbrikkene og sjakkbrettet i **Chess & Tactical Patterns** skulle se ut som det vedlagte referansebildet (Chess.com-stil med grønne `#779556` og kremhvite `#ebecd0` ruter og Neo-stil vektor-sjakkbrikker i stedet for enkle tekst-symboler) (`"one more fix. i want the chess pieces to look like this for the gamemode:"`).
+
+### Plan
+- Lage en full-viewport temamotor `syncViewportPathTheme(modeId, activeLesson)` i `src/ui/app.js` som setter `document.body.dataset.lpTheme` (`'chess'`, `'flags'`, `'vscode'`, `'era'`) og monterer et fast fullskjerms bakgrunnslerret (`#lp-viewport-theme-canvas`) direkte på `document.body` når man er inne i en Learning Path-gamemode (og fjerner det når man går tilbake til Hub/Daily Drills eller skrur av temaet).
+- Legge til fullskjerms CSS-regler i `src/ui/styles.css` for `body[data-lp-theme="chess" | "flags" | "vscode" | "era"]` og `.lp-viewport-theme-canvas`, med transparente/glassmorfiske kort slik at hele nettsidebakgrunnen skinner gjennom.
+- Implementere `buildChessPieceSvg(pieceCode)` i `src/ui/views.js` med skreddersydde vektor-SVG-er for alle 12 hvite og svarte sjakkbrikker (`wP, wR, wN, wB, wQ, wK, bP, bR, bN, bB, bQ, bK`) i Neo-stil med tydelige konturer og høylys, og oppdatere `.lp-chess-sq.is-light` (`#ebecd0`) og `.lp-chess-sq.is-dark` (`#779556`) i `src/ui/styles.css`.
+- Verifisere i nettleseren, kjøre `npm test`, oppdatere sesjonsloggen og pushe til GitHub (`origin main`).
+
+### Resultat
+- **Full-nettside bakgrunnstemaer (`src/ui/app.js`, `src/ui/styles.css`):**
+  - `syncViewportPathTheme(modeId, activeLesson)` styrer `document.body.dataset.lpTheme` og det faste fullskjermsbakgrunnslaget `#lp-viewport-theme-canvas` bak hele nettsiden:
+    - **Chess (`body[data-lp-theme="chess"]`):** Hele nettsiden får et fullskjerms grønt og kremhvitt sjakkbrettmønster (`#779556` / `#ebecd0`) med store sjakkbrikker i bakgrunnen.
+    - **Languages (`body[data-lp-theme="flags"]`):** Hele nettsidebakgrunnen dekkes av en diagonalt rotert 72-flisers flaggvegg (`.lp-vp-flags-wall`) med ekstra fremheving av brukerens aktive kilde- og målspråkflagg.
+    - **Code (`body[data-lp-theme="vscode"]`):** Hele nettsiden får VS Code `#1e1e1e`-bakgrunn med blå marglinje, horisontale kodelinjer og ekte kodelinjer (`01 // LearningHub IDE...`) over hele viewporten.
+    - **Eras (`body[data-lp-theme="era"]`):** Hele nettsiden farges dynamisk med nåværende epokes `--era-bg-1`, `--era-bg-2` og `--era-accent`, pluss fullbreddes animert SVG-horisont og epoke-emblem i bakgrunnen.
+- **Nye Neo-stil SVG-sjakkbrikker og grønt/kremhvitt brett (`src/ui/views.js`, `src/ui/styles.css`):**
+  - `buildChessPieceSvg(pieceCode)` tegner skarpe 100×100 vektor-sjakkbrikker for bonde, tårn, springer, løper, dronning og konge i hvit (`#f9fafb` med `#1f2937` kontur) og svart (`#262421` med interne lysreflekser), på grønne (`#779556`) og kremhvite (`#ebecd0`) ruter med `#f5f682` trekkmarkering.
+- **Tester (`tests/trainers.test.js`):**
+  - Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
