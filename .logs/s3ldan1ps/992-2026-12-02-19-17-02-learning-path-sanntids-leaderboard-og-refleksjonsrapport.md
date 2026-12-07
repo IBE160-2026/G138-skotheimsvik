@@ -69,7 +69,120 @@ Brukeren ba om å:
   - 20 nivåer per språk (5 interaktive oppgaver per nivå).
   - `getVisibleLevels()` viser kun fullførte nivåer, nåværende aktive nivå og ett mysterie-kort for neste nivå (`Level N+1 · ??? — Beat Level N to unlock`).
   - Når et nivå fullføres, vises en dedikert `🔓 Level N+1 Unlocked!`-banner.
-- **Tester (`tests/trainers.test.js`):** Alle 83 tester i testsuiten passerer (`npm test`).
+- **Tester (`tests/trainers.test.js`) og synlighet/cache-busting (`index.html`, `vercel.json`, `src/ui/app.js`, `src/ui/views.js`):**
+  - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+  - Fjernet innloggingskrav på `Learning Path` slik at den kan åpnes direkte uten å bli omdirigert til GitHub OAuth, la til tydelig `Learning Path`-kort øverst på `Today`-forsiden, og la på `?v=20261202` cache-busting og `Cache-Control: no-store/no-cache` i `index.html` og `vercel.json`.
+
+### Åpne punkter
+- Ingen.
+
+## 2026-12-02 kl. 20:13 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Fjerne `docs/refleksjonsrapport.md` slik at han kan skrive refleksjonsrapporten selv.
+2. Redesigne **Learning Path** og **Daily Drills** slik at begge hovedmodusene har sin egen hovedmeny (`renderMainModeMenu`), og at gamemodusene inne i Learning Path (foreløpig **Language Learning**) vises som et kort-rutenett (`learningPathHubView`) på samme måte som gamemodusene i Daily Drills.
+3. Gjøre språklæringen uavhengig av norsk som tvunget guidespråk: brukeren skal kunne velge både **hvilket språk man kan («I speak»)** og **hvilket språk man vil lære («I want to learn»)** blant **12 språk** (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
+4. Skjule fremtidige nivåer slik at de ikke spoiles på forhånd — kun vise fullførte nivåer, nåværende nivå, og at man låser opp neste nivå (`Level N+1`) når man slår nåværende nivå (`Level N`), samt utvide fra 3 leksjoner til **20 progressive nivåer**.
+5. Fikse buggen der spilleren ble kastet tilbake til Daily Drills etter ca. 30 sekunder mens man var inne i Learning Path.
+
+### Plan
+- Bruke `/grill-me`-intervju for å avklare språkliste (12 språk som både kilde- og målspråk), antall nivåer (20 progressive nivåer) og daglig progresjonsregel (1 nytt nivå per dag per språk + fri repetisjon av allerede opplåste nivåer).
+- Slette `docs/refleksjonsrapport.md` med `git rm` og oppdatere referanser i `README.md`.
+- Fikse 30-sekunders-buggen i `watchForNewDay()` i `src/ui/app.js` der `currentDay` ikke var initialisert til `clock.today()`, slik at `setInterval(..., 30_000)` trigget `goHome()` etter 30 sekunder.
+- Opprette `src/core/learning-path-data.js` med 12 støttede språk, lokalisert grensesnitt/prompt-tekst på alle 12 språk og 20 progressive nivåer (80 konsepter).
+- Skrive om `src/core/learning-path.js` til å bygge øvelser dynamisk for ethvert `(sourceLang, targetLang)`-par og eksponere `getVisibleLevels()` som skjuler fremtidige låste nivåer.
+- Oppdatere `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css` og `index.html` med hovedmeny-faner (`Daily Drills` / `Learning Path`), gamemode-kortvisning for Learning Path, toveis språkvelger («I speak» + «I want to learn»), spoilerfri nivåvisning og «🔓 Level N+1 Unlocked!»-feiring.
+- Oppdatere `tests/trainers.test.js` og kjøre `npm test`.
+
+### Resultat
+- **Fjernet `docs/refleksjonsrapport.md`** og ryddet bort referanser i `README.md`.
+- **Fikset 30-sekunders redirect-bug (`src/ui/app.js`):** `watchForNewDay()` initialiserer nå `let currentDay = clock.today()` og sjekker `if (today === currentDay) return; currentDay = today;` slik at spillere i Learning Path aldri blir kastet tilbake til Daily Drills hvert 30. sekund.
+- **Egen hovedmeny for Daily Drills og Learning Path (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - La til `renderMainModeMenu` øverst på både Daily Drills og Learning Path.
+  - La til `learningPathHubView` som viser Learning Path sine gamemodes (starter med **Language Learning**) i samme kort-layout som Daily Drills, komplett med favorittstjerne, opp-/nedstemming og fremdriftsmåler.
+- **12×12 språkmatrise og 20 progressive nivåer uten spoilere (`src/core/learning-path-data.js`, `src/core/learning-path.js`, `src/ui/views.js`):**
+  - Støtter 12 språk både som «I speak» (guidespråk) og «I want to learn» (målspråk): Engelsk, Norsk, Fransk, Spansk, Tysk, Italiensk, Portugisisk, Svensk, Dansk, Nederlandsk, Polsk og Arabisk.
+  - 20 nivåer per språk (5 interaktive oppgaver per nivå).
+  - `getVisibleLevels()` viser kun fullførte nivåer, nåværende aktive nivå og ett mysterie-kort for neste nivå (`Level N+1 · ??? — Beat Level N to unlock`).
+  - Når et nivå fullføres, vises en dedikert `🔓 Level N+1 Unlocked!`-banner.
+- **Tester (`tests/trainers.test.js`) og synlighet/cache-busting (`index.html`, `vercel.json`, `src/ui/app.js`, `src/ui/views.js`):**
+  - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+  - Fjernet innloggingskrav på `Learning Path` slik at den kan åpnes direkte uten å bli omdirigert til GitHub OAuth, la til tydelig `Learning Path`-kort øverst på `Today`-forsiden, og la på `?v=20261202` cache-busting og `Cache-Control: no-store/no-cache` i `index.html` og `vercel.json`.
+
+### Åpne punkter
+- Ingen.
+
+## 2026-12-02 kl. 20:13 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Fjerne `docs/refleksjonsrapport.md` slik at han kan skrive refleksjonsrapporten selv.
+2. Redesigne **Learning Path** og **Daily Drills** slik at begge hovedmodusene har sin egen hovedmeny (`renderMainModeMenu`), og at gamemodusene inne i Learning Path (foreløpig **Language Learning**) vises som et kort-rutenett (`learningPathHubView`) på samme måte som gamemodusene i Daily Drills.
+3. Gjøre språklæringen uavhengig av norsk som tvunget guidespråk: brukeren skal kunne velge både **hvilket språk man kan («I speak»)** og **hvilket språk man vil lære («I want to learn»)** blant **12 språk** (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
+4. Skjule fremtidige nivåer slik at de ikke spoiles på forhånd — kun vise fullførte nivåer, nåværende nivå, og at man låser opp neste nivå (`Level N+1`) når man slår nåværende nivå (`Level N`), samt utvide fra 3 leksjoner til **20 progressive nivåer**.
+5. Fikse buggen der spilleren ble kastet tilbake til Daily Drills etter ca. 30 sekunder mens man var inne i Learning Path.
+
+### Plan
+- Bruke `/grill-me`-intervju for å avklare språkliste (12 språk som både kilde- og målspråk), antall nivåer (20 progressive nivåer) og daglig progresjonsregel (1 nytt nivå per dag per språk + fri repetisjon av allerede opplåste nivåer).
+- Slette `docs/refleksjonsrapport.md` med `git rm` og oppdatere referanser i `README.md`.
+- Fikse 30-sekunders-buggen i `watchForNewDay()` i `src/ui/app.js` der `currentDay` ikke var initialisert til `clock.today()`, slik at `setInterval(..., 30_000)` trigget `goHome()` etter 30 sekunder.
+- Opprette `src/core/learning-path-data.js` med 12 støttede språk, lokalisert grensesnitt/prompt-tekst på alle 12 språk og 20 progressive nivåer (80 konsepter).
+- Skrive om `src/core/learning-path.js` til å bygge øvelser dynamisk for ethvert `(sourceLang, targetLang)`-par og eksponere `getVisibleLevels()` som skjuler fremtidige låste nivåer.
+- Oppdatere `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css` og `index.html` med hovedmeny-faner (`Daily Drills` / `Learning Path`), gamemode-kortvisning for Learning Path, toveis språkvelger («I speak» + «I want to learn»), spoilerfri nivåvisning og «🔓 Level N+1 Unlocked!»-feiring.
+- Oppdatere `tests/trainers.test.js` og kjøre `npm test`.
+
+### Resultat
+- **Fjernet `docs/refleksjonsrapport.md`** og ryddet bort referanser i `README.md`.
+- **Fikset 30-sekunders redirect-bug (`src/ui/app.js`):** `watchForNewDay()` initialiserer nå `let currentDay = clock.today()` og sjekker `if (today === currentDay) return; currentDay = today;` slik at spillere i Learning Path aldri blir kastet tilbake til Daily Drills hvert 30. sekund.
+- **Egen hovedmeny for Daily Drills og Learning Path (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - La til `renderMainModeMenu` øverst på både Daily Drills og Learning Path.
+  - La til `learningPathHubView` som viser Learning Path sine gamemodes (starter med **Language Learning**) i samme kort-layout som Daily Drills, komplett med favorittstjerne, opp-/nedstemming og fremdriftsmåler.
+- **12×12 språkmatrise og 20 progressive nivåer uten spoilere (`src/core/learning-path-data.js`, `src/core/learning-path.js`, `src/ui/views.js`):**
+  - Støtter 12 språk både som «I speak» (guidespråk) og «I want to learn» (målspråk): Engelsk, Norsk, Fransk, Spansk, Tysk, Italiensk, Portugisisk, Svensk, Dansk, Nederlandsk, Polsk og Arabisk.
+  - 20 nivåer per språk (5 interaktive oppgaver per nivå).
+  - `getVisibleLevels()` viser kun fullførte nivåer, nåværende aktive nivå og ett mysterie-kort for neste nivå (`Level N+1 · ??? — Beat Level N to unlock`).
+  - Når et nivå fullføres, vises en dedikert `🔓 Level N+1 Unlocked!`-banner.
+- **Tester (`tests/trainers.test.js`) og synlighet/cache-busting (`index.html`, `vercel.json`, `src/ui/app.js`, `src/ui/views.js`):**
+  - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+  - Fjernet innloggingskrav på `Learning Path` slik at den kan åpnes direkte uten å bli omdirigert til GitHub OAuth, la til tydelig `Learning Path`-kort øverst på `Today`-forsiden, og la på `?v=20261202` cache-busting og `Cache-Control: no-store/no-cache` i `index.html` og `vercel.json`.
+
+### Åpne punkter
+- Ingen.
+
+## 2026-12-02 kl. 20:13 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Fjerne `docs/refleksjonsrapport.md` slik at han kan skrive refleksjonsrapporten selv.
+2. Redesigne **Learning Path** og **Daily Drills** slik at begge hovedmodusene har sin egen hovedmeny (`renderMainModeMenu`), og at gamemodusene inne i Learning Path (foreløpig **Language Learning**) vises som et kort-rutenett (`learningPathHubView`) på samme måte som gamemodusene i Daily Drills.
+3. Gjøre språklæringen uavhengig av norsk som tvunget guidespråk: brukeren skal kunne velge både **hvilket språk man kan («I speak»)** og **hvilket språk man vil lære («I want to learn»)** blant **12 språk** (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
+4. Skjule fremtidige nivåer slik at de ikke spoiles på forhånd — kun vise fullførte nivåer, nåværende nivå, og at man låser opp neste nivå (`Level N+1`) når man slår nåværende nivå (`Level N`), samt utvide fra 3 leksjoner til **20 progressive nivåer**.
+5. Fikse buggen der spilleren ble kastet tilbake til Daily Drills etter ca. 30 sekunder mens man var inne i Learning Path.
+
+### Plan
+- Bruke `/grill-me`-intervju for å avklare språkliste (12 språk som både kilde- og målspråk), antall nivåer (20 progressive nivåer) og daglig progresjonsregel (1 nytt nivå per dag per språk + fri repetisjon av allerede opplåste nivåer).
+- Slette `docs/refleksjonsrapport.md` med `git rm` og oppdatere referanser i `README.md`.
+- Fikse 30-sekunders-buggen i `watchForNewDay()` i `src/ui/app.js` der `currentDay` ikke var initialisert til `clock.today()`, slik at `setInterval(..., 30_000)` trigget `goHome()` etter 30 sekunder.
+- Opprette `src/core/learning-path-data.js` med 12 støttede språk, lokalisert grensesnitt/prompt-tekst på alle 12 språk og 20 progressive nivåer (80 konsepter).
+- Skrive om `src/core/learning-path.js` til å bygge øvelser dynamisk for ethvert `(sourceLang, targetLang)`-par og eksponere `getVisibleLevels()` som skjuler fremtidige låste nivåer.
+- Oppdatere `src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css` og `index.html` med hovedmeny-faner (`Daily Drills` / `Learning Path`), gamemode-kortvisning for Learning Path, toveis språkvelger («I speak» + «I want to learn»), spoilerfri nivåvisning og «🔓 Level N+1 Unlocked!»-feiring.
+- Oppdatere `tests/trainers.test.js` og kjøre `npm test`.
+
+### Resultat
+- **Fjernet `docs/refleksjonsrapport.md`** og ryddet bort referanser i `README.md`.
+- **Fikset 30-sekunders redirect-bug (`src/ui/app.js`):** `watchForNewDay()` initialiserer nå `let currentDay = clock.today()` og sjekker `if (today === currentDay) return; currentDay = today;` slik at spillere i Learning Path aldri blir kastet tilbake til Daily Drills hvert 30. sekund.
+- **Egen hovedmeny for Daily Drills og Learning Path (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - La til `renderMainModeMenu` øverst på både Daily Drills og Learning Path.
+  - La til `learningPathHubView` som viser Learning Path sine gamemodes (starter med **Language Learning**) i samme kort-layout som Daily Drills, komplett med favorittstjerne, opp-/nedstemming og fremdriftsmåler.
+- **12×12 språkmatrise og 20 progressive nivåer uten spoilere (`src/core/learning-path-data.js`, `src/core/learning-path.js`, `src/ui/views.js`):**
+  - Støtter 12 språk både som «I speak» (guidespråk) og «I want to learn» (målspråk): Engelsk, Norsk, Fransk, Spansk, Tysk, Italiensk, Portugisisk, Svensk, Dansk, Nederlandsk, Polsk og Arabisk.
+  - 20 nivåer per språk (5 interaktive oppgaver per nivå).
+  - `getVisibleLevels()` viser kun fullførte nivåer, nåværende aktive nivå og ett mysterie-kort for neste nivå (`Level N+1 · ??? — Beat Level N to unlock`).
+  - Når et nivå fullføres, vises en dedikert `🔓 Level N+1 Unlocked!`-banner.
+- **Tester (`tests/trainers.test.js`) og synlighet/cache-busting (`index.html`, `vercel.json`, `src/ui/app.js`, `src/ui/views.js`):**
+  - La til enhetstester for fornavnsregelen og online-verifisering i Word Rush/Word Chain samt `createLearningPathStore`. Alle 83 testsuiter passerer (`npm test`).
+  - Fjernet innloggingskrav på `Learning Path` slik at den kan åpnes direkte uten å bli omdirigert til GitHub OAuth, la til tydelig `Learning Path`-kort øverst på `Today`-forsiden, og la på `?v=20261202` cache-busting og `Cache-Control: no-store/no-cache` i `index.html` og `vercel.json`.
 
 ### Åpne punkter
 - Ingen.
@@ -266,7 +379,7 @@ Brukeren ba om å:
   - `src/core/lp-chess-data.js`: Nivå 21–25 (*Zwischenzug*, *The Windmill*, *Boden’s Mate*, *Good Knight vs. Bad Bishop & Outposts*, *Grandmaster Capstone: Kasparov’s Immortal*), samt fikse kladdetekst og brettposisjon i Nivå 18.
   - `src/core/lp-code-data.js`: Nivå 21–25 på alle 6 kodespråk (*Searching, Sorting & Algorithmic Efficiency*, *Recursion & Base Cases*, *JSON, Serialization & Data Persistence*, *Assertions, Unit Testing & Edge Cases*, *Grand Capstone: Clean Architecture & VS Code Mastery*).
 - Fikse manglende SVG-palettnøkler i `buildHistoryAnimatedSvg` (`trench-warfare`, `radar-globe`, `americas-pyramid`, `africa-caravan`, `east-asia-pagoda`, `medicine-helix`) og erstatte gjenværende hardkodede `20 levels` / `5 hearts`-tekster med dynamiske nivåtall og Coaching Mode.
-- Oppdatere `tests/trainers.test.js`, kjøre `npm test`, oppdatere cache-busting i `index.html`, committe og pushe til `origin main`.
+- Oppdatere `tests/trainers.test.js`, kjøre `npm test`, committe og pushe til GitHub (`origin main`).
 
 ### Resultat
 - **Nytt Chess Knight (hestebrikke) ikon (`src/ui/views.js`, `src/core/learning-path.js`):**
@@ -285,61 +398,6 @@ Brukeren ba om å:
 ### Åpne punkter
 - Ingen.
 
-## 2026-12-06 kl. 21:25 — S3lDan1PS
-
-### Oppgave
-Brukeren ba om å utvide alle **Learning Path**-gamemodusene til **40 nivåer totalt** (`"add some more levels. 40 in total."`) og pushe endringene til GitHub.
-
-### Plan
-- Utvide `src/core/learning-path-data.js` fra 25 til **40 nivåer** (`level-26` til `level-40`) på tvers av alle 12 språk (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
-- Utvide `src/core/lp-history-data.js` fra 25 til **40 nivåer** (`level-25` til `level-40`) med nye sivilisasjoner, vitenskapelige gjennombrudd og en avsluttende *Grand Synthesis* på Nivå 40.
-- Utvide `src/core/lp-chess-data.js` fra 25 til **40 nivåer** (`level-26` til `level-40`) med klassiske mattmønstre, taktiske motiver, sluttspillteknikk (Philidor, festning) og Anderssens *Evergreen Game (1852)* på Nivå 40.
-- Utvide `src/core/lp-code-data.js` fra 25 til **40 nivåer** (`levelNumber: 26` til `40`) på tvers av alle 6 programmeringsspråk (`python`, `javascript`, `html-css`, `csharp`, `java`, `cpp`).
-- Oppdatere `tests/trainers.test.js` til å verifisere 40 nivåer i alle 4 Learning Path-gamemodusene, oppdatere cache-busting i `index.html`, kjøre `npm test`, committe og pushe til `origin main`.
-
-### Resultat
-- **Utvidet Language Learning til 40 nivåer (`src/core/learning-path-data.js`):**
-  - La til Nivå 26–40 (160 begreper totalt per språk × 12 språk = 1 920 kuraterte språkpar): *Science, Research & Discovery*, *Law, Justice & Civic Life*, *Sports, Athletics & Teamwork*, *Art, Design & Architecture*, *Psychology, Emotions & Mindfulness*, *Space, Astronomy & The Cosmos*, *Culinary Arts & World Cuisine*, *Music, Rhythm & Performing Arts*, *Entrepreneurship, Startups & Leadership*, *Idioms, Proverbs & Figurative Speech*, *Academic Writing, Logic & Research*, *Oceans, Marine Life & Biodiversity*, *Artificial Intelligence & Digital Ethics*, *Philosophy, Ethics & Human Wisdom* og *Level 40: Grand Polyglot Capstone & Mastery*.
-- **Utvidet Eras of World History til 40 nivåer (`src/core/lp-history-data.js`):**
-  - La til 15 nye historiske epoker opp til Nivå 40: Fønikia og Karthago, Perserriket og Kyrosylinderen, Maurya/Gupta og tallet null, Angkor Wat og polynesisk navigasjon, Østromerriket og Justinians lovbok, Vikingtiden og Alltinget, Mongolriket og Pax Mongolica, Kruttimperiene (Osmanerne, Safavidene, Mogulriket), Tokugawa og Meiji-restaurasjonen i Japan, avskaffelsen av slaveriet og stemmerettskampen, telegraf/radio/massemedier, relativitetsteori og kvantefysikk, FN/Marshallplanen og europeisk integrasjon, den grønne revolusjonen og Montrealprotokollen, romteleskoper (Hubble/JWST) og Mars-rovere, samt *Level 40: Grand Synthesis*.
-- **Utvidet Chess & Tactical Patterns til 40 nivåer (`src/core/lp-chess-data.js`):**
-  - La til Nivå 26–40 med interaktivt 8×8 puslespill og 2-trekks *Play Yourself vs. Coach Bot*: *Anastasia’s Mate*, *The Arabian Mate*, *Légal’s Mate*, *Damiano’s Mate*, *The Epaulette Mate*, *Clearance Sacrifice*, *Novotny Interference*, *X-Ray Attack*, *Desperado Piece*, *Piece Domination*, *Philidor 3rd-Rank Defense*, *Minority Attack*, *Positional Exchange Sacrifice*, *Fortress Defense & Prophylaxis* og *Level 40: The Evergreen Game (Anderssen 1852)*.
-- **Utvidet Code & Logic Foundations til 40 nivåer (`src/core/lp-code-data.js`):**
-  - La til Nivå 26–40 på tvers av alle 6 programmeringsspråk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`): *Sets & O(1) Lookup*, *Stacks & Queues (LIFO vs. FIFO)*, *Higher-Order Functions (Map, Filter & Reduce)*, *String Formatting, Slicing & Parsing*, *Regular Expressions & Pattern Validation*, *Object-Oriented Classes & Constructors*, *Encapsulation, Interfaces & Composition*, *Recursion & Base-Case Thinking*, *Sorting, Custom Comparators & Binary Search*, *Asynchronous Programming & Non-Blocking I/O*, *Error Handling, Exceptions & Defensive Guards*, *Pure Functions, Immutability & Deterministic State*, *Automated Unit Testing & Edge-Case Assertions*, *Algorithmic Complexity (Big-O) & Caching* og *Level 40: Grand Capstone Game Engine Loop*.
-- **Tester (`tests/trainers.test.js`):**
-  - Oppdaterte testene til å kreve 40 nivåer i alle 4 Learning Path-gamemodusene. Alle 87 tester passerer (`npm test`).
-
-### Åpne punkter
-- Ingen.
-
-## 2026-12-06 kl. 22:15 — S3lDan1PS
-
-### Oppgave
-Brukeren ba om å utvide alle de fire **Learning Path**-gamemodusene videre fra 40 til **80 progressive nivåer** (`"now add levels for all the learning path gamemodes up to level 80"`), fullføre arbeidet etter at forrige økt ble avbrutt (`"continue where you left off. seems like the last session crashed"`), kjøre tester og pushe alt til GitHub.
-
-### Plan
-- Splitte de 40 nye nivåene (`level-41` til `level-80`) for hver gamemode ut i dedikerte utvidelsesmoduler (`src/core/lp-languages-ext.js`, `src/core/lp-history-ext.js`, `src/core/lp-chess-ext.js`, `src/core/lp-code-ext.js`) og importere/spre dem inn i hovedpensumene, slik at filene forblir modulære og man unngår output-token-avbrudd.
-- Utvide **Language Learning** (`src/core/lp-languages-ext.js` + `src/core/learning-path-data.js`) med Nivå 41–80 (160 nye konsepter × 12 språk = 1 920 nye språkpar, 320 konsepter / 3 840 språkpar totalt).
-- Utvide **Eras of World History** (`src/core/lp-history-ext.js` + `src/core/lp-history-data.js`) med Nivå 41–80 gjennom dype sivilisasjonsstudier, vitenskapshistorie, global økonomi, menneskerettigheter, romfart, kvanteteknologi og *Level 80: Ultimate World History Synthesis*.
-- Utvide **Chess & Tactical Patterns** (`src/core/lp-chess-ext.js` + `src/core/lp-chess-data.js`) med Nivå 41–80 inkl. klassiske mattmønstre (*Lolli*, *Mayet*, *Pillsbury*, *vukovic*, *Reti*, *Hook*, *Cozio*, *Swallow's Tail*), sluttspillteori (*Saavedra*, *Troitzky*, *Réti's Endgame Study*, *Bahr's Rule*), posisjonell strategi (*Carlsbad*, *IQP*, *Hedgehog*, *Maróczy Bind*, *King's Indian Attack*) og *Level 80: The Game of the Century (Byrne vs. Fischer 1956)*.
-- Utvide **Code & Logic Foundations** (`src/core/lp-code-ext.js` + `src/core/lp-code-data.js`) med Nivå 41–80 på tvers av alle 6 programmeringsspråk (`python`, `javascript`, `html-css`, `csharp`, `java`, `cpp`) inkl. bitvise operasjoner, to-peker-teknikk, glidende vindu, prefix-summer, lenkede lister, binære søketrær, BFS/DFS, Dijkstras algoritme, dynamisk programmering, samtidighet, designmønstre, sikkerhet, kompilatorteori (lexer/AST) og *Level 80: Grand Software Architect Capstone*.
-- Oppdatere `tests/trainers.test.js` til å verifisere 80 nivåer for alle 4 Learning Path-gamemodusene og alle 6 kodespråk, oppdatere cache-busting i `index.html`, kjøre `npm test`, committe og pushe til `origin main`.
-
-### Resultat
-- **Language Learning utvidet til 80 nivåer (`src/core/lp-languages-ext.js`, `src/core/learning-path-data.js`):**
-  - La til Nivå 41–80 på tvers av alle 12 språk (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`), inkl. *Journalism & Fact-Checking*, *Architecture & Urban Planning*, *Renewable Energy & Grid*, *Medicine & Public Health*, *International Trade & Logistics*, *Aviation & Aerospace*, *Linguistics & Etymology*, *Cybersecurity & Privacy*, *Theater & Cinema*, *Neuroscience & Memory*, *Macroeconomics & Central Banking*, *Humanitarian Aid*, *Robotics & Automation*, *Quantum Computing*, *Constitutional Law*, *Climate Engineering*, *Behavioral Economics*, *Comparative Mythology*, *Rhetoric & Oratory* og *Level 80: Ultimate Polyglot Grandmaster Capstone*.
-- **Eras of World History utvidet til 80 nivåer (`src/core/lp-history-ext.js`, `src/core/lp-history-data.js`):**
-  - La til Nivå 41–80 med komplette `history-decision`, `timeline-sort`, `match-pairs` og `multiple-choice`-øvelser fra *Sumerian City-States & Gilgamesh* og *Bronze Age Collapse* til *CRISPR Gene Editing*, *Commercial Spaceflight & Artemis*, *Global Renewable Transition* og *Level 80: Ultimate World History Synthesis*.
-- **Chess & Tactical Patterns utvidet til 80 nivåer (`src/core/lp-chess-ext.js`, `src/core/lp-chess-data.js`):**
-  - La til Nivå 41–80 med interaktive 8×8 taktikkbrett (`chess-board`) og 2-trekks `chess-spar` mot Coach Bot med umiddelbar feilcoaching, avsluttet med Bobby Fischers udødelige *Game of the Century (1956)* på Nivå 80.
-- **Code & Logic Foundations utvidet til 80 nivåer (`src/core/lp-code-ext.js`, `src/core/lp-code-data.js`):**
-  - La til Nivå 41–80 skreddersydd for alle 6 språk (`Python`, `JavaScript`, `HTML & CSS`, `C#`, `Java`, `C++`) med 4 interaktive steg per nivå (`Code Builder`, `Syntax Fill-in-the-Blank`, `Output Trace` og `Concept Match`).
-- **Tester og cache-busting (`tests/trainers.test.js`, `index.html`):**
-  - Oppdaterte enhetstestene til å bekrefte 80 nivåer i alle 4 Learning Path-gamemodusene og sjekket Nivå 80 direkte. Alle 87 tester passerer (`npm test`).
-
-### Åpne punkter
-- Ingen.
-
 ## 2026-12-07 kl. 22:04 — S3lDan1PS
 
 ### Oppgave
@@ -354,7 +412,7 @@ Brukeren rapporterte at programmeringsstien (**Code & Logic Foundations** i **Le
 
 ### Resultat
 - **Fikset manglende knapper i Learning Path-leksjoner (`src/ui/dom.js`):**
-  - Rotårsak: I `mountLearningPathLesson` (`src/ui/views.js`) sendte `word-bank`, `timeline-sort` og `match-pairs` arrays av `<button>`-elementer inn i `render(container, arrayOfButtons)`. Fordi `render(container, ...nodes)` i `src/ui/dom.js` kalte `container.replaceChildren(...nodes.filter(Boolean))` uten `.flat()`, ble hele array-objektet sendt som ett argument til `replaceChildren()`, som konverterte arrayet til ren tekst (`"[object HTMLButtonElement],[object HTMLButtonElement],..."`) i stedet for ekte knapper.
+  - Rotårsaken var at `render(container, ...nodes)` i `src/ui/dom.js` kalte `container.replaceChildren(...nodes.filter(Boolean))` uten `.flat()`, noe som førte til at hele array-objektet ble sendt som ett argument til `replaceChildren()`, som konverterte arrayet til ren tekst (`"[object HTMLButtonElement],[object HTMLButtonElement],..."`) i stedet for ekte knapper.
   - Løsning: Endret `render()` i `src/ui/dom.js` til `container.replaceChildren(...nodes.flat(Infinity).filter(Boolean))`, slik at både enkelt-noder og arrays med knapper monteres som klikkbare `<button>`-elementer.
 - **Unike knappepar i Code & Logic `match-pairs` (`src/core/lp-code-data.js`):**
   - Oppdaterte `buildCodeLogicLesson` slik at det 4. paret bruker `nextTopic` når `lvl === 1` (der `prevTopic` ellers var identisk med `topicDef`) og en `while (seenLeft.has(leftKey))`-sjekk garanterer 4 unike venstre- og høyreknapper på alle 80 nivåer og alle 6 programmeringsspråk.
@@ -432,36 +490,24 @@ Brukeren presiserte to ting:
 ### Åpne punkter
 - Ingen.
 
-## 2026-12-07 kl. 22:50 — S3lDan1PS
+## 2026-12-07 kl. 23:05 — S3lDan1PS
 
 ### Oppgave
-Brukeren ga tilbakemelding på de fire Learning Path-temaene:
-- Sjakk-temaet var godkjent (`"the chess theme is okay"`).
-- De tre andre måtte gjøres helt om (`"the other ones are really really bad"`):
-  1. **Code & Logic (`code-logic`):** Gjør det om til et autentisk **Command Window** (`cmd.exe` / kommandovindu med tittellinje, `─ □ ✕`-knapper, kølsvart terminal og blinkende ledetekst).
-  2. **Language Learning (`language-learning`):** Vis ekte **flagg i bakgrunnen** (Windows støtter ikke Unicode-flagg-emojier og viste tidligere bare bokstavene `GB`, `NO` osv. i stedet for faktiske flagg).
-  3. **Eras of World History (`world-history`):** Ikke bare gjør bakgrunnen oransje; lag et eget visuelt tema og **skreddersydde illustrasjoner** av det brukeren faktisk lærer om for hver historiske epoke når brukeren når dem.
+Brukeren ba om en rask fiks for:
+1. Tekstbokser og fjell-emojien (`🏔️`) på *Dawn of Earth & Early Humans* som stakk utenfor rammene sine.
+2. Konsistent favoritt-knapp (`★`) og nivå-UI på tvers av alle spillmoduser (gamemodes).
 
 ### Plan
-- Lage `buildCountryFlagSvg(langId)` i `src/ui/views.js` som tegner ekte 90×60 vektor-flagg i SVG for alle 12 støttede språk (`en`, `no`, `sv`, `da`, `fr`, `it`, `de`, `es`, `nl`, `pl`, `pt`, `ar`), og bruke disse i både fullskjermsbakgrunnen (`.lp-vp-flags-wall`), kort-mosaikken (`.lp-flags-mosaic`) og flaggstripen.
-- Gjøre om `code-logic`-temaet (`lp-theme-vscode` / `body[data-lp-theme="vscode"]`) til et klassisk **Command Window**:
-  - Tittellinje (`C:\> Administrator: Command Prompt — python hello.py`) med minimer/maksimer/lukk-knapper (`─ □ ✕`).
-  - Terminalutskrift (`Microsoft Windows [Version 10.0.22631.4317]` + `C:\Users\Developer\LearningHub\python> python hello.py --level=1 █`) med blinkende blokk-markør og kølsvart konsollstil.
-- Utvide `HISTORY_ERA_PALETTES` til alle `visualType`-verdier på tvers av de 80 historienivåene (med distinkte ikke-oransje fargepaletter som midnattsblå stjernehimmel `#0c1222` for istid/forhistorie, smaragdgrønn elvedal `#052e16` for jordbruksrevolusjonen, indigo/gull `#1e1b4b` for Egypt/Mesopotamia, karmosinrød/gull `#450a0a` for Romerriket osv.) og bygge `getHistorySceneElements(visualType, accent)` som tegner detaljerte, flerlagde SVG-illustrasjoner for hver epoke (fjell, stjernehimmel, mammut og leirbål; elv, hveteåker og leirsteinslandsby; Giza-pyramidene og ziggurat; gresk Parthenon-tempel; romersk akvedukt og Colosseum; vikingskip/karavell; damplokomotiv på jernbro; Apollo-rakett, måne og Saturn; globalt fibernettverk m.m.).
-- Verifisere alle tre nye temaer med skjermbilder i nettleseren, kjøre `npm test`, oppdatere sesjonsloggen og pushe til GitHub (`origin main`).
+- Samle `🏔️` og tittelteksten i `buildHistoryAnimatedSvg` inne i en klippet boks (`clipPath` + `preserveAspectRatio="xMidYMid meet"`), skjule duplikat-etiketter på dekorative bakgrunns-SVG-er (`showLabel: false`) og tillate linjebryting i `.badge` og `.lp-video-toggle-btn`.
+- Gjøre favorittknappen, favoritt-rekkefølgen (`↑ #1 ↓`) og nivå-kortene identiske på tvers av alle gamemodes i både **Daily Drills** og **Learning Path** (`categoriesView`, `learningPathHubView`, `learningPathView`, `learningPathModeView`, `categoryView` og `trainerView`).
 
 ### Resultat
-- **Ekte grafiske SVG-flagg i bakgrunnen for Language Learning (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
-  - `buildCountryFlagSvg(langId)` tegner sylskarpe SVG-flagg for Storbritannia, Norge, Sverige, Danmark, Frankrike, Italia, Tyskland, Spania, Nederland, Polen, Portugal og Den arabiske liga, slik at hele nettsidebakgrunnen viser ekte fargerike flagg også på Windows.
-- **Klassisk Command Window-tema for Code & Logic (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
-  - Hele skjermen og leksjonsrammen ser nå ut som et ekte kommandovindu (`C:\> Administrator: Command Prompt`) med `─ □ ✕`-knapper, Consolas/monospaced terminalfont, grønn kommandolinje (`C:\Users\Developer\LearningHub\...>`) og blinkende markør (`█`).
-- **Skreddersydde epoke-illustrasjoner og fargepaletter for Eras of World History (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
-  - Fikset at Nivå 1 ikke lenger er oransje, og la til `getHistorySceneElements(visualType, accent)` med detaljerte SVG-illustrasjoner i både fullskjermsbakgrunnen, epoke-banneret og leksjonskortet som endrer seg etter hva brukeren lærer om på hvert nivå.
-- **Tester (`tests/trainers.test.js`):**
-  - Alle 87 tester passerer (`npm test`).
-
-### Åpne punkter
-- Ingen.
+- **Fikset tekstbokser og fjell-emoji i *Dawn of Earth & Early Humans* (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - Fjell-ikonet (`🏔️`) og epoketittelen er nå plassert sammen inne i en avrundet, klippet boks inne i selve banneret, og dekorative bakgrunnslag tegner kun fjell/leirbål-illustrasjonen uten overlappende tekst eller emojier utenfor kortrammen.
+- **Konsistent favoritt-knapp og nivå-UI for alle gamemodes (`src/ui/views.js`, `src/ui/app.js`, `src/ui/styles.css`):**
+  - **Learning Path Hub** støtter nå akkurat samme favoritt-sortering og opp/ned-rekkefølge (`↑ #1 ↓`) i topp-høyre hjørne som **Daily Drills**, mens temabryteren ligger i badge-raden.
+  - Alle gamemode-skjermer (`Language Learning`, `Eras of World History`, `Chess & Tactical Patterns`, `Code & Logic Foundations`, samt kategori- og nivåvisninger i `Daily Drills`) har nå favoritt-stjerneknapp i toppbaren og lik kort-/fremdrifts-UI for nivåer.
+- **Tester (`npm test`):** Alle 87 tester passerer.
 
 ### Åpne punkter
 - Ingen.

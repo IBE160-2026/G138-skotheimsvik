@@ -166,7 +166,9 @@ function syncViewportPathTheme(modeId = null, activeLesson = null) {
       el('div', { class: 'lp-vp-era-scene' }, [
         el('div', {
           class: 'lp-vp-era-svg-wrap',
-          html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
+          html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle, {
+            showLabel: false,
+          }),
         }),
       ]),
     );
@@ -426,6 +428,12 @@ function goLearningPath() {
             goLearningPath();
           }, 'learning-path');
         },
+        onMoveFavorite: (modeId, delta) => {
+          requireAuth(() => {
+            preferences.moveFavorite(auth.getUser(), modeId, delta);
+            goLearningPath();
+          }, 'learning-path');
+        },
         onVote: (modeId, voteType) => {
           requireAuth(() => {
             preferences.vote(auth.getUser(), modeId, voteType);
@@ -453,6 +461,8 @@ function goLearningPathMode(modeId) {
         modeId,
         today: clock.today(),
         learningPath,
+        user: auth.getUser(),
+        preferences,
         adminUnlocked: isAdminMode(),
         onBackToModes: goLearningPath,
         onSwitchCodeLanguage: (codeLangId) => {
@@ -464,6 +474,12 @@ function goLearningPathMode(modeId) {
         onToggleTheme: (mId) => {
           learningPath.toggleModeTheme(mId || modeId);
           goLearningPathMode(modeId);
+        },
+        onToggleFavorite: (mId) => {
+          requireAuth(() => {
+            preferences.toggleFavorite(auth.getUser(), mId || modeId);
+            goLearningPathMode(modeId);
+          }, 'learning-path');
         },
       }),
     );
@@ -530,6 +546,8 @@ function goLanguageLearning() {
       learningPathView({
         today: clock.today(),
         learningPath,
+        user: auth.getUser(),
+        preferences,
         adminUnlocked: isAdminMode(),
         onBackToModes: goLearningPath,
         onSwitchSourceLanguage: (sourceLangId) => {
@@ -544,6 +562,12 @@ function goLanguageLearning() {
         onToggleTheme: () => {
           learningPath.toggleModeTheme('language-learning');
           goLanguageLearning();
+        },
+        onToggleFavorite: (mId) => {
+          requireAuth(() => {
+            preferences.toggleFavorite(auth.getUser(), mId || 'language-learning');
+            goLanguageLearning();
+          }, 'learning-path');
         },
       }),
     );
@@ -616,7 +640,13 @@ function goCategory(categoryId) {
         category: registry.getCategory(categoryId),
         trainers,
         progress,
+        user: auth.getUser(),
+        preferences,
         onTrainer: goTrainer,
+        onToggleFavorite: (catId) => {
+          preferences.toggleFavorite(auth.getUser(), catId || categoryId);
+          goCategory(categoryId);
+        },
         onBack: goHome,
       }),
     );
@@ -642,12 +672,18 @@ function goTrainer(trainerId) {
         today: clock.today(),
         trainer,
         progress,
+        user: auth.getUser(),
+        preferences,
         adminMode: isAdminMode(),
         onPlay: (variantKey) => goBriefing(trainerId, variantKey, clock.today()),
         onPractice: () => goPractice(trainerId),
         onLeaderboard: LEADERBOARD_TRAINER_IDS.has(trainerId)
           ? () => goLeaderboard({ trainerId, selectedDate: clock.today() })
           : null,
+        onToggleFavorite: (catId) => {
+          preferences.toggleFavorite(auth.getUser(), catId || trainer.categoryId);
+          goTrainer(trainerId);
+        },
         onBack: () => (isDirectCategory ? goHome() : goCategory(trainer.categoryId)),
       }),
     );

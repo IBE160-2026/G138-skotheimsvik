@@ -573,6 +573,7 @@ export function learningPathHubView({
   onOpenLanguageLearning,
   onOpenMode = null,
   onToggleFavorite = null,
+  onMoveFavorite = null,
   onVote = null,
   onToggleModeTheme = null,
 }) {
@@ -580,14 +581,17 @@ export function learningPathHubView({
   const sourceLangId = learningPath.getSourceLanguageId();
   const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
   const langCourse = learningPath.getCourse(activeLangId, sourceLangId);
-  const modes = learningPath.getLearningModes();
+  const rawModes = learningPath.getLearningModes();
+  const modes = preferences ? preferences.sortCategories(rawModes, user) : rawModes;
   const favoritesList = preferences ? preferences.getFavorites(user) : [];
+  const modeFavIds = favoritesList.filter((id) => rawModes.some((m) => m.id === id));
 
   let totalLevelsCompletedAcrossModes = 0;
   let totalLevelsAvailableAcrossModes = 0;
 
   const cards = modes.map((mode) => {
-    const isFav = favoritesList.includes(mode.id);
+    const favIndex = modeFavIds.indexOf(mode.id);
+    const isFav = favIndex >= 0;
     const isThemeOn = learningPath.isModeThemeEnabled?.(mode.id) ?? true;
     const reaction = preferences
       ? preferences.getReaction(mode.id, user)
@@ -639,19 +643,39 @@ export function learningPathHubView({
             html: CATEGORY_LOGO_SVG[mode.id] ?? mode.icon,
           }),
           el('div', { class: 'category-card-actions' }, [
-            onToggleModeTheme
+            isFav && modeFavIds.length > 1 && onMoveFavorite
               ? el(
-                  'button',
+                  'div',
                   {
-                    type: 'button',
-                    class: `lp-card-theme-chip${isThemeOn ? ' is-on' : ''}`,
-                    'aria-pressed': String(isThemeOn),
-                    title: `Toggle ${themeCaption} for ${mode.name}`,
-                    onClick: () => onToggleModeTheme(mode.id),
+                    class: 'fav-order-controls',
+                    role: 'group',
+                    'aria-label': `Reorder ${mode.name} favorite position`,
                   },
-                  [el('span', { text: `${themeCaption}: ${isThemeOn ? 'ON' : 'OFF'}` })],
+                  [
+                    el('button', {
+                      type: 'button',
+                      class: 'fav-order-btn',
+                      disabled: favIndex === 0,
+                      title: 'Move earlier in favorites',
+                      'aria-label': `Move ${mode.name} earlier in favorites`,
+                      text: '↑',
+                      onClick: () => onMoveFavorite(mode.id, -1),
+                    }),
+                    el('span', { class: 'fav-rank-badge', text: `#${favIndex + 1}` }),
+                    el('button', {
+                      type: 'button',
+                      class: 'fav-order-btn',
+                      disabled: favIndex === modeFavIds.length - 1,
+                      title: 'Move later in favorites',
+                      'aria-label': `Move ${mode.name} later in favorites`,
+                      text: '↓',
+                      onClick: () => onMoveFavorite(mode.id, 1),
+                    }),
+                  ],
                 )
-              : null,
+              : isFav
+                ? el('span', { class: 'fav-rank-badge', text: '#1' })
+                : null,
             onToggleFavorite
               ? el(
                   'button',
@@ -659,7 +683,7 @@ export function learningPathHubView({
                     type: 'button',
                     class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
                     'aria-pressed': String(isFav),
-                    title: isFav ? 'Remove from favorites' : 'Favorite gamemode',
+                    title: isFav ? 'Remove from favorites' : 'Favorite gamemode (pins to top)',
                     'aria-label': isFav
                       ? `Remove ${mode.name} from favorites`
                       : `Favorite ${mode.name}`,
@@ -683,6 +707,19 @@ export function learningPathHubView({
         el('h2', { text: mode.name }),
         el('p', { class: 'muted', text: mode.tagline }),
         el('div', { class: 'lp-mode-card-badges' }, [
+          onToggleModeTheme
+            ? el(
+                'button',
+                {
+                  type: 'button',
+                  class: `lp-card-theme-chip${isThemeOn ? ' is-on' : ''}`,
+                  'aria-pressed': String(isThemeOn),
+                  title: `Toggle ${themeCaption} for ${mode.name}`,
+                  onClick: () => onToggleModeTheme(mode.id),
+                },
+                [el('span', { text: `${themeCaption}: ${isThemeOn ? 'ON' : 'OFF'}` })],
+              )
+            : null,
           el('span', {
             class: 'badge badge-accent',
             text: badgePrimary,
@@ -795,9 +832,47 @@ export function learningPathHubView({
 }
 
 /** One category's trainers (FR-2). */
-export function categoryView({ today, category, trainers, progress, onTrainer, onBack }) {
+export function categoryView({
+  today,
+  category,
+  trainers,
+  progress,
+  user = null,
+  preferences = null,
+  onTrainer,
+  onToggleFavorite = null,
+  onBack,
+}) {
+  const isFav = preferences ? preferences.isFavorite(user, category.id) : false;
+
   return el('section', {}, [
-    el('button', { type: 'button', class: 'ghost back', text: '← All categories', onClick: onBack }),
+    el('div', { class: 'lp-topbar-controls' }, [
+      el('button', { type: 'button', class: 'ghost back', text: '← All categories', onClick: onBack }),
+      onToggleFavorite
+        ? el('div', { class: 'lp-topbar-right' }, [
+            el(
+              'button',
+              {
+                type: 'button',
+                class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
+                'aria-pressed': String(isFav),
+                title: isFav ? `Remove ${category.name} from favorites` : `Favorite ${category.name} (pins to top)`,
+                'aria-label': isFav
+                  ? `Remove ${category.name} from favorites`
+                  : `Favorite ${category.name}`,
+                onClick: () => onToggleFavorite(category.id),
+              },
+              [
+                el('span', {
+                  class: 'reaction-icon',
+                  'aria-hidden': 'true',
+                  html: isFav ? REACTION_ICON_SVG.starFilled : REACTION_ICON_SVG.starOutline,
+                }),
+              ],
+            ),
+          ])
+        : null,
+    ]),
     el('h1', { text: category.name }),
     el('p', { class: 'muted', text: category.tagline }),
     el(
@@ -813,17 +888,19 @@ export function categoryView({ today, category, trainers, progress, onTrainer, o
           ? `${trainer.promptTimeLimitSeconds ?? 30}s timer per word — resets on each valid word`
           : ROUND_MODE_LABEL[trainer.roundMode];
         return el('article', { class: 'card' }, [
+          el('div', { class: 'category-card-top' }, [
+            el('span', { class: 'mode-label', text: modeLabel }),
+            el('span', {
+              class: 'remaining-pill',
+              text: isCompleted
+                ? 'Completed'
+                : variants.length === 1
+                  ? `${spent.length} / 1 attempt`
+                  : `${variants.length - spent.length} / ${variants.length} open`,
+            }),
+          ]),
           el('h2', { text: trainer.name }),
           el('p', { class: 'muted', text: trainer.description }),
-          el('p', { class: 'mode-label', text: modeLabel }),
-          el('p', {
-            class: 'remaining',
-            text: isCompleted
-              ? 'Completed'
-              : variants.length === 1
-                ? `${spent.length} / 1 attempt today`
-                : `${variants.length - spent.length} of ${variants.length} left today`,
-          }),
           el('div', { class: 'card-bottom' }, [
             hasPractice
               ? el('p', {
@@ -850,19 +927,23 @@ export function trainerView({
   today,
   trainer,
   progress,
+  user = null,
+  preferences = null,
   adminMode = false,
   onPlay,
   onPractice,
   onLeaderboard,
+  onToggleFavorite = null,
   onBack,
 }) {
   const variants = variantsFor(trainer);
   const spentList = progress.spentVariants(trainer.id, today);
   const spent = new Set(spentList);
-  const isSingleAttempt = variants.length === 1;
   const isCompleted = spentList.length >= variants.length;
   const hasPractice = !trainer.noPractice;
   const axisLabel = VARIANT_AXIS_LABEL[trainer.variantKind] ?? 'Level';
+  const favKey = trainer.categoryId ?? trainer.id;
+  const isFav = preferences ? preferences.isFavorite(user, favKey) : false;
 
   const options = variants.map((key) => {
     const played = spent.has(key);
@@ -871,7 +952,13 @@ export function trainerView({
       trainer.variantKind === 'band'
         ? el('span', { class: `band-stripe band-${key}`, 'aria-hidden': 'true' })
         : null,
-      el('h3', { text: labelFor(trainer, key) }),
+      el('div', { class: 'category-card-top' }, [
+        el('h3', { text: labelFor(trainer, key) }),
+        el('span', {
+          class: 'remaining-pill',
+          text: played ? '✓ Completed today' : '0 / 1 played today',
+        }),
+      ]),
       el('p', { class: 'muted', text: describeRound(trainer, key, today) }),
       el('p', {
         class: 'muted small',
@@ -884,7 +971,7 @@ export function trainerView({
               text: 'Practice mode available',
             })
           : null,
-        isSingleAttempt ? meter(played ? 1 : 0, 1) : null,
+        meter(played ? 1 : 0, 1),
         played && !adminMode
           ? el('p', { class: 'done-label', text: '✓ Completed today' })
           : el('button', {
@@ -898,31 +985,55 @@ export function trainerView({
   });
 
   return el('section', {}, [
-    el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
+    el('div', { class: 'lp-topbar-controls' }, [
+      el('button', { type: 'button', class: 'ghost back', text: '← Back', onClick: onBack }),
+      onToggleFavorite
+        ? el('div', { class: 'lp-topbar-right' }, [
+            el(
+              'button',
+              {
+                type: 'button',
+                class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
+                'aria-pressed': String(isFav),
+                title: isFav ? `Remove ${trainer.name} from favorites` : `Favorite ${trainer.name} (pins to top)`,
+                'aria-label': isFav
+                  ? `Remove ${trainer.name} from favorites`
+                  : `Favorite ${trainer.name}`,
+                onClick: () => onToggleFavorite(favKey),
+              },
+              [
+                el('span', {
+                  class: 'reaction-icon',
+                  'aria-hidden': 'true',
+                  html: isFav ? REACTION_ICON_SVG.starFilled : REACTION_ICON_SVG.starOutline,
+                }),
+              ],
+            ),
+          ])
+        : null,
+    ]),
     el('h1', { text: trainer.name }),
     el('p', { class: 'muted', text: trainer.description }),
-    isSingleAttempt
-      ? el('div', { class: 'card', style: 'margin-bottom: 1rem;' }, [
-          el('div', { class: 'category-card-top' }, [
-            el('strong', { text: 'Daily Attempt Progress' }),
-            el('span', {
-              class: 'remaining-pill',
-              text: isCompleted
-                ? adminMode
-                  ? 'Completed (Admin Unlimited)'
-                  : 'Completed'
-                : '0 / 1 attempt used',
-            }),
-          ]),
-          hasPractice
-            ? el('p', {
-                class: 'muted small practice-status',
-                text: 'Practice mode available',
-              })
-            : null,
-          meter(spentList.length, variants.length),
-        ])
-      : null,
+    el('div', { class: 'card', style: 'margin-bottom: 1rem;' }, [
+      el('div', { class: 'category-card-top' }, [
+        el('strong', { text: 'Daily Attempt Progress' }),
+        el('span', {
+          class: 'remaining-pill',
+          text: isCompleted
+            ? adminMode
+              ? 'Completed (Admin Unlimited)'
+              : 'Completed'
+            : `${spentList.length} / ${variants.length} ${variants.length === 1 ? 'attempt' : 'levels'} completed today`,
+        }),
+      ]),
+      hasPractice
+        ? el('p', {
+            class: 'muted small practice-status',
+            text: 'Practice mode available',
+          })
+        : null,
+      meter(spentList.length, variants.length),
+    ]),
     el('h2', { class: 'section-label', text: axisLabel }),
     el('div', { class: 'grid' }, options),
     hasPractice || onLeaderboard
@@ -1812,12 +1923,15 @@ function topicBreakdown(allResults) {
 export function learningPathView({
   today,
   learningPath,
+  user = null,
+  preferences = null,
   adminUnlocked = false,
   onBackToModes = null,
   onSwitchSourceLanguage = null,
   onSwitchLanguage,
   onStartLesson,
   onToggleTheme = null,
+  onToggleFavorite = null,
 }) {
   const allLanguages = learningPath.getSupportedLanguages();
   const sourceLangId = learningPath.getSourceLanguageId();
@@ -1831,6 +1945,7 @@ export function learningPathView({
   const completedCount = Object.keys(prog.completedLessons ?? {}).length;
   const progressPct = allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
   const isThemeEnabled = learningPath.isModeThemeEnabled?.('language-learning') ?? true;
+  const isFav = preferences ? preferences.isFavorite(user, 'language-learning') : false;
 
   const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
 
@@ -1884,7 +1999,7 @@ export function learningPathView({
       },
     },
     [
-      // Top Navigation & Theme Toggle Bar
+      // Top Navigation, Favorite & Theme Toggle Bar
       el('div', { class: 'lp-topbar-controls' }, [
         onBackToModes
           ? el('button', {
@@ -1894,25 +2009,49 @@ export function learningPathView({
               onClick: onBackToModes,
             })
           : el('span'),
-        el(
-          'button',
-          {
-            type: 'button',
-            class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
-            'aria-pressed': String(isThemeEnabled),
-            title: 'Toggle World Flags background theme for Language Learning',
-            onClick: () => {
-              if (onToggleTheme) onToggleTheme('language-learning');
-              else learningPath.toggleModeTheme?.('language-learning');
+        el('div', { class: 'lp-topbar-right' }, [
+          onToggleFavorite
+            ? el(
+                'button',
+                {
+                  type: 'button',
+                  class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
+                  'aria-pressed': String(isFav),
+                  title: isFav ? 'Remove Language Learning from favorites' : 'Favorite Language Learning (pins to top)',
+                  'aria-label': isFav
+                    ? 'Remove Language Learning from favorites'
+                    : 'Favorite Language Learning',
+                  onClick: () => onToggleFavorite('language-learning'),
+                },
+                [
+                  el('span', {
+                    class: 'reaction-icon',
+                    'aria-hidden': 'true',
+                    html: isFav ? REACTION_ICON_SVG.starFilled : REACTION_ICON_SVG.starOutline,
+                  }),
+                ],
+              )
+            : null,
+          el(
+            'button',
+            {
+              type: 'button',
+              class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
+              'aria-pressed': String(isThemeEnabled),
+              title: 'Toggle World Flags background theme for Language Learning',
+              onClick: () => {
+                if (onToggleTheme) onToggleTheme('language-learning');
+                else learningPath.toggleModeTheme?.('language-learning');
+              },
             },
-          },
-          [
-            el('span', { class: 'lp-theme-toggle-icon', 'aria-hidden': 'true', text: '🏳️' }),
-            el('span', {
-              text: `Flags Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`,
-            }),
-          ],
-        ),
+            [
+              el('span', { class: 'lp-theme-toggle-icon', 'aria-hidden': 'true', text: '🏳️' }),
+              el('span', {
+                text: `Flags Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`,
+              }),
+            ],
+          ),
+        ]),
       ]),
 
       // Atmospheric Flags Backdrop when theme is enabled
@@ -2065,8 +2204,8 @@ export function learningPathView({
         el('p', {
           class: 'muted small',
           text: canPlayNewToday
-            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and stress-free coaching!`
-            : `Come back tomorrow to play your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, replay any completed level below for free practice, or switch to another language above!`,
+            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and step-by-step explanations!`
+            : `Come back tomorrow to play your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, or replay any completed level below for free practice!`,
         }),
       ]),
       canPlayNewToday && nextLesson
@@ -2201,12 +2340,13 @@ export function learningPathView({
                           })
                         : el('span', { class: 'badge badge-accent', text: 'Current Level' }),
                     ]),
-                    status === 'completed'
-                      ? el('p', { class: 'muted small lp-stone-sub', text: lesson.subtitle })
-                      : el('p', {
-                          class: 'muted small lp-stone-sub',
-                          text: `Beat Level ${lesson.levelNumber} to unlock Level ${Math.min(allLessons.length, lesson.levelNumber + 1)}!`,
-                        }),
+                    el('p', {
+                      class: 'muted small lp-stone-sub',
+                      text:
+                        status === 'completed'
+                          ? lesson.subtitle
+                          : `${lesson.targetTitle ?? lesson.shortTitle ?? lesson.subtitle} — Beat Level ${lesson.levelNumber} to unlock Level ${Math.min(allLessons.length, lesson.levelNumber + 1)}!`,
+                    }),
                     canPlayThisNode
                       ? el('button', {
                           type: 'button',
@@ -2372,11 +2512,14 @@ export function learningPathModeView({
   modeId,
   today,
   learningPath,
+  user = null,
+  preferences = null,
   adminUnlocked = false,
   onBackToModes = null,
   onSwitchCodeLanguage = null,
   onStartModeLesson,
   onToggleTheme = null,
+  onToggleFavorite = null,
 }) {
   const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
   const trackId = modeId === 'code-logic' ? activeCodeLangId : null;
@@ -2389,6 +2532,7 @@ export function learningPathModeView({
   const completedCount = Object.keys(prog.completedLessons ?? {}).length;
   const progressPct = allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
   const isThemeEnabled = learningPath.isModeThemeEnabled?.(modeId) ?? true;
+  const isFav = preferences ? preferences.isFavorite(user, modeId) : false;
 
   const STEP_OFFSETS = ['offset-center', 'offset-left', 'offset-center', 'offset-right'];
 
@@ -2455,7 +2599,7 @@ export function learningPathModeView({
       style: sectionStyle,
     },
     [
-      // Top Navigation & Theme Toggle Bar
+      // Top Navigation, Favorite & Theme Toggle Bar
       el('div', { class: 'lp-topbar-controls' }, [
         onBackToModes
           ? el('button', {
@@ -2465,20 +2609,44 @@ export function learningPathModeView({
               onClick: onBackToModes,
             })
           : el('span'),
-        el(
-          'button',
-          {
-            type: 'button',
-            class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
-            'aria-pressed': String(isThemeEnabled),
-            title: `Toggle immersive background theme for ${course.name}`,
-            onClick: () => {
-              if (onToggleTheme) onToggleTheme(modeId);
-              else learningPath.toggleModeTheme?.(modeId);
+        el('div', { class: 'lp-topbar-right' }, [
+          onToggleFavorite
+            ? el(
+                'button',
+                {
+                  type: 'button',
+                  class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
+                  'aria-pressed': String(isFav),
+                  title: isFav ? `Remove ${course.name} from favorites` : `Favorite ${course.name} (pins to top)`,
+                  'aria-label': isFav
+                    ? `Remove ${course.name} from favorites`
+                    : `Favorite ${course.name}`,
+                  onClick: () => onToggleFavorite(modeId),
+                },
+                [
+                  el('span', {
+                    class: 'reaction-icon',
+                    'aria-hidden': 'true',
+                    html: isFav ? REACTION_ICON_SVG.starFilled : REACTION_ICON_SVG.starOutline,
+                  }),
+                ],
+              )
+            : null,
+          el(
+            'button',
+            {
+              type: 'button',
+              class: `lp-theme-toggle-btn${isThemeEnabled ? ' is-active' : ''}`,
+              'aria-pressed': String(isThemeEnabled),
+              title: `Toggle immersive background theme for ${course.name}`,
+              onClick: () => {
+                if (onToggleTheme) onToggleTheme(modeId);
+                else learningPath.toggleModeTheme?.(modeId);
+              },
             },
-          },
-          [el('span', { text: themeButtonLabel })],
-        ),
+            [el('span', { text: themeButtonLabel })],
+          ),
+        ]),
       ]),
 
       // Mode-Specific Atmospheric Backdrop when Theme is Enabled
@@ -2495,7 +2663,9 @@ export function learningPathModeView({
         ? el('div', { class: 'lp-theme-backdrop lp-era-backdrop', 'aria-hidden': 'true' }, [
             el('div', {
               class: 'lp-era-backdrop-svg',
-              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
+              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle, {
+                showLabel: false,
+              }),
             }),
           ])
         : null,
@@ -3378,28 +3548,49 @@ function getHistorySceneElements(visualType = 'cave-fire', accent = '#38bdf8') {
   `;
 }
 
-function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title = '') {
+function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title = '', options = {}) {
   const [bg1, bg2, accent, icon] = HISTORY_ERA_PALETTES[visualType] ?? [
     '#0f172a',
     '#1d4ed8',
     '#93c5fd',
     '🌍',
   ];
-  const safeEra = String(eraSpan).replace(/[<>&"]/g, '');
-  const safeTitle = String(title).replace(/[<>&"]/g, '');
+  const safeEra = String(eraSpan)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .trim();
+  const safeTitle = String(title)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .trim();
+  const showLabel = options?.showLabel !== false && (safeEra || safeTitle);
+  const boxWidth = Math.min(760, Math.max(460, safeTitle.length * 13 + 120));
   const sceneMarkup = getHistorySceneElements(visualType, accent);
-  return `<svg class="lp-history-svg" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle}">
+  const labelMarkup = showLabel
+    ? `<g clip-path="url(#histLabelClip-${visualType})">
+      <rect x="28" y="20" width="${boxWidth}" height="76" rx="12" fill="rgba(12, 18, 34, 0.78)" stroke="${accent}" stroke-width="1.5" stroke-opacity="0.6"/>
+      <text x="64" y="69" font-size="32" text-anchor="middle">${icon}</text>
+      <text x="98" y="48" fill="${accent}" font-family="monospace" font-size="15" font-weight="700">${safeEra}</text>
+      <text x="98" y="76" fill="#ffffff" font-family="sans-serif" font-size="21" font-weight="800">${safeTitle}</text>
+    </g>`
+    : '';
+  return `<svg class="lp-history-svg" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle || 'Historical Era Scene'}">
     <defs>
       <linearGradient id="histGrad-${visualType}" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${bg1}"/>
         <stop offset="100%" stop-color="${bg2}"/>
       </linearGradient>
+      <clipPath id="histLabelClip-${visualType}">
+        <rect x="28" y="20" width="${boxWidth}" height="76" rx="12"/>
+      </clipPath>
     </defs>
     <rect width="1200" height="190" fill="url(#histGrad-${visualType})"/>
     ${sceneMarkup}
-    <text x="1115" y="106" font-size="52" text-anchor="middle">${icon}</text>
-    <text x="42" y="64" fill="${accent}" font-family="monospace" font-size="20" font-weight="700">${safeEra}</text>
-    <text x="42" y="104" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="800">${safeTitle}</text>
+    ${labelMarkup}
   </svg>`;
 }
 

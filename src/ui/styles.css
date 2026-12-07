@@ -2854,8 +2854,16 @@ select:hover { border-color: var(--border-strong); }
 .lp-mode-card-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin: 0.35rem 0 0.5rem;
+}
+
+.lp-mode-card-badges .badge {
+  white-space: normal;
+  max-width: 100%;
+  word-break: break-word;
+  line-height: 1.3;
 }
 
 .learning-path-screen {
@@ -3339,6 +3347,16 @@ select:hover { border-color: var(--border-strong); }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.lp-lesson-tip-bar .badge,
+.lp-exercise-card .badge,
+.lp-era-scene-caption .lp-atmosphere-badge {
+  white-space: normal;
+  max-width: 100%;
+  word-break: break-word;
+  line-height: 1.35;
 }
 
 .lp-exercise-card {
@@ -3645,6 +3663,10 @@ select:hover { border-color: var(--border-strong); }
 
 .lp-video-toggle-btn {
   margin-left: auto;
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+  line-height: 1.3;
 }
 
 .lp-video-embed-box {
@@ -3907,6 +3929,13 @@ select:hover { border-color: var(--border-strong); }
 
 .lp-topbar-controls .back {
   margin-bottom: 0;
+}
+
+.lp-topbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .lp-theme-toggle-btn {
@@ -4591,10 +4620,6 @@ body[data-lp-theme='era'] {
   50% { opacity: 0; }
 }
 
-.lp-theme-vscode .lp-topbar-controls {
-  margin-top: 0.75rem;
-}
-
 .lp-theme-vscode .lp-hero,
 .lp-theme-vscode .lp-unit-card,
 .lp-theme-vscode .lp-side-card,
@@ -4639,7 +4664,6 @@ body[data-lp-theme='era'] {
 
 .lp-era-backdrop-svg .lp-history-svg {
   max-height: 240px;
-  object-fit: cover;
 }
 
 .lp-era-scene-banner {
@@ -4657,9 +4681,8 @@ body[data-lp-theme='era'] {
 
 .lp-era-scene-art .lp-history-svg {
   width: 100%;
-  height: 185px;
+  height: auto;
   max-height: 185px;
-  object-fit: cover;
   display: block;
 }
 
