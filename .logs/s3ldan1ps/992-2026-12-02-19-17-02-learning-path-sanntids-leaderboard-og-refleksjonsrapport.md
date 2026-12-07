@@ -364,3 +364,42 @@ Brukeren rapporterte at programmeringsstien (**Code & Logic Foundations** i **Le
 
 ### Åpne punkter
 - Ingen.
+
+## 2026-12-07 kl. 22:25 — S3lDan1PS
+
+### Oppgave
+Brukeren ba om å:
+1. Laste opp endringene til GitHub (`"upload to github"`).
+2. Forbedre UI og UX for hele **Learning Path** (`"Also please make the UI and UX better for learning path"`).
+3. Legge til en valgmulighet for å aktivere/deaktivere skreddersydde tema-bakgrunner for hver av de 4 Learning Path-gamemodusene:
+   - **Chess & Tactical Patterns (`chess-tactics`):** Sjakkbrett-bakgrunn (`chess board background`).
+   - **Language Learning (`language-learning`):** Flagg-bakgrunn (`flags`) med aktivt kilde-/målspråk og 12-språks flaggmosaikk.
+   - **Code & Logic Foundations (`code-logic`):** VS Code-inspirert bakgrunn og IDE-vindusramme (`VS-Code inspired background`).
+   - **Eras of World History (`world-history`):** Dynamisk bakgrunn basert på den historiske epoken spilleren befinner seg i (`the era they are currently in as a background`).
+
+### Plan
+- Utvide `createLearningPathStore` i `src/core/learning-path.js` med per-modus temalagring (`modeThemes` i `learninghub.v1.learningPath`) og metodene `isModeThemeEnabled(modeId)`, `setModeThemeEnabled(modeId, enabled)` og `toggleModeTheme(modeId)`.
+- Oppgradere `learningPathHubView`, `learningPathView`, `learningPathModeView` og `mountLearningPathLesson` i `src/ui/views.js` og `src/ui/app.js` med:
+  - Hurtigknapper (`lp-card-theme-chip` og `lp-theme-toggle-btn`) for å skru tema av/på per modus både på Learning Path Hub-kortene, inne i selve læringsstien og inne i leksjonsvisningen.
+  - Skreddersydde bakgrunnslag (`buildLearningPathThemeBackdrop`) og temabannere for alle 4 moduser:
+    - `lp-theme-flags`: svevende kilde- og målflagg, 12-språks flaggmosaikk og aktivt flagg-banner.
+    - `lp-theme-chess`: repeterende sjakkbrett-rutenett, svevende sjakkbrikke-vannmerker (`♞ ♛ ♜ ♚`) og stormester-atmosfærebanner.
+    - `lp-theme-vscode`: VS Code Dark+-inspirert IDE-bakgrunn med linjenummer-marg, kodevannmerke og VS Code-tittellinje med trafikklys-prikker, aktiv filfane (`main.py`, `app.js`, `index.html`, `Program.cs`, `Main.java`, `main.cpp`) og kjørekommando.
+    - `lp-theme-era`: dynamisk epokebakgrunn via `getHistoryEraVisualMeta(lesson)` som setter `--era-bg-1`, `--era-bg-2`, `--era-accent`, viser animert SVG-horisont for nåværende epoke i bakgrunnen og en «Current Era Backdrop»-linje med epokens tidsperiode og tittel.
+  - UI/UX-forbedringer for læringsstien: prosentsats og fremdriftslinje i seksjonsoverskriftene (`lp-unit-progress`), sammenhengende stelinje mellom nivåkortene og nummererte/avkryssede steg-indikatorer (`lp-step-dots`) i leksjonstoppen.
+- Legge til CSS-stiler i seksjon 19 i `src/ui/styles.css`, oppdatere cache-busting i `index.html`, utvide `tests/trainers.test.js`, kjøre `npm test`, committe sesjonsloggen og pushe alt til `origin main`.
+
+### Resultat
+- **Lagret tema-bryter per Learning Path-modus (`src/core/learning-path.js`, `src/ui/app.js`):**
+  - Lagt til `isModeThemeEnabled`, `setModeThemeEnabled` og `toggleModeTheme` med persistens i `learninghub.v1.learningPath`, koblet til både Hub-kortene, sti-visningen og leksjonsvisningen.
+- **4 skreddersydde tema-bakgrunner og forbedret Learning Path UI/UX (`src/ui/views.js`, `src/ui/styles.css`, `index.html`):**
+  - **Languages (`Flags Theme`):** Viser kilde- og målflagg som svevende bakgrunnsglød, 12-språks flaggmosaikk og aktivt flagg-banner.
+  - **Chess (`Chessboard Theme`):** Viser sjakkbrett-mønster i bakgrunnen, svevende sjakkbrikker (`♞ ♛ ♜ ♚`) og stormester-banner.
+  - **Code (`VS Code Theme`):** Viser VS Code Dark+-bakgrunn og IDE-vindusramme med aktiv filfane (`main.py` / `app.js` osv.), språkbadge og terminal-kommando både i sti-oversikten og inne i leksjonene.
+  - **Eras of World History (`Live Era Theme`):** Endrer bakgrunnsfarger, aksentfarge og animert SVG-horisont dynamisk etter hvilket historisk nivå/epoke spilleren er på (både på stien og inne i hvert enkelt nivå).
+  - **UI/UX-løft:** Lagt til fremdriftslinje og prosentmåler per Unit, visuell sti-linje mellom nivåene, og klikkbare/nummererte steg-prikker (`1..N`) i leksjonstoppen.
+- **Tester (`tests/trainers.test.js`):**
+  - La til tester for `isModeThemeEnabled`, `toggleModeTheme` og `setModeThemeEnabled` på tvers av alle 4 moduser. Alle 87 tester passerer (`npm test`).
+
+### Åpne punkter
+- Ingen.
