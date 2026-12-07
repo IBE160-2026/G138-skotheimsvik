@@ -1926,12 +1926,13 @@ export function learningPathView({
             el(
               'div',
               { class: 'lp-flags-mosaic' },
-              allLanguages.map((l) =>
-                el('span', {
+              Array.from({ length: 48 }, (_, i) => {
+                const l = allLanguages[i % allLanguages.length];
+                return el('span', {
                   class: `lp-mosaic-flag${l.id === activeLangId || l.id === sourceLangId ? ' is-featured' : ''}`,
                   text: l.flag,
-                }),
-              ),
+                });
+              }),
             ),
           ])
         : null,
@@ -2968,6 +2969,74 @@ const CHESS_PIECE_SYMBOLS = Object.freeze({
   bP: '♟',
 });
 
+function buildChessPieceSvg(pieceCode) {
+  if (!pieceCode) return '';
+  const isWhite = pieceCode.startsWith('w');
+  const role = pieceCode[1];
+  const fill = isWhite ? '#f8fafc' : '#4a4c4e';
+  const shade = isWhite ? '#dde3ea' : '#353739';
+  const hi = isWhite ? '#ffffff' : '#65686b';
+  const stroke = isWhite ? '#37393b' : '#1f2022';
+
+  let inner = '';
+  if (role === 'P') {
+    inner = `
+      <circle cx="50" cy="30" r="14" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+      <path d="M36 44 C36 39, 64 39, 64 44 C61 55, 65 67, 71 75 L29 75 C35 67, 39 55, 36 44 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="24" y="75" width="52" height="8" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="19" y="83" width="62" height="9" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+      <path d="M43 23 A8 8 0 0 1 54 21" stroke="${hi}" stroke-width="3" stroke-linecap="round" fill="none"/>
+    `;
+  } else if (role === 'R') {
+    inner = `
+      <path d="M26 20 L26 36 L34 42 L31 73 L69 73 L66 42 L74 36 L74 20 L64 20 L64 28 L55 28 L55 20 L45 20 L45 28 L36 28 L36 20 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <line x1="34" y1="42" x2="66" y2="42" stroke="${stroke}" stroke-width="4"/>
+      <rect x="24" y="73" width="52" height="9" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="18" y="82" width="64" height="10" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+    `;
+  } else if (role === 'N') {
+    inner = `
+      <path d="M30 74 C30 55, 36 45, 42 39 C35 40, 27 44, 22 40 C19 37, 23 29, 31 24 C34 19, 37 13, 43 13 C46 13, 47 18, 49 20 C61 21, 73 33, 72 53 C71 63, 68 69, 69 74 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="37" cy="26" r="2.8" fill="${stroke}"/>
+      <path d="M26 37 C31 35, 36 35, 41 38" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <path d="M56 27 C64 34, 66 47, 63 64" stroke="${hi}" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <rect x="24" y="74" width="52" height="8" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="18" y="82" width="64" height="10" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+    `;
+  } else if (role === 'B') {
+    inner = `
+      <circle cx="50" cy="15" r="5.5" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+      <path d="M50 21 C33 28, 28 48, 34 66 L66 66 C72 48, 67 28, 50 21 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M56 29 L43 44" stroke="${stroke}" stroke-width="4.2" stroke-linecap="round"/>
+      <rect x="29" y="66" width="42" height="8" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="23" y="74" width="54" height="8" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="18" y="82" width="64" height="10" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+    `;
+  } else if (role === 'Q') {
+    inner = `
+      <path d="M20 31 L33 54 L41 26 L50 53 L59 26 L67 54 L80 31 L71 73 L29 73 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="19" cy="27" r="5" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+      <circle cx="39" cy="21" r="5" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+      <circle cx="61" cy="21" r="5" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+      <circle cx="81" cy="27" r="5" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+      <path d="M31 65 Q50 61 69 65" stroke="${stroke}" stroke-width="4" fill="none"/>
+      <rect x="24" y="73" width="52" height="9" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="18" y="82" width="64" height="10" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+    `;
+  } else if (role === 'K') {
+    inner = `
+      <path d="M46 10 H54 V16 H60 V23 H54 V29 H46 V23 H40 V16 H46 Z" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 32 C39 24, 21 29, 24 47 C26 57, 30 66, 31 73 L69 73 C70 66, 74 57, 76 47 C79 29, 61 24, 50 32 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M50 34 V65" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M32 65 Q50 61 68 65" stroke="${stroke}" stroke-width="4" fill="none"/>
+      <rect x="24" y="73" width="52" height="9" rx="4" fill="${shade}" stroke="${stroke}" stroke-width="4.5"/>
+      <rect x="18" y="82" width="64" height="10" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/>
+    `;
+  }
+
+  return `<svg class="lp-chess-piece-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+}
+
 const CHESS_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const CHESS_RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
@@ -3037,7 +3106,7 @@ function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title =
  */
 export function mountLearningPathLesson(
   container,
-  { course, lesson, learningPath = null, onComplete, onAbandon, announce },
+  { course, lesson, learningPath = null, onComplete, onAbandon, onThemeToggle = null, announce },
 ) {
   let stepIndex = 0;
   let correctCount = 0;
@@ -3621,7 +3690,7 @@ export function mountLearningPathLesson(
                   pieceCode
                     ? el('span', {
                         class: `lp-chess-piece ${isWhitePiece ? 'is-white' : 'is-black'}`,
-                        text: CHESS_PIECE_SYMBOLS[pieceCode] ?? pieceCode,
+                        html: buildChessPieceSvg(pieceCode),
                       })
                     : null,
                 ],
@@ -3977,6 +4046,7 @@ export function mountLearningPathLesson(
                   runnerEl.className = `lp-lesson-runner lp-mode-${modeId}${nextMeta.themeClass}`;
                   if (nextMeta.style) runnerEl.setAttribute('style', nextMeta.style);
                   else runnerEl.removeAttribute('style');
+                  onThemeToggle?.(modeId, lesson);
                 },
               })
             : null,
@@ -4047,4 +4117,4 @@ export function mountLearningPathLesson(
   renderStep();
 }
 
-export { render };
+export { render, getHistoryEraVisualMeta, buildHistoryAnimatedSvg, buildChessPieceSvg };

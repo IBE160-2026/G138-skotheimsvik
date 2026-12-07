@@ -22,8 +22,10 @@ import { createRoundView } from './round-view.js';
 import {
   archiveView,
   briefingView,
+  buildHistoryAnimatedSvg,
   categoriesView,
   categoryView,
+  getHistoryEraVisualMeta,
   leaderboardView,
   learningPathHubView,
   learningPathModeView,
@@ -71,8 +73,110 @@ let adminMode = false;
 let currentViewRefresh = null;
 let activeRouteName = 'home';
 
+function syncViewportPathTheme(modeId = null, activeLesson = null) {
+  if (typeof document === 'undefined' || !document.body) return;
+  let canvas = document.getElementById('lp-viewport-theme-canvas');
+  if (!modeId || !learningPath.isModeThemeEnabled(modeId)) {
+    document.body.removeAttribute('data-lp-theme');
+    document.body.style.removeProperty('--era-bg-1');
+    document.body.style.removeProperty('--era-bg-2');
+    document.body.style.removeProperty('--era-accent');
+    if (canvas) {
+      canvas.innerHTML = '';
+      canvas.hidden = true;
+    }
+    return;
+  }
+
+  if (!canvas) {
+    canvas = el('div', {
+      id: 'lp-viewport-theme-canvas',
+      class: 'lp-viewport-theme-canvas',
+      'aria-hidden': 'true',
+    });
+    document.body.prepend(canvas);
+  }
+  canvas.hidden = false;
+
+  if (modeId === 'chess-tactics') {
+    document.body.dataset.lpTheme = 'chess';
+    render(
+      canvas,
+      el('div', { class: 'lp-vp-chess-scene' }, [
+        el('span', { class: 'lp-vp-chess-piece lp-vp-cp-1', text: '♞' }),
+        el('span', { class: 'lp-vp-chess-piece lp-vp-cp-2', text: '♛' }),
+        el('span', { class: 'lp-vp-chess-piece lp-vp-cp-3', text: '♜' }),
+        el('span', { class: 'lp-vp-chess-piece lp-vp-cp-4', text: '♚' }),
+      ]),
+    );
+  } else if (modeId === 'language-learning') {
+    document.body.dataset.lpTheme = 'flags';
+    const allLangs = learningPath.getSupportedLanguages();
+    const srcId = learningPath.getSourceLanguageId();
+    const tgtId = learningPath.getActiveLanguageId();
+    const tiles = Array.from({ length: 72 }, (_, idx) => {
+      const lang = allLangs[idx % allLangs.length];
+      const isActivePair = lang.id === srcId || lang.id === tgtId;
+      return el('span', {
+        class: `lp-vp-flag-tile${isActivePair ? ' is-pair' : ''}`,
+        text: lang.flag,
+      });
+    });
+    render(canvas, el('div', { class: 'lp-vp-flags-wall' }, tiles));
+  } else if (modeId === 'code-logic') {
+    document.body.dataset.lpTheme = 'vscode';
+    const activeCodeId = learningPath.getActiveCodeLanguageId();
+    const course = learningPath.getModeCourse('code-logic', activeCodeId);
+    const lines = [
+      `// ${course.name} — Visual Studio Code Environment`,
+      `01  import { Engine, Curriculum, Coaching } from "@learninghub/${course.id}";`,
+      `02  `,
+      `03  export async function runWorkspace(level = 1) {`,
+      `04    const runtime = new Engine({ file: "${course.nativeName}", cmd: "${course.runCmd}" });`,
+      `05    const result = await runtime.verifyStep({ mode: "infinite-time", coaching: true });`,
+      `06    if (result.passed) return runtime.unlockNextLevel(level + 1);`,
+      `07  }`,
+      `08  `,
+      `09  // Terminal: $ ${course.runCmd}  [0 errors, 0 warnings]`,
+      `10  export default runWorkspace;`,
+    ];
+    render(
+      canvas,
+      el(
+        'div',
+        { class: 'lp-vp-vscode-scene' },
+        lines.map((line) => el('div', { class: 'lp-vp-code-line', text: line })),
+      ),
+    );
+  } else if (modeId === 'world-history') {
+    document.body.dataset.lpTheme = 'era';
+    const lesson = activeLesson ?? learningPath.getModeNextLesson('world-history');
+    const eraMeta = getHistoryEraVisualMeta(lesson);
+    document.body.style.setProperty('--era-bg-1', eraMeta.bg1);
+    document.body.style.setProperty('--era-bg-2', eraMeta.bg2);
+    document.body.style.setProperty('--era-accent', eraMeta.accent);
+    render(
+      canvas,
+      el('div', { class: 'lp-vp-era-scene' }, [
+        el('div', {
+          class: 'lp-vp-era-svg-wrap',
+          html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
+        }),
+        el('div', { class: 'lp-vp-era-giant-emblem', text: eraMeta.icon }),
+        el('div', {
+          class: 'lp-vp-era-label',
+          text: `${eraMeta.eraSpan} · ${eraMeta.eraTitle}`,
+        }),
+      ]),
+    );
+  }
+}
+
 function updateNavActiveState(routeName) {
   activeRouteName = routeName;
+  if (routeName !== 'learning-path') {
+    syncViewportPathTheme(null);
+  }
   for (const btn of document.querySelectorAll('[data-route]')) {
     const isMatch = btn.dataset.route === routeName;
     btn.classList.toggle('is-active', isMatch);
@@ -300,7 +404,9 @@ function goHome() {
 function goLearningPath() {
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
+  syncViewportPathTheme(null);
   const renderLearningPathHub = () => {
+    syncViewportPathTheme(null);
     show(
       learningPathHubView({
         today: clock.today(),
@@ -340,6 +446,7 @@ function goLearningPathMode(modeId) {
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
   const renderMode = () => {
+    syncViewportPathTheme(modeId);
     show(
       learningPathModeView({
         modeId,
@@ -385,11 +492,13 @@ function startModeLesson(modeId, trackId, lessonId) {
     roundView.stop();
     roundView = null;
   }
+  syncViewportPathTheme(modeId, lesson);
   mountLearningPathLesson(main, {
     course,
     lesson,
     learningPath,
     announce,
+    onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;
       learningPath.recordModeLessonCompletion({
@@ -415,6 +524,7 @@ function goLanguageLearning() {
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
   const renderLanguageLearning = () => {
+    syncViewportPathTheme('language-learning');
     show(
       learningPathView({
         today: clock.today(),
@@ -463,11 +573,13 @@ function startLearningPathLesson(langId, lessonId) {
     roundView.stop();
     roundView = null;
   }
+  syncViewportPathTheme('language-learning', lesson);
   mountLearningPathLesson(main, {
     course,
     lesson,
     learningPath,
     announce,
+    onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;
       learningPath.recordLessonCompletion({

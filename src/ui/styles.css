@@ -3765,54 +3765,52 @@ select:hover { border-color: var(--border-strong); }
 }
 
 .lp-chess-sq.is-light {
-  background: #f0d9b5;
-  color: #3c2f23;
+  background: #ebecd0;
+  color: #779556;
 }
 
 .lp-chess-sq.is-dark {
-  background: #b58863;
-  color: #231911;
+  background: #779556;
+  color: #ebecd0;
 }
 
 .lp-chess-sq:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
 }
 
 .lp-chess-sq.is-selected {
-  background: #60a5fa !important;
-  box-shadow: inset 0 0 0 3px #1d4ed8;
+  background: #f5f682 !important;
+  box-shadow: inset 0 0 0 3px #b9ca43;
 }
 
 .lp-chess-sq.is-last-move {
-  background: #fde047 !important;
+  background: #f5f682 !important;
 }
 
 .lp-chess-piece {
-  font-size: clamp(1.35rem, 4.5vw, 2.05rem);
-  line-height: 1;
+  width: 84%;
+  height: 84%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
 
-.lp-chess-piece.is-white {
-  color: #ffffff;
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.85),
-    0 0 4px rgba(0, 0, 0, 0.65);
-}
-
-.lp-chess-piece.is-black {
-  color: #111827;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+.lp-chess-piece-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
 }
 
 .lp-chess-coord-rank {
   position: absolute;
   top: 2px;
   left: 3px;
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  font-weight: 700;
-  opacity: 0.72;
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 800;
+  opacity: 0.92;
   pointer-events: none;
 }
 
@@ -3820,10 +3818,10 @@ select:hover { border-color: var(--border-strong); }
   position: absolute;
   bottom: 1px;
   right: 3px;
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  font-weight: 700;
-  opacity: 0.72;
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 800;
+  opacity: 0.92;
   pointer-events: none;
 }
 
@@ -4130,7 +4128,182 @@ select:hover { border-color: var(--border-strong); }
   border: 1.5px solid var(--border-strong);
   overflow: hidden;
   isolation: isolate;
-  box-shadow: var(--shadow-2);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-3);
+}
+
+/* ============================================================== Full-Website Viewport Themes (`body[data-lp-theme]`) */
+.lp-viewport-theme-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body[data-lp-theme] > header,
+body[data-lp-theme] > main,
+body[data-lp-theme] > footer,
+body[data-lp-theme] > .notice {
+  position: relative;
+  z-index: 1;
+}
+
+body[data-lp-theme] .app-header,
+body[data-lp-theme] .app-footer {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/* 1. Full-Website Chessboard Background (`body[data-lp-theme="chess"]`) */
+body[data-lp-theme='chess'] {
+  background-color: #2f3b26;
+  background-image:
+    radial-gradient(circle at 50% 15%, rgba(17, 24, 39, 0.35), rgba(17, 24, 39, 0.65)),
+    repeating-conic-gradient(rgba(119, 149, 86, 0.55) 0% 25%, rgba(235, 236, 208, 0.32) 0% 50%);
+  background-size: 100% 100%, 112px 112px;
+  background-attachment: fixed;
+}
+
+[data-theme='light'] body[data-lp-theme='chess'] {
+  background-color: #d6dec4;
+  background-image:
+    radial-gradient(circle at 50% 15%, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.52)),
+    repeating-conic-gradient(rgba(119, 149, 86, 0.42) 0% 25%, rgba(235, 236, 208, 0.72) 0% 50%);
+  background-size: 100% 100%, 112px 112px;
+  background-attachment: fixed;
+}
+
+.lp-vp-chess-scene .lp-vp-chess-piece {
+  position: absolute;
+  font-size: clamp(6rem, 14vw, 12rem);
+  opacity: 0.14;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
+}
+.lp-vp-cp-1 { top: 8%; left: 3%; transform: rotate(-12deg); }
+.lp-vp-cp-2 { top: 12%; right: 4%; transform: rotate(14deg); }
+.lp-vp-cp-3 { bottom: 8%; left: 5%; transform: rotate(10deg); }
+.lp-vp-cp-4 { bottom: 10%; right: 5%; transform: rotate(-10deg); }
+
+/* 2. Full-Website Languages Flags Background (`body[data-lp-theme="flags"]`) */
+body[data-lp-theme='flags'] {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.28), transparent 48%),
+    radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.26), transparent 50%),
+    radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.22), transparent 55%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.07) 0px,
+      rgba(59, 130, 246, 0.07) 36px,
+      rgba(16, 185, 129, 0.07) 36px,
+      rgba(16, 185, 129, 0.07) 72px
+    );
+  background-attachment: fixed;
+}
+
+.lp-vp-flags-wall {
+  position: absolute;
+  inset: -4rem;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 1.8rem;
+  transform: rotate(-8deg);
+  opacity: 0.22;
+  font-size: clamp(2.6rem, 4.8vw, 4.2rem);
+}
+
+.lp-vp-flag-tile.is-pair {
+  opacity: 1;
+  transform: scale(1.28);
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+}
+
+/* 3. Full-Website VS Code Background (`body[data-lp-theme="vscode"]`) */
+body[data-lp-theme='vscode'] {
+  background-color: #1e1e1e;
+  background-image:
+    linear-gradient(90deg, rgba(0, 122, 204, 0.18) 0px, rgba(0, 122, 204, 0.18) 54px, transparent 54px),
+    repeating-linear-gradient(
+      0deg,
+      rgba(56, 189, 248, 0.075) 0px,
+      rgba(56, 189, 248, 0.075) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(circle at 85% 15%, rgba(0, 122, 204, 0.28), transparent 55%);
+  background-attachment: fixed;
+}
+
+.lp-vp-vscode-scene {
+  position: absolute;
+  top: 4.5rem;
+  left: 1.25rem;
+  right: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.82rem, 1.3vw, 1.05rem);
+  color: #569cd6;
+  opacity: 0.24;
+}
+
+/* 4. Full-Website Dynamic Era Background (`body[data-lp-theme="era"]`) */
+body[data-lp-theme='era'] {
+  --era-bg-1: #1c1917;
+  --era-bg-2: #ea580c;
+  --era-accent: #fbbf24;
+  background-color: var(--era-bg-1);
+  background-image:
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--era-accent) 42%, transparent), transparent 52%),
+    radial-gradient(circle at 15% 82%, color-mix(in srgb, var(--era-bg-2) 48%, transparent), transparent 58%),
+    linear-gradient(155deg, var(--era-bg-1) 0%, var(--era-bg-2) 100%);
+  background-attachment: fixed;
+}
+
+.lp-vp-era-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-vp-era-svg-wrap {
+  position: absolute;
+  top: 3.2rem;
+  left: 0;
+  right: 0;
+  opacity: 0.28;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 0) 98%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 0) 98%);
+}
+
+.lp-vp-era-svg-wrap .lp-history-svg {
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+}
+
+.lp-vp-era-giant-emblem {
+  position: absolute;
+  bottom: 5%;
+  right: 4%;
+  font-size: clamp(7rem, 16vw, 14rem);
+  opacity: 0.2;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
+}
+
+.lp-vp-era-label {
+  position: absolute;
+  bottom: 3%;
+  left: 3%;
+  font-family: var(--font-mono);
+  font-size: clamp(0.95rem, 1.8vw, 1.35rem);
+  font-weight: 800;
+  color: var(--era-accent);
+  opacity: 0.32;
 }
 
 .learning-path-screen.is-themed > *:not(.lp-theme-backdrop),
@@ -4185,12 +4358,12 @@ select:hover { border-color: var(--border-strong); }
 
 /* -------------------------------------------------------------- THEME 1: Chessboard Background (`lp-theme-chess`) */
 .lp-theme-chess {
-  --chess-sq-light: rgba(240, 217, 181, 0.13);
-  --chess-sq-dark: rgba(181, 136, 99, 0.22);
-  border-color: rgba(181, 136, 99, 0.65) !important;
-  background-color: var(--bg-elevated);
+  --chess-sq-light: rgba(235, 236, 208, 0.16);
+  --chess-sq-dark: rgba(119, 149, 86, 0.28);
+  border-color: rgba(119, 149, 86, 0.75) !important;
+  background-color: color-mix(in srgb, var(--surface) 82%, transparent);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(217, 119, 6, 0.14), transparent 65%),
+    radial-gradient(circle at 50% 0%, rgba(119, 149, 86, 0.18), transparent 65%),
     repeating-conic-gradient(var(--chess-sq-dark) 0% 25%, var(--chess-sq-light) 0% 50%);
   background-size: 100% 100%, 64px 64px;
 }
@@ -4209,8 +4382,8 @@ select:hover { border-color: var(--border-strong); }
 .lp-chess-wm-4 { bottom: 18%; right: 32%; transform: rotate(8deg); }
 
 .lp-atmosphere-chess {
-  border-color: rgba(181, 136, 99, 0.6);
-  background: linear-gradient(90deg, rgba(120, 53, 15, 0.16), color-mix(in srgb, var(--surface) 90%, transparent));
+  border-color: rgba(119, 149, 86, 0.65);
+  background: linear-gradient(90deg, rgba(119, 149, 86, 0.22), color-mix(in srgb, var(--surface) 90%, transparent));
 }
 
 .lp-chess-pieces-strip {
@@ -4222,7 +4395,7 @@ select:hover { border-color: var(--border-strong); }
 /* -------------------------------------------------------------- THEME 2: Languages Flags Background (`lp-theme-flags`) */
 .lp-theme-flags {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)) !important;
-  background-color: var(--bg-elevated);
+  background-color: color-mix(in srgb, var(--surface) 82%, transparent);
   background-image:
     radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.16), transparent 45%),
     radial-gradient(circle at 88% 20%, rgba(16, 185, 129, 0.15), transparent 48%),
