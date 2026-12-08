@@ -1,6 +1,7 @@
 /**
- * Chess & Tactical Patterns — 20 progressive levels from piece mechanics & undefended pieces
- * to forks, pins, skewers, discovered attacks, mate patterns, and endgames.
+ * Chess & Tactical Patterns — the legacy bank of tactics levels (undefended pieces, forks, pins, skewers,
+ * discovered attacks, mate patterns, openings, strategy, endgames and famous games). `lp-chess-foundations.js`
+ * teaches the absolute basics first and decides the order in which these levels are taught.
  *
  * Every level includes:
  * - Concept briefing & tactical motif explanation
@@ -114,22 +115,24 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     puzzle: {
       prompt: 'Tactical Board · White to move: Black carelessly left a piece completely undefended ("hanging"). Capture it for free!',
       board: {
-        g1: 'wK', d1: 'wQ', c4: 'wB', f3: 'wN', e4: 'wP', f2: 'wP', g2: 'wP', h2: 'wP',
+        g1: 'wK', d1: 'wQ', c4: 'wB', f3: 'wN', e4: 'wP', f2: 'wP', g2: 'wP', h3: 'wP',
         g8: 'bK', d8: 'bQ', g4: 'bB', c6: 'bN', e5: 'bP', f7: 'bP', g7: 'bP', h7: 'bP',
       },
-      from: 'd1',
+      from: 'h3',
       to: 'g4',
-      bestMoveNotation: 'Qxg4',
+      bestMoveNotation: 'hxg4',
       successCoach:
-        'Clean capture! Black’s Bishop on g4 had zero defenders, so Qxg4 wins a full Bishop (+3 points) for free.',
+        'Clean capture! Black’s Bishop on g4 had zero defenders, so hxg4 wins a full Bishop (+3 points) for free. A Pawn attacking a Bishop is the cheapest way to win it!',
       mistakeHints: {
+        'd1-g4':
+          'Your Queen cannot go to g4: your own Knight on f3 stands in the way, and Queens cannot jump over pieces. Capture the Bishop with the h3-pawn instead (hxg4)!',
         'f3-e5':
-          'Blunder (Nxe5??): While the e5-pawn looks tempting, Black’s c6-Knight defends e5 AND taking with the f3-Knight would leave your d1-Queen undefended against Bxd1! Instead, notice that the g4-Bishop has no defender: play Qxg4!',
+          'Blunder (Nxe5??): While the e5-pawn looks tempting, Black’s c6-Knight defends e5 AND taking with the f3-Knight would leave your d1-Queen undefended against Bxd1! Instead, notice that the g4-Bishop has no defender: play hxg4!',
         'c4-f7':
           'Mistake (Bxf7+?): Black’s King simply recaptures (Kxf7), losing your 3-point Bishop for a 1-point pawn. Look at g4 instead — Black’s Bishop is completely undefended!',
       },
       defaultMistake:
-        'Scan Black’s pieces carefully: the c6-Knight is safe, e5 is guarded by c6, but what is protecting Black’s Bishop on g4? Capture it with your d1-Queen (d1 → g4)!',
+        'Scan Black’s pieces carefully: the c6-Knight is safe, e5 is guarded by c6, but what is protecting Black’s Bishop on g4? Your h3-pawn attacks it — capture it (h3 → g4)!',
     },
     spar: {
       prompt: 'Play Yourself vs Coach Bot · Punish undefended pieces without leaving your own pieces hanging!',
@@ -657,7 +660,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         {
           instruction: 'Move 1: Black’s f8-Rook is overloaded: it is the ONLY defender of the g8-King’s back rank AND the f6-Bishop. Deliver check on d8 (d1 → d8) to deflect the f8-Rook!',
           board: {
-            g1: 'wK', d1: 'wR', f1: 'wR', f2: 'wP', g2: 'wP', h3: 'wP',
+            g1: 'wK', d1: 'wR', f1: 'wR', e2: 'wP', g2: 'wP', h3: 'wP',
             g8: 'bK', f8: 'bR', f6: 'bB', f7: 'bP', g7: 'bP', h7: 'bP',
           },
           from: 'd1',
@@ -669,7 +672,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         {
           instruction: 'Move 2: Now that Black’s Rook was deflected to d8, capture the undefended Bishop on f6 with your f1-Rook!',
           board: {
-            g1: 'wK', f1: 'wR', f2: 'wP', g2: 'wP', h3: 'wP',
+            g1: 'wK', f1: 'wR', e2: 'wP', g2: 'wP', h3: 'wP',
             g8: 'bK', d8: 'bR', f6: 'bB', f7: 'bP', g7: 'bP', h7: 'bP',
           },
           from: 'f1',
@@ -708,22 +711,22 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       { target: 'Desperado', translation: 'A doomed piece selling its life as dearly as possible before being captured' },
     ],
     puzzle: {
-      prompt: 'Tactical Board · White to move: Black just captured on d4 with their Rook, expecting you to recapture. Wait — before taking on d4, insert an in-between check on d8!',
+      prompt: 'Tactical Board · White to move: Black just captured on d4 with their Rook, expecting you to recapture. Wait — before taking on d4, insert an in-between check on e8!',
       board: {
-        g1: 'wK', d1: 'wR', c3: 'wN', f2: 'wP', g2: 'wP', h3: 'wP',
+        g1: 'wK', d1: 'wR', e1: 'wR', c3: 'wN', f2: 'wP', g2: 'wP', h3: 'wP',
         g8: 'bK', d4: 'bR', f7: 'bP', g7: 'bP', h7: 'bP',
       },
-      from: 'd1',
-      to: 'd8',
-      bestMoveNotation: 'Rd8#',
+      from: 'e1',
+      to: 'e8',
+      bestMoveNotation: 'Re8#',
       successCoach:
-        'Ultimate Zwischenzug! Instead of trading Rooks with Rxd4, you noticed the d-file opened up and played Rd8# for instant checkmate!',
+        'Ultimate Zwischenzug! Instead of trading Rooks with Rxd4, you noticed Black’s Rook had left the back rank and played Re8# for instant checkmate!',
       mistakeHints: {
         'd1-d4':
-          'Autopilot Recapture (Rxd4?): Rxd4 is a normal trade, but look at the 8th rank! Because Black’s Rook left d8, Rd8# is immediate checkmate!',
+          'Autopilot Recapture (Rxd4?): Rxd4 is a normal trade, but look at the 8th rank! Because Black’s Rook left the back rank, Re8# is immediate checkmate!',
       },
       defaultMistake:
-        'Don’t recapture on d4 on autopilot! Look past the d4-Rook to the 8th rank: play Rd8# (d1 → d8).',
+        'Don’t recapture on d4 on autopilot! Look past the d4-Rook to the 8th rank: play Re8# (e1 → e8).',
     },
     spar: {
       prompt: 'Play Yourself vs Coach Bot · Insert an in-between check before recapturing!',
@@ -731,26 +734,26 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         {
           instruction: 'Move 1: Black’s Knight on c5 is undefended, AND you can first throw in an in-between check with your Bishop on h7 (d3 → h7+) before taking c5!',
           board: {
-            g1: 'wK', d3: 'wB', b3: 'wR', f2: 'wP', g2: 'wP',
-            h8: 'bK', c5: 'bN', h7: 'bP', g7: 'bP',
+            g1: 'wK', d3: 'wB', c3: 'wR', f2: 'wP', g2: 'wP',
+            g8: 'bK', c5: 'bN', h7: 'bP', g7: 'bP',
           },
           from: 'd3',
           to: 'h7',
           opponentReplyText: 'Coach Bot plays 1…Kxh7.',
           mistakeCoach:
-            'Coach Notice: Look at h7 — play the in-between check Bxh7+ (d3 → h7) first, then your b3-Rook can still capture on c5!',
+            'Coach Notice: Look at h7 — play the in-between check Bxh7+ (d3 → h7) first, then your c3-Rook can still capture on c5!',
         },
         {
-          instruction: 'Move 2: Now capture Black’s Knight on c5 with your b3-Rook (b3 → c5)!',
+          instruction: 'Move 2: Now capture Black’s Knight on c5 with your c3-Rook (c3 → c5)!',
           board: {
-            g1: 'wK', b3: 'wR', f2: 'wP', g2: 'wP',
+            g1: 'wK', c3: 'wR', f2: 'wP', g2: 'wP',
             h7: 'bK', c5: 'bN', g7: 'bP',
           },
-          from: 'b3',
+          from: 'c3',
           to: 'c5',
           opponentReplyText: 'Nice! Always check for forcing intermediate checks before making routine captures.',
           mistakeCoach:
-            'Coach Notice: Complete the sequence by capturing the c5-Knight with Rxc5 (b3 → c5)!',
+            'Coach Notice: Complete the sequence by capturing the c5-Knight with Rxc5 (c3 → c5)!',
         },
       ],
     },
@@ -803,22 +806,22 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       prompt: 'Play Yourself vs Coach Bot · Build a Queen + Bishop battery and deliver mate!',
       steps: [
         {
-          instruction: 'Move 1: Line up your Queen (d2) with your d3-Bishop on the b1–h7 diagonal by playing Qe4 (d2 → e4) threatening Qh7#!',
+          instruction: 'Move 1: Line up your Queen (e2) with your d3-Bishop on the b1–h7 diagonal by playing Qe4 (e2 → e4) threatening Qh7#!',
           board: {
-            g1: 'wK', d2: 'wQ', d3: 'wB', f2: 'wP', g2: 'wP',
-            g8: 'bK', a7: 'bP', f7: 'bP', g7: 'bP',
+            g1: 'wK', e2: 'wQ', d3: 'wB', f2: 'wP', g2: 'wP',
+            g8: 'bK', f8: 'bR', a7: 'bP', f7: 'bP', g7: 'bP',
           },
-          from: 'd2',
+          from: 'e2',
           to: 'e4',
           opponentReplyText: 'Coach Bot misses the battery threat and pushes 1…a6.',
           mistakeCoach:
-            'Coach Notice: Put your Queen in front of your d3-Bishop on the b1–h7 diagonal! Play Qe4 (d2 → e4) aiming straight at h7.',
+            'Coach Notice: Put your Queen in front of your d3-Bishop on the b1–h7 diagonal! Play Qe4 (e2 → e4) aiming straight at h7.',
         },
         {
           instruction: 'Move 2: Now deliver supported checkmate on h7 (e4 → h7) protected by your d3-Bishop!',
           board: {
             g1: 'wK', e4: 'wQ', d3: 'wB', f2: 'wP', g2: 'wP',
-            g8: 'bK', a6: 'bP', f7: 'bP', g7: 'bP',
+            g8: 'bK', f8: 'bR', a6: 'bP', f7: 'bP', g7: 'bP',
           },
           from: 'e4',
           to: 'h7',
@@ -1748,37 +1751,37 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       { target: 'Octopus Knight', translation: 'A Knight deeply entrenched on d6 or e6 controlling up to eight squares in the enemy camp' },
     ],
     puzzle: {
-      prompt: 'Tactical Board · White to move: Black’s light-squared Bishop on c8 is trapped behind its own light-square pawns (d6, e5, f6). Hop your c4-Knight into the permanent dark-square outpost on d5 (c4 → d5+), forking f6 and c7!',
+      prompt: 'Tactical Board · White to move: Black’s light-squared Bishop on c8 is trapped behind its own light-square pawns (d6, e5, f6). Hop your c3-Knight into the permanent dark-square outpost on d5 (c3 → d5+), forking f6 and c7!',
       board: {
-        g1: 'wK', c4: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
+        g1: 'wK', c3: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
         e7: 'bK', c8: 'bB', c7: 'bP', d6: 'bP', e5: 'bP', f6: 'bP',
       },
-      from: 'c4',
+      from: 'c3',
       to: 'd5',
       bestMoveNotation: 'Nd5+! (Dominant Outpost)',
       successCoach:
         'Positional and tactical perfection (Nd5+!)! Your Knight lands on a permanent dark-square outpost on d5 with check, simultaneously forking Black’s e7-King, c7-pawn, and f6-pawn while Black’s c8-Bishop watches helplessly!',
       mistakeHints: {
-        'c4-a5':
-          'Rim Knight (Na5?): "A Knight on the rim is dim!" Instead of going to the edge, jump into the central d5 outpost (c4 → d5+) with a triple fork!',
+        'c3-a4':
+          'Rim Knight (Na4?): "A Knight on the rim is dim!" Instead of going to the edge, jump into the central d5 outpost (c3 → d5+) with a triple fork!',
       },
       defaultMistake:
-        'Look at the central dark square d5 — no Black pawn can ever chase your Knight away from it! Play Nd5+ (c4 → d5).',
+        'Look at the central dark square d5 — no Black pawn can ever chase your Knight away from it! Play Nd5+ (c3 → d5).',
     },
     spar: {
       prompt: 'Play Yourself vs Coach Bot · Exploit a Bad Bishop by planting an Octopus Knight!',
       steps: [
         {
-          instruction: 'Move 1: Plant your Knight on the dominant d5 outpost with check: Nd5+! (c4 → d5).',
+          instruction: 'Move 1: Plant your Knight on the dominant d5 outpost with check: Nd5+! (c3 → d5).',
           board: {
-            g1: 'wK', c4: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
+            g1: 'wK', c3: 'wN', c2: 'wP', d3: 'wP', e4: 'wP',
             e7: 'bK', c8: 'bB', c7: 'bP', d6: 'bP', e5: 'bP', f6: 'bP',
           },
-          from: 'c4',
+          from: 'c3',
           to: 'd5',
           opponentReplyText: 'Coach Bot steps the King back to d8 (1…Kd8) to defend c7, leaving f6 undefended!',
           mistakeCoach:
-            'Coach Notice: Seize the central dark-square outpost! Play Nd5+ (c4 → d5) to fork the e7-King, c7-pawn, and f6-pawn.',
+            'Coach Notice: Seize the central dark-square outpost! Play Nd5+ (c3 → d5) to fork the e7-King, c7-pawn, and f6-pawn.',
         },
         {
           instruction: 'Move 2: Coach Bot played 1…Kd8 to save c7. Now harvest the weak f6-pawn with Nxf6 (d5 → f6)!',
@@ -1814,7 +1817,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     subtitle: 'Playing out the legendary 24.Rxd4!! combination (Kasparov vs. Topalov, Wijk aan Zee 1999).',
     tip: 'When an enemy King is stranded in the center, sacrificing a Rook to drag the King forward into a crossfire of Queen, Bishop, and Rook is the ultimate attacking concept!',
     conceptSummary:
-      'Voted the greatest game in chess history, Garry Kasparov’s 1999 victory over Veselin Topalov featured a thunderbolt double-Rook sacrifice (24.Rxd4!! cxd4 25.Re7+!) that dragged Black’s King from e8 all the way across the board to a1. You have reached Level 25 — let’s play out the decisive tactical sequence!',
+      'Voted the greatest game in chess history, Garry Kasparov’s 1999 victory over Veselin Topalov featured a thunderbolt double-Rook sacrifice (24.Rxd4!! cxd4 25.Re7+!) that dragged Black’s King from e8 all the way across the board to a1. You have reached the final Kasparov combination — let’s play out the decisive tactical sequence!',
     vocabulary: [
       { target: 'Kasparov’s Immortal (1999)', translation: 'Kasparov vs. Topalov, Wijk aan Zee 1999 — famous for the 24.Rxd4!! King-hunt combination' },
       { target: 'King Hunt', translation: 'Sacrificing material to pull the enemy King out of shelter and into the middle of the board' },
@@ -1840,7 +1843,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         'Play Garry Kasparov’s famous follow-up blow: slide your e1-Rook deep into e7 with check (e1 → e7+)!',
     },
     spar: {
-      prompt: 'Play Yourself vs Coach Bot · Finish the 25-Level Chess Path with Kasparov’s King Hunt!',
+      prompt: 'Play Yourself vs Coach Bot · Finish with Kasparov’s King Hunt!',
       steps: [
         {
           instruction: 'Move 1: Strike with Kasparov’s 25.Re7+!! (e1 → e7+) — the Rook is taboo because of the d4/b6 Queen fork!',
@@ -2006,7 +2009,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
           instruction: 'Move 1: Jump your Knight to f6 with check (e4 → f6+) to force Coach Bot’s King into the h8-corner!',
           board: {
             g1: 'wK', d7: 'wR', e4: 'wN',
-            g8: 'bK', b8: 'bR', f7: 'bP',
+            g8: 'bK', b8: 'bR', a7: 'bP',
           },
           from: 'e4',
           to: 'f6',
@@ -2018,7 +2021,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
           instruction: 'Move 2: Coach Bot played 1…Kh8. Now deliver the Arabian Mate on h7 (d7 → h7#)!',
           board: {
             g1: 'wK', d7: 'wR', f6: 'wN',
-            h8: 'bK', b8: 'bR', f7: 'bP',
+            h8: 'bK', b8: 'bR', a7: 'bP',
           },
           from: 'd7',
           to: 'h7',
@@ -2456,49 +2459,49 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
       { target: 'Tactical Recapture', translation: 'If the intervening enemy piece captures, your second piece recaptures with checkmate' },
     ],
     puzzle: {
-      prompt: 'White to move: Your Queen on a8 and Rook on h8 flank Black’s Rook on e8. Use an X-Ray attack to invade d8 with check!',
+      prompt: 'White to move: Your Rook on h8 looks along the 8th rank straight through Black’s Rook on e8, and your Queen on d1 eyes the open d-file. Use an X-Ray attack to invade d8 with check!',
       board: {
-        g1: 'wK', a8: 'wQ', h8: 'wR', g2: 'wP', h2: 'wP',
-        g8: 'bK', e8: 'bR', f7: 'bP', g7: 'bP', h7: 'bP',
+        g1: 'wK', d1: 'wQ', h8: 'wR', g2: 'wP', h2: 'wP',
+        b8: 'bK', e8: 'bR', f6: 'bN', a7: 'bP', b7: 'bP', c7: 'bP',
       },
-      from: 'a8',
+      from: 'd1',
       to: 'd8',
-      bestMoveNotation: 'Qd8!',
+      bestMoveNotation: 'Qd8+!',
       successCoach:
-        'X-Ray Mastery! Qd8! pins and attacks the e8-Rook because White’s h8-Rook X-rays d8 right through Black’s e8-Rook! After 1…Rxd8 2.Rxd8#, it’s back-rank checkmate!',
+        'X-Ray Mastery! Qd8+! is protected because White’s h8-Rook X-rays d8 right through Black’s e8-Rook! After 1…Rxd8 2.Rxd8#, it’s back-rank checkmate!',
       mistakeHints: {
         'h8-e8': {
           rating: 'Miss ( Still Wins, But Compare the X-Ray )',
-          why: 'Rxe8+ Rxe8 Rxe8# works when there is only one Rook, whereas Qd8! illustrates pure X-ray support through e8.',
-          better: 'Play Qd8! (a8 → d8) to see how the h8-Rook protects d8 right through Black’s e8-Rook!',
+          why: 'Rxe8+ Nxe8 followed by Qd8# also wins, but Qd8+! shows pure X-ray support through e8: if Black’s Rook captures, your h8-Rook recaptures with mate.',
+          better: 'Play Qd8+! (d1 → d8) to see how the h8-Rook protects d8 right through Black’s e8-Rook!',
         },
       },
       defaultMistake: {
         rating: 'Inaccuracy',
-        why: 'Your Queen on a8 and Rook on h8 sandwich Black’s e8-Rook on the 8th rank.',
-        better: 'Play Qd8! (a8 → d8) — Black cannot play …Rxd8 without allowing Rxd8#!',
+        why: 'Your h8-Rook looks along the 8th rank straight through Black’s e8-Rook, and your Queen can reach d8 along the d-file.',
+        better: 'Play Qd8+! (d1 → d8) — Black cannot play …Rxd8 without allowing Rxd8#!',
       },
     },
     spar: {
       prompt: 'Play Yourself vs. Coach Bot · Use X-Ray support along the 8th rank to win the back rank!',
       steps: [
         {
-          instruction: 'Move 1: Slide your Queen from a8 to d8 (a8 → d8), using X-Ray support from your h8-Rook right through Coach Bot’s e8-Rook!',
+          instruction: 'Move 1: Slide your Queen from d1 to d8 (d1 → d8), using X-Ray support from your h8-Rook right through Coach Bot’s e8-Rook!',
           board: {
-            g1: 'wK', a8: 'wQ', h8: 'wR',
-            g8: 'bK', e8: 'bR', f7: 'bP', g7: 'bP', h7: 'bP',
+            g1: 'wK', d1: 'wQ', h8: 'wR',
+            b8: 'bK', e8: 'bR', f6: 'bN', a7: 'bP', b7: 'bP', c7: 'bP',
           },
-          from: 'a8',
+          from: 'd1',
           to: 'd8',
           opponentReplyText: 'Coach Bot has no choice and captures: 1…Rxd8.',
           mistakeCoach:
-            'Coach Notice: Play Qd8! (a8 → d8) — your h8-Rook X-rays d8 through Black’s e8-Rook!',
+            'Coach Notice: Play Qd8+! (d1 → d8) — your h8-Rook X-rays d8 through Black’s e8-Rook!',
         },
         {
           instruction: 'Move 2: Coach Bot played 1…Rxd8. Recapture on d8 (h8 → d8#) for back-rank checkmate!',
           board: {
             g1: 'wK', h8: 'wR',
-            g8: 'bK', d8: 'bR', f7: 'bP', g7: 'bP', h7: 'bP',
+            b8: 'bK', d8: 'bR', f6: 'bN', a7: 'bP', b7: 'bP', c7: 'bP',
           },
           from: 'h8',
           to: 'd8',
@@ -2687,7 +2690,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     subtitle: 'Learn François-André Danican Philidor’s 1777 technique to hold a draw when defending Rook + Pawn vs. Rook!',
     motif: 'Philidor Position (Endgame)',
     conceptSummary:
-      'In Level 19 you learned the winning Lucena Bridge. Now learn the defender’s antidote: the Philidor Position (1777)! When defending against a King + Pawn with your King in front of the pawn, keep your Rook on the 3rd rank (6th rank for White) to prevent the enemy King from advancing. Only when the opponent pushes the pawn to the 3rd/6th rank do you drop your Rook to the back rank to deliver endless checks from behind!',
+      'Earlier you learned the winning Lucena Bridge. Now learn the defender’s antidote: the Philidor Position (1777)! When defending against a King + Pawn with your King in front of the pawn, keep your Rook on the 3rd rank (6th rank for White) to prevent the enemy King from advancing. Only when the opponent pushes the pawn to the 3rd/6th rank do you drop your Rook to the back rank to deliver endless checks from behind!',
     tip: 'Philidor’s Golden Rule: Keep your Rook on the 6th rank to block the enemy King — and the moment the pawn steps to the 6th rank, move your Rook to the 1st rank to check from behind!',
     vocabulary: [
       { target: 'Philidor Position (1777)', translation: 'Fundamental drawn Rook endgame technique using a 3rd/6th-rank barrier followed by rear checks' },
@@ -2858,7 +2861,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     puzzle: {
       prompt: 'White to move: Black’s Knight on c6 is the glue holding d4 and e5 together. Sacrifice the Exchange on c6 with your Rook so your Knight can leap into the unassailable d5 outpost!',
       board: {
-        g1: 'wK', c1: 'wR', e3: 'wN', c4: 'wP', e4: 'wP',
+        g1: 'wK', c1: 'wR', e3: 'wN', e4: 'wP', a2: 'wP',
         g8: 'bK', f8: 'bR', c6: 'bN', c7: 'bB', b7: 'bP', d6: 'bP', e5: 'bP',
       },
       from: 'c1',
@@ -2885,7 +2888,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         {
           instruction: 'Move 1: Capture Coach Bot’s c6-Knight with your Rook (c1 → c6) for a positional Exchange sacrifice!',
           board: {
-            g1: 'wK', c1: 'wR', e3: 'wN', c4: 'wP', e4: 'wP',
+            g1: 'wK', c1: 'wR', e3: 'wN', e4: 'wP', a2: 'wP',
             g8: 'bK', f8: 'bR', c6: 'bN', c7: 'bB', b7: 'bP', d6: 'bP', e5: 'bP',
           },
           from: 'c1',
@@ -2897,7 +2900,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         {
           instruction: 'Move 2: Coach Bot played 1…bxc6. Now jump your Knight to the unassailable d5 outpost (e3 → d5)!',
           board: {
-            g1: 'wK', e3: 'wN', c4: 'wP', e4: 'wP',
+            g1: 'wK', e3: 'wN', e4: 'wP', a2: 'wP',
             g8: 'bK', f8: 'bR', c7: 'bB', c6: 'bP', d6: 'bP', e5: 'bP',
           },
           from: 'e3',
@@ -3004,7 +3007,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     id: 'level-40',
     levelNumber: 40,
     title: 'Grandmaster Capstone:The Evergreen Game (Anderssen 1852)',
-    subtitle: 'Finish your 40-level tactical journey with Adolf Anderssen’s immortal double-Rook and Queen sacrifice!',
+    subtitle: 'Play out Adolf Anderssen’s legendary Queen sacrifice and double check from the Evergreen Game!',
     motif: 'Evergreen Combination (Capstone)',
     conceptSummary:
       'In Berlin in 1852, Adolf Anderssen played the "Evergreen Game" against Jean Dufresne. Even while Black threatened checkmate in one on g2, Anderssen unleashed 19.Rad1! Qxf3 20.Rxe7+! Nxe7 21.Qxd7+!! Kxd7 22.Bf5+! Ke8 23.Bd7+ Kf8 24.Bxe7# — sacrificing a Knight, a Rook, and his Queen to weave a pure minor-piece + Rook mating net!',
@@ -3018,10 +3021,10 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
     puzzle: {
       prompt: 'White to move (Anderssen – Dufresne, Berlin 1852): Black’s Queen is on f3 threatening …Qxg2#, and Black’s King is on e8 guarded by the e7-Knight. Unleash Anderssen’s immortal Queen sacrifice on d7!',
       board: {
-        g1: 'wK', d2: 'wQ', d1: 'wR', d3: 'wB', a3: 'wB', g2: 'wP',
+        g1: 'wK', a4: 'wQ', d1: 'wR', d3: 'wB', a3: 'wB', f2: 'wP', g2: 'wP',
         e8: 'bK', f3: 'bQ', e7: 'bN', c5: 'bB', d7: 'bP',
       },
-      from: 'd2',
+      from: 'a4',
       to: 'd7',
       bestMoveNotation: 'Qxd7+!!',
       successCoach:
@@ -3030,29 +3033,29 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
         'g2-f3': {
           rating: 'Miss (Misses the Immortal Mate in 4)',
           why: 'gxf3 removes Black’s Queen, but in the actual game Black had a Rook on g8 pinning the g2-pawn to the g1-King!',
-          better: 'Play 21.Qxd7+!! (d2 → d7) to drag the King to d7 and unleash the Double Check 22.Bf5+!',
+          better: 'Play 21.Qxd7+!! (a4 → d7) to drag the King to d7 and unleash the Double Check 22.Bf5+!',
         },
       },
       defaultMistake: {
         rating: 'Inaccuracy',
-        why: 'Every move must be a forcing check! Look at how your d1-Rook stands right behind your d2-Queen and d3-Bishop.',
-        better: 'Sacrifice the Queen on d7 with check: 21.Qxd7+!! (d2 → d7)!',
+        why: 'Every move must be a forcing check! Look at how your d1-Rook stands right behind your d3-Bishop, and how your a4-Queen eyes the d7-pawn along the diagonal.',
+        better: 'Sacrifice the Queen on d7 with check: 21.Qxd7+!! (a4 → d7)!',
       },
     },
     spar: {
       prompt: 'Play Yourself vs. Coach Bot · Play Anderssen’s 21.Qxd7+!! Queen sacrifice and follow up with the lethal 22.Bf5+!! Double Check!',
       steps: [
         {
-          instruction: 'Move 1: Sacrifice your Queen on d7 with check (d2 → d7+) to drag Coach Bot’s King onto the d-file!',
+          instruction: 'Move 1: Sacrifice your Queen on d7 with check (a4 → d7+) to drag Coach Bot’s King onto the d-file!',
           board: {
-            g1: 'wK', d2: 'wQ', d1: 'wR', d3: 'wB', a3: 'wB', g2: 'wP',
+            g1: 'wK', a4: 'wQ', d1: 'wR', d3: 'wB', a3: 'wB', g2: 'wP',
             e8: 'bK', f3: 'bQ', e7: 'bN', g8: 'bR', d7: 'bP',
           },
-          from: 'd2',
+          from: 'a4',
           to: 'd7',
           opponentReplyText: 'Coach Bot is forced to capture the Queen: 21…Kxd7.',
           mistakeCoach:
-            'Coach Notice: Play 21.Qxd7+!! (d2 → d7) — every move must be check because Black threatens …Qxg2#!',
+            'Coach Notice: Play 21.Qxd7+!! (a4 → d7) — every move must be check because Black threatens …Qxg2#!',
         },
         {
           instruction: 'Move 2: Coach Bot played 21…Kxd7. Now unleash the Double Check with your Bishop (d3 → f5+) to seal the Evergreen mating net!',
@@ -3062,7 +3065,7 @@ export const CHESS_TACTICS_LEVELS = Object.freeze([
           },
           from: 'd3',
           to: 'f5',
-          opponentReplyText: '22.Bf5+!! Double Check! After 22…Ke8 23.Bd7+ Kf8 24.Bxe7#, you have completed all 40 levels of Chess & Tactical Patterns!',
+          opponentReplyText: '22.Bf5+!! Double Check! After 22…Ke8 23.Bd7+ Kf8 24.Bxe7#, you have played out the whole Evergreen combination!',
           mistakeCoach:
             'Coach Notice: Unmask your d1-Rook with a Double Check: play Bf5+!! (d3 → f5)!',
         },
@@ -3119,6 +3122,7 @@ export function buildChessTacticsLesson(levelDef) {
         successCoach: levelDef.puzzle.successCoach,
         mistakeHints: levelDef.puzzle.mistakeHints,
         defaultMistake: levelDef.puzzle.defaultMistake,
+        ...(levelDef.puzzle.effects ? { effects: levelDef.puzzle.effects } : {}),
         explanation: levelDef.puzzle.successCoach,
       },
       {

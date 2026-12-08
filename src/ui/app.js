@@ -13,6 +13,12 @@ import { buildGitHubAuthorizeUrl, createAuthStore } from '../core/auth.js';
 import { createLeaderboardStore } from '../core/leaderboard.js';
 import { createPreferencesStore } from '../core/preferences.js';
 import { createLearningPathStore } from '../core/learning-path.js';
+import {
+  createNavHistory,
+  HOME_ROUTE,
+  routeFromNext,
+  routeRequiresAuth,
+} from '../core/nav-history.js';
 import { createRound } from '../core/round.js';
 import { listArchive, isValidPuzzleDate } from '../core/archive.js';
 import { variantsFor } from '../core/variants.js';
@@ -60,11 +66,13 @@ const leaderboard = createLeaderboardStore({
   },
 });
 const learningPath = createLearningPathStore(storage);
+const nav = createNavHistory({ history: globalThis.history });
 
 let registry = null;
 let roundView = null;
 let activeRound = null;
 let activeLearningLesson = false;
+let leaveActiveLesson = null;
 let activeTrainer = null;
 let progressSelection = { trainerId: null, variantKey: null };
 let leaderboardState = { tab: 'daily', selectedDate: null, trainerId: 'word-rush' };
@@ -136,13 +144,14 @@ function syncViewportPathTheme(modeId = null, activeLesson = null) {
     const course = learningPath.getModeCourse('code-logic', activeCodeId);
     const prog = learningPath.getModeTrackProgress('code-logic', activeCodeId);
     const currLvl = Object.keys(prog.completedLessons ?? {}).length + 1;
+    const codeLives = learningPath.getLives('code-logic', clock.today());
     const cmdLines = [
       `Microsoft Windows [Version 10.0.22631.4317]`,
       `(c) Microsoft Corporation. All rights reserved.`,
       ``,
       `C:\\Users\\Developer\\LearningHub\\${course.id}> ${course.runCmd} --level=${currLvl}`,
       `[INFO] Initializing ${course.name} runtime (${course.nativeName})...`,
-      `[OK] Coaching shell ready · Unlimited time (∞) · 0 errors`,
+      `[OK] Coaching shell ready · ${codeLives.left}/${codeLives.max} lives today`,
       ``,
       `C:\\Users\\Developer\\LearningHub\\${course.id}> _`,
     ];
@@ -167,12 +176,67 @@ function syncViewportPathTheme(modeId = null, activeLesson = null) {
         el('div', {
           class: 'lp-vp-era-svg-wrap',
           html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle, {
-            showLabel: false,
+            fullScene: true,
           }),
         }),
+        el('span', { class: 'lp-vp-era-emblem lp-vp-era-emblem-left', text: eraMeta.icon }),
+        el('span', { class: 'lp-vp-era-emblem lp-vp-era-emblem-right', text: eraMeta.icon }),
+      ]),
+    );
+  } else if (modeId === 'morse-code') {
+    document.body.dataset.lpTheme = 'morse';
+    const rows = [
+      '▬▬ ▬▬▬ •▬• ••• •',
+      '•▬ ▬••• ▬•▬• ▬•• •',
+      '••• ▬▬▬ •••',
+      '▬•▬ •▬•• ▬▬▬ ••▬',
+      '•▬•• •• ▬•• ▬▬• •••• ▬',
+      '•▬▬ •▬ ▬•▬• ▬•▬',
+    ];
+    render(
+      canvas,
+      el('div', { class: 'lp-vp-morse-scene' }, [
+        el('span', { class: 'lp-vp-morse-lamp' }),
+        ...rows.map((text, i) => el('div', { class: `lp-vp-morse-row lp-vp-morse-row-${i}`, text })),
       ]),
     );
   }
+}
+
+/**
+ * Daily access check for a Learning Path level, plus the lives wiring for the lesson runner.
+ * Shows a notice and returns `null` when the level cannot be started today.
+ * Replays and Admin Mode never spend lives (`lives: null`).
+ */
+function prepareLessonRun(modeId, trackId, lessonId, goBack) {
+  const today = clock.today();
+  const admin = isAdminMode();
+  const access = learningPath.getLessonAccess(modeId, trackId, lessonId, today, admin);
+  if (!access.canPlay) {
+    showNotice(
+      access.reason === 'no-lives'
+        ? `You are out of lives for today. They refill tomorrow (${access.lives.max} new lives) and then you play this level again. Levels you have already beaten can still be replayed for free.`
+        : 'You have already completed today’s new level for this track! Replay an unlocked level, switch tracks, or come back tomorrow.',
+    );
+    goBack();
+    return null;
+  }
+  const spendsLives = !admin && !access.replay;
+  return {
+    lives: spendsLives
+      ? {
+          max: access.lives.max,
+          left: access.lives.left,
+          lose: () => learningPath.loseLife(modeId, today).left,
+        }
+      : null,
+    practiceNote: admin ? 'Admin · lives not used' : access.replay ? '♾️ Replay · no lives used' : '',
+  };
+}
+
+function dismissMigrationNotice() {
+  learningPath.dismissMigrationNotice();
+  currentViewRefresh?.();
 }
 
 function updateNavActiveState(routeName) {
@@ -367,7 +431,97 @@ function requireAuth(action, nextTarget = '') {
   action();
 }
 
+// --- browser history ----------------------------------------------------------
+//
+// Every page the user can reach is one history entry (core/nav-history.js), so
+// the browser's Back button walks back through LearningHub instead of leaving
+// it. Overlays — a lesson, a running round, the results screen — stay on the
+// entry of the page that hosts them.
+
+/** Record the page being shown. Never lets a history problem stop a page from rendering. */
+function trackPage(route) {
+  try {
+    nav.commit(route);
+  } catch (error) {
+    console.warn('[nav] page not recorded in history', error);
+  }
+}
+
+/** An in-app "back" control: step back through history when the parent is right below, else open it. */
+function goUp(parentRoute, openParent) {
+  if (!nav.up(parentRoute)) openParent();
+}
+
+/** Show the page a history entry describes. Anything unavailable falls back to the main page. */
+function openRoute(route) {
+  if (routeRequiresAuth(route) && !auth.isAuthenticated()) {
+    nav.commit(HOME_ROUTE, { replace: true });
+    goHome();
+    return;
+  }
+  switch (route.name) {
+    case 'learning-path':
+      return goLearningPath();
+    case 'learning-path-mode':
+      return goLearningPathMode(route.modeId);
+    case 'language-learning':
+      return goLanguageLearning();
+    case 'category':
+      return goCategory(route.categoryId);
+    case 'trainer':
+      return goTrainer(route.trainerId);
+    case 'briefing':
+      return goBriefing(route.trainerId, route.variantKey, route.puzzleDate);
+    case 'practice':
+      return goPractice(route.trainerId);
+    case 'leaderboard':
+      return goLeaderboard();
+    case 'archive':
+      return goArchive();
+    case 'progress':
+      return goProgress();
+    default:
+      return goHome();
+  }
+}
+
+function openRouteSafely(route) {
+  try {
+    openRoute(route);
+  } catch (error) {
+    console.error('[nav] could not open page', route, error);
+    nav.commit(HOME_ROUTE, { replace: true });
+    goHome();
+  }
+}
+
+/** Browser Back / Forward. */
+function handlePopState(event) {
+  const landing = nav.land(event.state);
+  if (!landing) {
+    nav.adopt();
+    return;
+  }
+  const { entry, left } = landing;
+
+  // Leaving the page under a lesson or a running round must not silently throw
+  // it away: the page goes back on top and the overlay closes the way its own
+  // exit control closes it (a round asks first, FR-10a).
+  if (activeLearningLesson && leaveActiveLesson) {
+    nav.restore(left);
+    leaveActiveLesson();
+    return;
+  }
+  if (activeRound && activeRound.state === 'running') {
+    nav.restore(left);
+    guardNavigation(() => openRouteSafely(left.route));
+    return;
+  }
+  openRouteSafely(entry.route);
+}
+
 function goHome() {
+  trackPage(HOME_ROUTE);
   activeLearningLesson = false;
   updateNavActiveState('home');
   currentViewRefresh = () => goHome();
@@ -405,6 +559,7 @@ function goHome() {
 }
 
 function goLearningPath() {
+  trackPage({ name: 'learning-path' });
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
   syncViewportPathTheme(null);
@@ -444,6 +599,7 @@ function goLearningPath() {
           learningPath.toggleModeTheme(modeId);
           goLearningPath();
         },
+        onDismissMigrationNotice: dismissMigrationNotice,
       }),
     );
   };
@@ -452,6 +608,7 @@ function goLearningPath() {
 }
 
 function goLearningPathMode(modeId) {
+  trackPage({ name: 'learning-path-mode', modeId });
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
   const renderMode = () => {
@@ -464,7 +621,7 @@ function goLearningPathMode(modeId) {
         user: auth.getUser(),
         preferences,
         adminUnlocked: isAdminMode(),
-        onBackToModes: goLearningPath,
+        onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
         onSwitchCodeLanguage: (codeLangId) => {
           learningPath.setActiveCodeLanguage(codeLangId);
           goLearningPathMode(modeId);
@@ -481,6 +638,7 @@ function goLearningPathMode(modeId) {
             goLearningPathMode(modeId);
           }, 'learning-path');
         },
+        onDismissMigrationNotice: dismissMigrationNotice,
       }),
     );
   };
@@ -489,14 +647,8 @@ function goLearningPathMode(modeId) {
 }
 
 function startModeLesson(modeId, trackId, lessonId) {
-  const today = clock.today();
-  if (!learningPath.canPlayModeToday(modeId, trackId, today, isAdminMode(), lessonId)) {
-    showNotice(
-      'You have already completed today’s new level for this track! Replay an unlocked level, switch tracks, or come back tomorrow.',
-    );
-    goLearningPathMode(modeId);
-    return;
-  }
+  const run = prepareLessonRun(modeId, trackId, lessonId, () => goLearningPathMode(modeId));
+  if (!run) return;
   const course = learningPath.getModeCourse(modeId, trackId);
   const lesson = learningPath.getModeLessonById(modeId, lessonId, trackId);
   if (!course || !lesson) {
@@ -509,12 +661,19 @@ function startModeLesson(modeId, trackId, lessonId) {
     roundView.stop();
     roundView = null;
   }
+  const exitLesson = () => {
+    activeLearningLesson = false;
+    goLearningPathMode(modeId);
+  };
+  leaveActiveLesson = exitLesson;
   syncViewportPathTheme(modeId, lesson);
   mountLearningPathLesson(main, {
     course,
     lesson,
     learningPath,
     announce,
+    lives: run.lives,
+    practiceNote: run.practiceNote,
     onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;
@@ -529,15 +688,13 @@ function startModeLesson(modeId, trackId, lessonId) {
       });
       goLearningPathMode(modeId);
     },
-    onAbandon: () => {
-      activeLearningLesson = false;
-      goLearningPathMode(modeId);
-    },
+    onAbandon: exitLesson,
   });
   main.focus?.();
 }
 
 function goLanguageLearning() {
+  trackPage({ name: 'language-learning' });
   activeLearningLesson = false;
   updateNavActiveState('learning-path');
   const renderLanguageLearning = () => {
@@ -549,7 +706,7 @@ function goLanguageLearning() {
         user: auth.getUser(),
         preferences,
         adminUnlocked: isAdminMode(),
-        onBackToModes: goLearningPath,
+        onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
         onSwitchSourceLanguage: (sourceLangId) => {
           learningPath.setSourceLanguage(sourceLangId);
           goLanguageLearning();
@@ -569,6 +726,7 @@ function goLanguageLearning() {
             goLanguageLearning();
           }, 'learning-path');
         },
+        onDismissMigrationNotice: dismissMigrationNotice,
       }),
     );
   };
@@ -577,14 +735,8 @@ function goLanguageLearning() {
 }
 
 function startLearningPathLesson(langId, lessonId) {
-  const today = clock.today();
-  if (!learningPath.canPlayToday(langId, today, isAdminMode(), lessonId)) {
-    showNotice(
-      'You have already completed today’s new level for this language! Practice an already-completed level, switch languages, or come back tomorrow.',
-    );
-    goLanguageLearning();
-    return;
-  }
+  const run = prepareLessonRun('language-learning', langId, lessonId, goLanguageLearning);
+  if (!run) return;
   const sourceLang = learningPath.getSourceLanguageId();
   const course = learningPath.getCourse(langId, sourceLang);
   const lesson = learningPath.getLessonById(langId, lessonId, sourceLang);
@@ -598,12 +750,19 @@ function startLearningPathLesson(langId, lessonId) {
     roundView.stop();
     roundView = null;
   }
+  const exitLesson = () => {
+    activeLearningLesson = false;
+    goLanguageLearning();
+  };
+  leaveActiveLesson = exitLesson;
   syncViewportPathTheme('language-learning', lesson);
   mountLearningPathLesson(main, {
     course,
     lesson,
     learningPath,
     announce,
+    lives: run.lives,
+    practiceNote: run.practiceNote,
     onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
     onComplete: ({ correctCount, totalCount, heartsLeft }) => {
       activeLearningLesson = false;
@@ -618,10 +777,7 @@ function startLearningPathLesson(langId, lessonId) {
       });
       goLanguageLearning();
     },
-    onAbandon: () => {
-      activeLearningLesson = false;
-      goLanguageLearning();
-    },
+    onAbandon: exitLesson,
   });
   main.focus?.();
 }
@@ -633,6 +789,7 @@ function goCategory(categoryId) {
       goTrainer(trainers[0].id);
       return;
     }
+    trackPage({ name: 'category', categoryId });
     currentViewRefresh = () => goCategory(categoryId);
     show(
       categoryView({
@@ -647,7 +804,7 @@ function goCategory(categoryId) {
           preferences.toggleFavorite(auth.getUser(), catId || categoryId);
           goCategory(categoryId);
         },
-        onBack: goHome,
+        onBack: () => goUp(HOME_ROUTE, goHome),
       }),
     );
   }, `category:${categoryId}`);
@@ -666,6 +823,7 @@ function goTrainer(trainerId) {
   requireAuth(() => {
     const trainer = registry.getTrainer(trainerId);
     const isDirectCategory = registry.trainersIn(trainer.categoryId).length === 1;
+    trackPage({ name: 'trainer', trainerId });
     currentViewRefresh = () => goTrainer(trainerId);
     show(
       trainerView({
@@ -684,7 +842,12 @@ function goTrainer(trainerId) {
           preferences.toggleFavorite(auth.getUser(), catId || trainer.categoryId);
           goTrainer(trainerId);
         },
-        onBack: () => (isDirectCategory ? goHome() : goCategory(trainer.categoryId)),
+        onBack: () =>
+          isDirectCategory
+            ? goUp(HOME_ROUTE, goHome)
+            : goUp({ name: 'category', categoryId: trainer.categoryId }, () =>
+                goCategory(trainer.categoryId),
+              ),
       }),
     );
   }, `trainer:${trainerId}`);
@@ -693,6 +856,8 @@ function goTrainer(trainerId) {
 function goBriefing(trainerId, variantKey, puzzleDate) {
   requireAuth(() => {
     const trainer = registry.getTrainer(trainerId);
+    trackPage({ name: 'briefing', trainerId, variantKey, puzzleDate });
+    currentViewRefresh = () => goBriefing(trainerId, variantKey, puzzleDate);
     show(
       briefingView({
         trainer,
@@ -700,7 +865,7 @@ function goBriefing(trainerId, variantKey, puzzleDate) {
         puzzleDate,
         isArchive: puzzleDate !== clock.today(),
         onStart: () => startRound({ trainer, variantKey, puzzleDate }),
-        onBack: () => goTrainer(trainerId),
+        onBack: () => goUp({ name: 'trainer', trainerId }, () => goTrainer(trainerId)),
       }),
     );
   }, `trainer:${trainerId}`);
@@ -708,6 +873,7 @@ function goBriefing(trainerId, variantKey, puzzleDate) {
 
 function goLeaderboard(nextState = {}) {
   requireAuth(() => {
+    trackPage({ name: 'leaderboard' });
     activeLearningLesson = false;
     updateNavActiveState('leaderboard');
     const requestedTrainerId = nextState.trainerId ?? leaderboardState.trainerId ?? 'word-rush';
@@ -745,7 +911,7 @@ function goLeaderboard(nextState = {}) {
               }
             });
           },
-          onBack: goHome,
+          onBack: () => goUp(HOME_ROUTE, goHome),
         }),
       );
     };
@@ -764,6 +930,8 @@ function goLeaderboard(nextState = {}) {
 function goPractice(trainerId, error = null) {
   requireAuth(() => {
     const trainer = registry.getTrainer(trainerId);
+    trackPage({ name: 'practice', trainerId });
+    currentViewRefresh = () => goPractice(trainerId);
     show(
       practiceView({
         trainer,
@@ -790,7 +958,7 @@ function goPractice(trainerId, error = null) {
             filters,
           });
         },
-        onBack: () => goTrainer(trainerId),
+        onBack: () => goUp({ name: 'trainer', trainerId }, () => goTrainer(trainerId)),
       }),
     );
   }, `trainer:${trainerId}`);
@@ -798,6 +966,7 @@ function goPractice(trainerId, error = null) {
 
 function goArchive() {
   requireAuth(() => {
+    trackPage({ name: 'archive' });
     activeLearningLesson = false;
     updateNavActiveState('archive');
     currentViewRefresh = () => goArchive();
@@ -810,7 +979,7 @@ function goArchive() {
         }),
         adminMode: isAdminMode(),
         onPlay: (trainerId, variantKey, puzzleDate) => goBriefing(trainerId, variantKey, puzzleDate),
-        onBack: goHome,
+        onBack: () => goUp(HOME_ROUTE, goHome),
       }),
     );
   }, 'archive');
@@ -818,18 +987,20 @@ function goArchive() {
 
 function goProgress(selection = progressSelection) {
   requireAuth(() => {
+    trackPage({ name: 'progress' });
     const trainers = registry.listTrainers();
     progressSelection = {
       trainerId: selection.trainerId ?? trainers[0].id,
       variantKey: selection.variantKey,
     };
+    currentViewRefresh = () => goProgress();
     show(
       progressView({
         trainers,
         progress,
         selection: progressSelection,
         onSelect: goProgress,
-        onBack: goHome,
+        onBack: () => goUp(HOME_ROUTE, goHome),
       }),
     );
   }, 'progress');
@@ -874,7 +1045,13 @@ function startRound({ trainer, variantKey, puzzleDate, practice = false, filters
     container: main,
     announce,
     onFinish: finishRound,
-    onLeave: () => (practice || roundAdminMode ? goTrainer(trainer.id) : goHome()),
+    onLeave: () => {
+      if (practice || roundAdminMode) {
+        goUp({ name: 'trainer', trainerId: trainer.id }, () => goTrainer(trainer.id));
+      } else {
+        goHome();
+      }
+    },
   });
 
   roundView.start({
@@ -894,6 +1071,10 @@ function finishRound(round) {
 
   const currentUser = auth.getUser();
   const hasModeLeaderboard = LEADERBOARD_TRAINER_IDS.has(activeTrainer.id);
+  const backToTrainer = () => {
+    const trainerId = result.trainerId;
+    goUp({ name: 'trainer', trainerId }, () => goTrainer(trainerId));
+  };
   const wasUnscored = Boolean(
     round.isPractice || round.isAdminMode || result.isPractice || result.isAdminMode || isAdminMode(),
   );
@@ -908,7 +1089,7 @@ function finishRound(round) {
         isPractice: round.isPractice || round.isAdminMode || isAdminMode(),
         leaderboard,
         currentUser,
-        onBack: () => goTrainer(activeTrainer.id),
+        onBack: backToTrainer,
         onArchive: goArchive,
         onLeaderboard: hasModeLeaderboard
           ? () =>
@@ -941,7 +1122,7 @@ function finishRound(round) {
         isPractice: false,
         leaderboard,
         currentUser,
-        onBack: () => goTrainer(finishedTrainer.id),
+        onBack: backToTrainer,
         onArchive: goArchive,
         onLeaderboard: hasModeLeaderboard
           ? () =>
@@ -988,6 +1169,13 @@ function setupChrome() {
     const next = current === 'light' ? 'dark' : 'light';
     applyTheme(next);
     storage.write(STORAGE_KEYS.settings, { theme: next, adminMode });
+  });
+
+  // A "#main" link would add its own history entry, so Back would first undo the
+  // skip link instead of leaving the page. Move focus directly instead.
+  document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    main.focus?.();
   });
 
   const navEl = document.querySelector('.app-nav');
@@ -1127,9 +1315,10 @@ async function boot() {
     const params = new URLSearchParams(globalThis.location.search);
     const oauthCode = params.get('code');
     const nextRoute = params.get('state') || params.get('next');
+    const resumed = oauthCode || nextRoute ? null : nav.resume();
 
     if (oauthCode) {
-      globalThis.history?.replaceState?.({}, '', globalThis.location.pathname);
+      nav.seed(HOME_ROUTE, { url: globalThis.location.pathname });
       try {
         await auth.completeOAuthCallback(oauthCode);
       } catch (err) {
@@ -1142,35 +1331,20 @@ async function boot() {
 
     setupChrome();
     watchForNewDay();
+    globalThis.addEventListener('popstate', handlePopState);
 
-    if (nextRoute && auth.isAuthenticated()) {
-      globalThis.history?.replaceState?.({}, '', globalThis.location.pathname);
-      if (nextRoute === 'learning-path') {
-        goLearningPath();
-        return;
-      }
-      if (nextRoute === 'leaderboard') {
-        goLeaderboard();
-        return;
-      }
-      if (nextRoute === 'archive') {
-        goArchive();
-        return;
-      }
-      if (nextRoute === 'progress') {
-        goProgress();
-        return;
-      }
-      if (nextRoute.startsWith('trainer:')) {
-        const trainerId = nextRoute.slice('trainer:'.length);
-        goTrainer(trainerId);
-        return;
-      }
-      if (nextRoute.startsWith('category:')) {
-        const categoryId = nextRoute.slice('category:'.length);
-        goCategory(categoryId);
-        return;
-      }
+    // Back from the page the user had open before a reload or a sign-in detour.
+    if (resumed && (!routeRequiresAuth(resumed.route) || auth.isAuthenticated())) {
+      openRouteSafely(resumed.route);
+      return;
+    }
+
+    // After sign-in the home page sits under the page the user asked for, so Back reaches it.
+    nav.seed(HOME_ROUTE, nextRoute ? { url: globalThis.location.pathname } : {});
+    const deepRoute = nextRoute && auth.isAuthenticated() ? routeFromNext(nextRoute) : null;
+    if (deepRoute && deepRoute.name !== 'home') {
+      openRouteSafely(deepRoute);
+      return;
     }
 
     goHome();

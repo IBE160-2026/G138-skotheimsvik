@@ -1,6 +1,7 @@
 /**
- * Code & Logic Foundations — Extension Curriculum (Levels 41–80).
+ * Code & Logic — Extension Curriculum (the advanced legacy bank entries).
  * Supports all 6 languages: Python, JavaScript, HTML & CSS, C#, Java, and C++.
+ * `levelNumber` is a stable legacy id only; the teaching order is defined in lp-code-foundations.js.
  */
 
 export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
@@ -2853,8 +2854,8 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
   },
   {
     levelNumber: 80,
-    title: 'Level 80 Grandmaster Synthesis: Full-Stack Adaptive Learning Architecture',
-    concept: 'Synthesizing all 80 levels of Code & Logic Foundations — deterministic engines, data structures, security, and reactive UI!',
+    title: 'Grandmaster Synthesis: Full-Stack Adaptive Learning Architecture',
+    concept: 'Synthesizing everything you learned in Code & Logic — deterministic engines, data structures, security, and reactive UI!',
     byLang: {
       python: {
         cmd: 'def complete_curriculum(levels_done: int, total: int = 80) -> dict:\n    return {"graduated": levels_done >= total, "xp": levels_done * 30}',
@@ -2865,7 +2866,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: ' total, "xp": levels_done * 30}',
         blankOptions: ['>=', '<', '!=', 'in'],
         outputQuiz: { code: 'def summary(done, total=80):\n    return f"Level {done}/{total} ({done * 30} XP)"\nprint(summary(80))', answer: 'Level 80/80 (2400 XP)', distractors: ['Level 40/80 (1200 XP)', 'Level 80/80 (80 XP)', 'Level 0/80 (0 XP)'] },
-        tip: 'Congratulations on completing all 80 Python levels! From `print()` to graphs, DP, security, and full-stack architecture — you are ready to build anything.',
+        tip: 'Congratulations on completing the whole Python course! From `print()` to graphs, DP, security, and full-stack architecture — you are ready to build anything.',
       },
       javascript: {
         cmd: 'export const summarizeMastery = (done = 80, total = 80) =>\n  Object.freeze({ graduated: done >= total, xp: done * 30, pct: Math.round((done / total) * 100) });',
@@ -2876,7 +2877,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: '({ graduated: done >= total, xp: done * 30 })',
         blankOptions: ['freeze', 'delete', 'eval', 'sealOnly'],
         outputQuiz: { code: 'const s = { done: 80, total: 80 };\nconsole.log(`${s.done}/${s.total} · ${s.done * 30} XP`);', answer: '80/80 · 2400 XP', distractors: ['40/80 · 1200 XP', '80/80 · 800 XP', '0/80 · 0 XP'] },
-        tip: 'Congratulations on completing all 80 JavaScript levels! You have mastered algorithms, async concurrency, DOM security, and reactive state architecture.',
+        tip: 'Congratulations on completing the whole JavaScript course! You have mastered algorithms, async concurrency, DOM security, and reactive state architecture.',
       },
       'html-css': {
         cmd: '<article class="mastery-card" data-graduated="true">\n  <h2>80 / 80 Levels Complete</h2>\n  <progress value="80" max="80">100%</progress>\n</article>',
@@ -2887,7 +2888,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: '="80">100%</progress>',
         blankOptions: ['max', 'total', 'cap', 'limit'],
         outputQuiz: { code: '.mastery-card[data-graduated="true"] { border-color: var(--accent-gold, #facc15); }', answer: 'Highlights the completed Level 80 mastery card using semantic data attributes and CSS design tokens', distractors: ['Hides the card', 'Resets progress to 0', 'Disables accessibility'] },
-        tip: 'Congratulations on completing all 80 HTML & CSS levels! You can now architect accessible, responsive, high-performance web interfaces.',
+        tip: 'Congratulations on completing the whole HTML & CSS course! You can now architect accessible, responsive, high-performance web interfaces.',
       },
       csharp: {
         cmd: 'public readonly record struct MasterySummary(int Done, int Total) {\n  public bool Graduated => Done >= Total;\n  public int Xp => Done * 30;\n}',
@@ -2898,7 +2899,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: ' Total;',
         blankOptions: ['>=', '<', '!=', '<<'],
         outputQuiz: { code: 'var m = new { Done = 80, Total = 80, Xp = 80 * 30 };\nConsole.WriteLine($"{m.Done}/{m.Total}:{m.Xp}");', answer: '80/80:2400', distractors: ['40/80:1200', '80/80:80', '80/40:2400'] },
-        tip: 'Congratulations on completing all 80 C# levels! You have mastered modern .NET records, LINQ, async concurrency, algorithms, and high-performance `Span<T>`.',
+        tip: 'Congratulations on completing the whole C# course! You have mastered modern .NET records, LINQ, async concurrency, algorithms, and high-performance `Span<T>`.',
       },
       java: {
         cmd: 'public record Mastery(int done, int total) {\n  public boolean graduated() { return done >= total; }\n  public int xp() { return done * 30; }\n}',
@@ -2909,7 +2910,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: ' 30; }',
         blankOptions: ['*', '/', '%', '^'],
         outputQuiz: { code: 'record Mastery(int done, int total) { int xp() { return done * 30; } }\nvar m = new Mastery(80, 80);\nSystem.out.println(m.done() + "/" + m.total() + ":" + m.xp());', answer: '80/80:2400', distractors: ['40/80:1200', '80/80:80', '0/80:0'] },
-        tip: 'Congratulations on completing all 80 Java levels! From fundamentals to Streams, Graphs, DP, Security, and Sealed Records — bravo!',
+        tip: 'Congratulations on completing the whole Java course! From fundamentals to Streams, Graphs, DP, Security, and Sealed Records — bravo!',
       },
       cpp: {
         cmd: 'struct Mastery {\n  int done = 80;\n  int total = 80;\n  [[nodiscard]] constexpr int xp() const noexcept { return done * 30; }\n};',
@@ -2920,7 +2921,7 @@ export const CODE_CURRICULUM_TOPICS_PART2 = Object.freeze([
         blankAfter: ' int xp() const noexcept { return done * 30; }',
         blankOptions: ['constexpr', 'mutable', 'volatile', 'dynamic'],
         outputQuiz: { code: 'constexpr int done = 80, total = 80;\nstd::cout << done << "/" << total << ":" << (done * 30);', answer: '80/80:2400', distractors: ['40/80:1200', '80/80:80', '0/80:0'] },
-        tip: 'Congratulations on completing all 80 C++ levels! You have mastered modern C++20/23 containers, algorithms, RAII, concurrency, and systems performance.',
+        tip: 'Congratulations on completing the whole C++ course! You have mastered modern C++20/23 containers, algorithms, RAII, concurrency, and systems performance.',
       },
     },
   },

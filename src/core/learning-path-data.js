@@ -16,7 +16,9 @@
  * - pl: Polish (Polski)
  * - ar: Arabic (العربية)
  *
- * Contains 80 progressive levels (320 concepts, 4 concepts per level).
+ * This is the standard lesson bank that follows the Foundations: the levels
+ * continue from the first greetings on to advanced, specialised topics.
+ * lp-curriculum.js composes it with the Foundations into the full course.
  * Future levels remain hidden until the user beats the current level.
  */
 
@@ -181,7 +183,9 @@ export const UI_PROMPTS_BY_LANG = Object.freeze({
 });
 
 /**
- * 20 Progressive Levels (4 concepts each = 80 total concepts across all 12 languages).
+ * Standard lesson bank (extension levels from lp-languages-ext.js included):
+ * progressive levels of 4 concepts each, every concept translated into all
+ * 12 languages. In the composed course these levels follow the Foundations.
  */
 export const CURRICULUM_LEVELS = Object.freeze([
   {
@@ -3249,18 +3253,18 @@ export const CURRICULUM_LEVELS = Object.freeze([
         ar: 'عبر الثقافات والقارات، تربط اللغة بين قلوب البشر وعقولهم',
       },
       {
-        en: 'Congratulations! You have reached the halfway milestone at Level 40!',
-        no: 'Gratulerer! Du har nådd halvveismilepælen på nivå 40!',
-        fr: 'Félicitations ! Vous avez atteint le cap de mi-parcours au niveau 40 !',
-        es: '¡Felicidades! ¡Has alcanzado la mitad del camino en el nivel 40!',
-        de: 'Herzlichen Glückwunsch! Du hast den Halbzeit-Meilenstein auf Stufe 40 erreicht!',
-        it: 'Congratulazioni! Hai raggiunto il traguardo di metà percorso al livello 40!',
-        pt: 'Parabéns! Alcançou o marco de meio caminho no nível 40!',
-        sv: 'Grattis! Du har nått halvvägsmilstolpen på nivå 40!',
-        da: 'Tillykke! Du har nået halvvejsmilepælen på niveau 40!',
-        nl: 'Gefeliciteerd! Je hebt de halverwege-mijlpaal op niveau 40 bereikt!',
-        pl: 'Gratulacje! Osiągnąłeś półmetek na poziomie 40!',
-        ar: 'تهانينا! لقد وصلت إلى منتصف الطريق عند المستوى الأربعين!',
+        en: 'Congratulations! You have reached an important milestone on your language journey!',
+        no: 'Gratulerer! Du har nådd en viktig milepæl på språkreisen din!',
+        fr: 'Félicitations ! Vous avez atteint une étape importante de votre parcours linguistique !',
+        es: '¡Felicidades! ¡Has alcanzado un hito importante en tu viaje de aprendizaje de idiomas!',
+        de: 'Herzlichen Glückwunsch! Du hast einen wichtigen Meilenstein auf deinem Weg beim Sprachenlernen erreicht!',
+        it: 'Congratulazioni! Hai raggiunto un traguardo importante nel tuo viaggio linguistico!',
+        pt: 'Parabéns! Alcançou um marco importante no seu percurso de aprendizagem de línguas!',
+        sv: 'Grattis! Du har nått en viktig milstolpe i din språkinlärning!',
+        da: 'Tillykke! Du har nået en vigtig milepæl i din sprogindlæring!',
+        nl: 'Gefeliciteerd! Je hebt een belangrijke mijlpaal bereikt op je taalreis!',
+        pl: 'Gratulacje! Udało ci się osiągnąć ważny etap w nauce języka!',
+        ar: 'تهانينا! لقد وصلت إلى محطة مهمة في رحلتك لتعلم اللغة!',
       },
     ],
   },

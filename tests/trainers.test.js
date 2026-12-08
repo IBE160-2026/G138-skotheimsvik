@@ -58,7 +58,8 @@ import {
   LEARNING_PATH_MODES,
   SUPPORTED_CODE_LANGUAGES,
 } from '../src/core/learning-path.js';
-import { createStorage, createMemoryBackend } from '../src/core/storage.js';
+import { createStorage, createMemoryBackend, STORAGE_KEYS } from '../src/core/storage.js';
+import { DEFAULT_WPM, DEFAULT_TONE_HZ, MAX_WPM, MIN_TONE_HZ } from '../src/core/morse.js';
 import { createRound } from '../src/core/round.js';
 import { createClock, createFixedClock } from '../src/core/clock.js';
 import * as views from '../src/ui/views.js';
@@ -1357,7 +1358,7 @@ test('Word Rush & Word Chain enforce first-name/stage-name initial letter only a
   }
 });
 
-test('Learning Path store supports 12 source/target languages, 80 progressive levels, hidden future level spoilers, and 1 new level/day per language with free replay of completed levels', () => {
+test('Learning Path store supports 12 source/target languages, from-scratch progressive levels, hidden future level spoilers, and 1 new level/day per language with free replay of completed levels', () => {
   const storage = createStorage({ backend: createMemoryBackend() });
   const lp = createLearningPathStore({ storage });
 
@@ -1382,13 +1383,15 @@ test('Learning Path store supports 12 source/target languages, 80 progressive le
 
   const frToEnCourse = lp.getCourse('en', 'fr');
   assert.equal(frToEnCourse.sourceLanguageId, 'fr');
-  assert.equal(frToEnCourse.totalLevels, 80);
+  assert.ok(frToEnCourse.totalLevels > 80, 'Beginner levels are added in front of the old 80-level course');
+  assert.equal(frToEnCourse.totalLevels, frToEnCourse.lessons.length);
   const firstLesson = lp.getNextLesson('en', 'fr');
   assert.equal(firstLesson.id, 'level-1');
   assert.equal(firstLesson.levelNumber, 1);
-  assert.equal(firstLesson.exercises.length, 5);
+  assert.equal(firstLesson.isFoundation, true, 'Level 1 is a from-scratch foundation level');
+  assert.equal(firstLesson.exercises[0].type, 'teach', 'Level 1 teaches before it asks anything');
   // Prompt should be in French (source language), not Norwegian
-  assert.match(firstLesson.exercises[0].prompt, /Choisis|Traduis/i);
+  assert.match(firstLesson.exercises[1].prompt, /Choisis|Traduis/i);
 
   // Future levels must NOT be spoiled: at Level 1 with 0 completed, only Level 1 + mystery Level 2 are visible
   const initialVisible = lp.getVisibleLevels('en', 'fr', false);
@@ -1734,35 +1737,40 @@ test('leaderboard displays dates in all-time, ranks People Guesser by daily peop
   );
 });
 
-test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, Chess & Tactical Patterns, Code & Logic Foundations) expose 80 progressive levels and interactive mini-games', () => {
+test('All 5 Learning Path gamemodes (Language, Eras of World History, Chess, Code & Logic, Morse Code) start from absolute zero with a teach-first Level 1 and interactive mini-games', () => {
   const storage = createStorage({ backend: createMemoryBackend() });
   const lp = createLearningPathStore({ storage });
 
-  assert.equal(LEARNING_PATH_MODES.length, 4);
+  assert.equal(LEARNING_PATH_MODES.length, 5);
   for (const mode of LEARNING_PATH_MODES) {
     assert.equal(mode.available, true, `${mode.id} must be playable`);
-    assert.equal(mode.totalLevels, 80, `${mode.id} must have 80 levels`);
+    const course = lp.getModeCourse(mode.id);
+    assert.equal(mode.totalLevels, course.totalLevels, `${mode.id} catalogue length matches its course`);
+    assert.equal(course.lessons.length, course.totalLevels);
+    assert.equal(course.lessons.at(-1).id, `level-${course.totalLevels}`);
+    const level1 = course.lessons[0];
+    assert.equal(level1.sourceLevel, null, `${mode.id} Level 1 is a new foundation, not a legacy level`);
+    assert.equal(level1.exercises[0].type, 'teach', `${mode.id} Level 1 teaches before it asks anything`);
   }
 
   // Verify Chess & Tactical Patterns uses the Knight (horse) icon ♞
   const chessModeMeta = LEARNING_PATH_MODES.find((m) => m.id === 'chess-tactics');
   assert.equal(chessModeMeta.icon, '♞');
 
-  // 1. Eras of World History: 80 levels from Dawn of Earth to Grand Synthesis, with animated SVG, video, history-decision & timeline-sort
+  // 1. Eras of World History: starts with "what is history?", then animated SVG, video, history-decision & timeline-sort levels
   const historyCourse = lp.getModeCourse('world-history');
-  assert.equal(historyCourse.totalLevels, 80);
   const histLvl1 = lp.getModeNextLesson('world-history');
   assert.equal(histLvl1.levelNumber, 1);
-  assert.equal(histLvl1.exercises[0].type, 'history-decision');
-  assert.equal(histLvl1.exercises[0].visualType, 'cave-fire');
-  assert.ok(histLvl1.exercises[0].video.youtubeId.length >= 5);
-  assert.equal(histLvl1.exercises[1].type, 'timeline-sort');
-  assert.equal(histLvl1.exercises[1].events.length, 4);
+  const histExercises = historyCourse.lessons.flatMap((lesson) => lesson.exercises);
+  const histDecision = histExercises.find((ex) => ex.type === 'history-decision' && ex.visualType);
+  assert.ok(histDecision, 'history course keeps animated history-decision exercises');
+  const histTimeline = histExercises.find((ex) => ex.type === 'timeline-sort');
+  assert.ok(histTimeline && histTimeline.events.length >= 3, 'history course keeps timeline-sort exercises');
+  assert.ok(histExercises.some((ex) => ex.video?.youtubeId?.length >= 5), 'history course keeps video clips');
 
-  const histLvl80 = historyCourse.lessons[79];
-  assert.equal(histLvl80.id, 'level-80');
-  assert.equal(histLvl80.levelNumber, 80);
-  assert.equal(histLvl80.exercises.length, 4);
+  const histLast = historyCourse.lessons.at(-1);
+  assert.equal(histLast.id, `level-${historyCourse.totalLevels}`);
+  assert.ok(histLast.exercises.length >= 3);
 
   // Mystery level spoiler protection works in World History
   const histVisible = lp.getModeVisibleLevels('world-history', 'default', false);
@@ -1782,41 +1790,40 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
   assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-2'), false);
   assert.equal(lp.canPlayModeToday('world-history', 'default', '2026-12-03', false, 'level-1'), true);
 
-  // 2. Chess & Tactical Patterns: 80 levels with interactive chess-board puzzle and 2-move chess-spar vs Coach Bot
+  // 2. Chess & Tactical Patterns: starts with the board and piece moves, then interactive chess-board puzzles and 2-move chess-spar vs Coach Bot
   const chessCourse = lp.getModeCourse('chess-tactics');
-  assert.equal(chessCourse.totalLevels, 80);
   const chessLvl1 = lp.getModeNextLesson('chess-tactics');
   assert.equal(chessLvl1.levelNumber, 1);
-  assert.equal(chessLvl1.exercises[0].type, 'chess-board');
-  assert.ok(chessLvl1.exercises[0].from && chessLvl1.exercises[0].to);
-  assert.ok(Object.keys(chessLvl1.exercises[0].mistakeHints).length >= 1, 'Includes blunder explanations');
-  assert.equal(chessLvl1.exercises[1].type, 'chess-spar');
-  assert.equal(chessLvl1.exercises[1].steps.length, 2);
-  assert.ok(chessLvl1.exercises[1].steps[0].mistakeCoach.length > 10, 'Includes coaching notice for mistakes');
+  const chessExercises = chessCourse.lessons.flatMap((lesson) => lesson.exercises);
+  const chessPuzzle = chessExercises.find((ex) => ex.type === 'chess-board' && ex.from && ex.to);
+  assert.ok(chessPuzzle, 'chess course keeps interactive chess-board puzzles');
+  assert.ok(Object.keys(chessPuzzle.mistakeHints).length >= 1, 'Includes blunder explanations');
+  const chessSpar = chessExercises.find((ex) => ex.type === 'chess-spar');
+  assert.equal(chessSpar.steps.length, 2);
+  assert.ok(chessSpar.steps[0].mistakeCoach.length > 10, 'Includes coaching notice for mistakes');
 
-  const chessLvl80 = chessCourse.lessons[79];
-  assert.equal(chessLvl80.id, 'level-80');
-  assert.equal(chessLvl80.levelNumber, 80);
-  assert.equal(chessLvl80.exercises.length, 4);
+  const chessLast = chessCourse.lessons.at(-1);
+  assert.equal(chessLast.id, `level-${chessCourse.totalLevels}`);
+  assert.ok(chessLast.exercises.length >= 3);
 
-  // 3. Code & Logic Foundations: 6 selectable languages, 80 levels each, and VS Code starter tasks
+  // 3. Code & Logic Foundations: 6 selectable languages that start from "what is a computer?", plus VS Code starter tasks
   assert.equal(SUPPORTED_CODE_LANGUAGES.length, 6);
   for (const lang of SUPPORTED_CODE_LANGUAGES) {
     lp.setActiveCodeLanguage(lang.id);
     assert.equal(lp.getActiveCodeLanguageId(), lang.id);
     const codeCourse = lp.getModeCourse('code-logic', lang.id);
-    assert.equal(codeCourse.totalLevels, 80);
+    assert.equal(codeCourse.totalLevels, codeCourse.lessons.length);
     assert.ok(codeCourse.starterTasks.length >= 2, `${lang.id} has VS Code starter tasks`);
     const codeLvl1 = lp.getModeNextLesson('code-logic', lang.id);
     assert.equal(codeLvl1.levelNumber, 1);
-    assert.equal(codeLvl1.exercises.length, 4);
-    const codeLvl80 = codeCourse.lessons[79];
-    assert.equal(codeLvl80.id, 'level-80');
-    assert.equal(codeLvl80.levelNumber, 80);
-    assert.equal(codeLvl80.exercises.length, 4);
-    const matchEx = codeLvl1.exercises.find((ex) => ex.type === 'match-pairs');
-    assert.equal(new Set(matchEx.pairs.map((p) => p.left)).size, 4, `${lang.id} match-pairs has 4 unique left items`);
-    assert.equal(new Set(matchEx.pairs.map((p) => p.right)).size, 4, `${lang.id} match-pairs has 4 unique right items`);
+    assert.equal(codeLvl1.isFoundation, true);
+    assert.match(codeLvl1.title, /computer/i, `${lang.id} Level 1 starts with what a computer is`);
+    const codeLast = codeCourse.lessons.at(-1);
+    assert.equal(codeLast.id, `level-${codeCourse.totalLevels}`);
+    assert.ok(codeLast.exercises.length >= 4);
+    const matchEx = codeCourse.lessons.flatMap((lesson) => lesson.exercises).find((ex) => ex.type === 'match-pairs');
+    assert.equal(new Set(matchEx.pairs.map((p) => p.left)).size, matchEx.pairs.length, `${lang.id} match-pairs has unique left items`);
+    assert.equal(new Set(matchEx.pairs.map((p) => p.right)).size, matchEx.pairs.length, `${lang.id} match-pairs has unique right items`);
   }
 
   // 4. Verify dom.render flattens nested node arrays so word-bank, timeline-sort, and match-pairs buttons mount as real elements
@@ -1840,4 +1847,81 @@ test('All 4 Learning Path gamemodes (Language Learning, Eras of World History, C
     assert.equal(lp.setModeThemeEnabled(mode.id, true), true);
     assert.equal(lp.isModeThemeEnabled(mode.id), true);
   }
+});
+
+test('Learning Path gives 5 lives per gamemode per day, refills them tomorrow and keeps replays of completed levels free', () => {
+  const lp = createLearningPathStore({ storage: createStorage({ backend: createMemoryBackend() }) });
+  const [codeA, codeB] = SUPPORTED_CODE_LANGUAGES.map((lang) => lang.id);
+  const today = '2026-12-08';
+  const tomorrow = '2026-12-09';
+
+  const fresh = lp.getLives('code-logic', today);
+  assert.deepEqual([fresh.left, fresh.max, fresh.depleted], [5, 5, false]);
+
+  for (let i = 0; i < 5; i += 1) lp.loseLife('code-logic', today);
+  assert.equal(lp.loseLife('code-logic', today).left, 0, 'lives never drop below zero');
+  const blocked = lp.getLessonAccess('code-logic', codeA, 'level-1', today);
+  assert.deepEqual([blocked.canPlay, blocked.reason], [false, 'no-lives']);
+  assert.equal(lp.getLessonAccess('code-logic', codeA, 'level-1', today, true).canPlay, true, 'Admin Mode ignores lives');
+  assert.equal(lp.getLessonAccess('code-logic', codeB, 'level-1', today).reason, 'no-lives', 'tracks of one gamemode share its lives');
+  assert.equal(lp.getLives('morse-code', today).left, 5, 'other gamemodes keep their own lives');
+  assert.equal(lp.getModeSummary('code-logic', codeA, today).lives.depleted, true);
+
+  // A new day brings a full set of hearts, so the step that was lost can be done over
+  assert.equal(lp.getLives('code-logic', tomorrow).left, 5);
+  assert.equal(lp.getLessonAccess('code-logic', codeA, 'level-1', tomorrow).canPlay, true);
+
+  // After beating Level 1, Level 2 waits for another day, but Level 1 stays free to replay even with 0 lives
+  lp.recordModeLessonCompletion({ modeId: 'code-logic', trackId: codeA, lessonId: 'level-1', todayIso: tomorrow });
+  assert.equal(lp.getLessonAccess('code-logic', codeA, 'level-2', tomorrow).reason, 'daily-limit');
+  for (let i = 0; i < 5; i += 1) lp.loseLife('code-logic', tomorrow);
+  const replay = lp.getLessonAccess('code-logic', codeA, 'level-1', tomorrow);
+  assert.deepEqual([replay.canPlay, replay.replay], [true, true]);
+});
+
+test('Learning Path backs up and restarts progress saved under the old level layout, and tells the learner exactly once', () => {
+  const storage = createStorage({ backend: createMemoryBackend() });
+  const done = { completedAt: '2026-12-01', bestAccuracy: 100, crowns: 1 };
+  storage.write(STORAGE_KEYS.learningPath, {
+    sourceLanguage: 'en',
+    activeLanguage: 'fr',
+    languages: { fr: { xp: 120, crowns: 2, streak: 2, lastCompletedDate: '2026-12-01', completedLessons: { 'level-1': done, 'level-2': done } } },
+  });
+
+  const lp = createLearningPathStore({ storage });
+  assert.equal(lp.getLanguageProgress('fr').xp, 0, 'old progress is not mapped onto the rebuilt course');
+  assert.equal(lp.getNextLesson('fr', 'en').id, 'level-1');
+  assert.equal(lp.getActiveLanguageId(), 'fr', 'settings survive the rebuild');
+  assert.equal(lp.getMigrationNotice().backedUp, true);
+  assert.equal(storage.read(STORAGE_KEYS.learningPathBackup, null).languages.fr.xp, 120, 'the old progress is kept in a backup');
+  assert.equal(lp.dismissMigrationNotice(), true);
+  assert.equal(createLearningPathStore({ storage }).getMigrationNotice(), null, 'the notice is shown once');
+
+  // Nothing to lose means nothing to announce, and a brand-new learner never sees a notice
+  const quietStorage = createStorage({ backend: createMemoryBackend() });
+  quietStorage.write(STORAGE_KEYS.learningPath, { sourceLanguage: 'en', activeLanguage: 'no', languages: {} });
+  assert.equal(createLearningPathStore({ storage: quietStorage }).getMigrationNotice(), null);
+  assert.equal(quietStorage.read(STORAGE_KEYS.learningPathBackup, null), null);
+  assert.equal(createLearningPathStore({ storage: createStorage({ backend: createMemoryBackend() }) }).getMigrationNotice(), null);
+});
+
+test('Morse Code path starts from "what is Morse code?", keeps sound preferences in range and records progress', () => {
+  const storage = createStorage({ backend: createMemoryBackend() });
+  const lp = createLearningPathStore({ storage });
+  assert.ok(lp.getModeCourse('morse-code').totalLevels >= 30);
+  const level1 = lp.getModeNextLesson('morse-code');
+  assert.match(level1.title, /What is Morse code/i);
+  assert.equal(level1.exercises[0].type, 'teach');
+
+  assert.deepEqual(lp.getMorsePrefs(), { sound: true, wpm: DEFAULT_WPM, tone: DEFAULT_TONE_HZ });
+  assert.equal(lp.setMorsePrefs({ wpm: 999, tone: 1 }).wpm, MAX_WPM);
+  assert.equal(lp.getMorsePrefs().tone, MIN_TONE_HZ);
+  lp.setMorsePrefs({ sound: false, wpm: 8 });
+  assert.deepEqual(createLearningPathStore({ storage }).getMorsePrefs(), { sound: false, wpm: 8, tone: MIN_TONE_HZ });
+
+  const record = lp.recordModeLessonCompletion({ modeId: 'morse-code', lessonId: 'level-1', todayIso: '2026-12-08', correctCount: 3, totalCount: 4 });
+  assert.equal(record.unlockedNextLevelNumber, 2);
+  const summary = lp.getModeSummary('morse-code', null, '2026-12-08');
+  assert.equal(summary.lives.max, 5);
+  assert.equal(summary.playReason, 'daily-limit');
 });

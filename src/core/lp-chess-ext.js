@@ -2576,6 +2576,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
           },
           from: 'c7',
           to: 'c8',
+          effects: { set: { c8: 'wR' } },
           opponentReplyText: 'You underpromote to a Rook (c8=R!) threatening Ra8#! Coach Bot is forced to play …Ra4 to stop Ra8#.',
           mistakeCoach: 'Coach Notice: Advance your c7-pawn to c8 (c7 → c8) to promote!',
         },
@@ -2627,6 +2628,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
       },
       from: 'd7',
       to: 'c8',
+      effects: { set: { c8: 'wN' } },
       bestMoveNotation: 'dxc8=N+!!',
       successCoach:
         'Brilliant Knight Underpromotion! 1.dxc8=N+!! captures the c8-Rook and underpromotes to a Knight with check — simultaneously forking Black’s e7-King and b6-Queen!',
@@ -2654,6 +2656,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
           },
           from: 'd7',
           to: 'c8',
+          effects: { set: { c8: 'wN' } },
           opponentReplyText: '1.dxc8=N+!! Royal Fork! Coach Bot’s King must move out of check: 1…Kd8.',
           mistakeCoach: 'Coach Notice: Capture on c8 (d7 → c8) for the Knight underpromotion fork!',
         },
@@ -3080,12 +3083,12 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
   {
     id: 'level-80',
     levelNumber: 80,
-    motif: 'Level 80 Grandmaster Synthesis: The Immortal Game (1851)',
-    title: 'Level 80 Capstone: Anderssen’s Immortal Game (22.Qf6+!! & 23.Be7#)',
-    subtitle: 'Synthesizing all 80 levels of Chess & Tactical Patterns — sacrificing both Rooks and the Queen to checkmate with three minor pieces!',
-    tip: 'Congratulations on reaching Level 80 of Chess & Tactical Patterns! In Adolf Anderssen vs. Lionel Kieseritzky (London, 1851), White sacrificed a Bishop, BOTH Rooks, and finally the Queen (`22.Qf6+!! Nxf6 23.Be7#`) to deliver checkmate with three minor pieces!',
+    motif: 'Grandmaster Synthesis: The Immortal Game (1851)',
+    title: 'Grandmaster Capstone: Anderssen’s Immortal Game (22.Qf6+!! & 23.Be7#)',
+    subtitle: 'Synthesizing the whole Chess & Tactical Patterns path — sacrificing both Rooks and the Queen to checkmate with three minor pieces!',
+    tip: 'Congratulations on reaching the end of the Chess & Tactical Patterns path! In Adolf Anderssen vs. Lionel Kieseritzky (London, 1851), White sacrificed a Bishop, BOTH Rooks, and finally the Queen (`22.Qf6+!! Nxf6 23.Be7#`) to deliver checkmate with three minor pieces!',
     conceptSummary:
-      'Welcome to the **Level 80 Grandmaster Capstone**! Across all 80 levels, you have mastered piece mechanics, forks, pins, skewers, discovered & double checks, classical openings (Italian, Ruy Lopez, Queen’s Gambit, Sicilian), positional outposts, pawn structures, theoretical endgames (Lucena, Philidor, Réti, Saavedra, Fortresses), and every major checkmate pattern.\n\nWe crown the 80-level curriculum with **The Immortal Game (Adolf Anderssen vs. Lionel Kieseritzky, London 1851)**: after sacrificing a Bishop on b4 and BOTH Rooks on a1 and g1 while Black’s Queen and Rooks sit untouched, Anderssen played the immortal Queen deflection sacrifice **`22.Qf6+!! Nxf6 23.Be7#`** — checkmating Black’s e8-King in the middle of the board with two Knights (on g7 and d5) and a single dark-squared Bishop!',
+      'Welcome to the **Grandmaster Capstone**! Across this whole path, you have mastered piece mechanics, forks, pins, skewers, discovered & double checks, classical openings (Italian, Ruy Lopez, Queen’s Gambit, Sicilian), positional outposts, pawn structures, theoretical endgames (Lucena, Philidor, Réti, Saavedra, Fortresses), and every major checkmate pattern.\n\nWe crown the curriculum with **The Immortal Game (Adolf Anderssen vs. Lionel Kieseritzky, London 1851)**: after sacrificing a Bishop on b4 and BOTH Rooks on a1 and g1 while Black’s Queen and Rooks sit untouched, Anderssen played the immortal Queen deflection sacrifice **`22.Qf6+!! Nxf6 23.Be7#`** — checkmating Black’s e8-King in the middle of the board with two Knights (on g7 and d5) and a single dark-squared Bishop!',
     vocabulary: [
       { target: 'The Immortal Game (London, 1851)', translation: 'Adolf Anderssen vs. Lionel Kieseritzky, where White sacrificed a Bishop, both Rooks, and the Queen for 23.Be7#' },
       { target: '22.Qf6+!! (Queen Deflection Sacrifice)', translation: 'Sacrificing the Queen on f6 so Black’s e7-Knight is deflected away from guarding the e7-square' },
@@ -3122,7 +3125,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
       },
     },
     spar: {
-      prompt: 'Play Yourself vs. Coach Bot · Crown your 80-Level Chess Mastery by playing the final two moves of Anderssen’s 1851 Immortal Game (22.Qf6+!! and 23.Be7#)!',
+      prompt: 'Play Yourself vs. Coach Bot · Crown your Chess Mastery by playing the final two moves of Anderssen’s 1851 Immortal Game (22.Qf6+!! and 23.Be7#)!',
       steps: [
         {
           instruction: 'Move 1: Sacrifice your Queen on f6 with check (f3 → f6+) to deflect Coach Bot’s e7-Knight!',
@@ -3143,7 +3146,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
           },
           from: 'c5',
           to: 'e7',
-          opponentReplyText: '23.Be7# CHECKMATE! Congratulations, Grandmaster — you have completed all 80 levels of Chess & Tactical Patterns!',
+          opponentReplyText: '23.Be7# CHECKMATE! Congratulations, Grandmaster — you have completed the whole Chess & Tactical Patterns path!',
           mistakeCoach: 'Coach Notice: Slide your Bishop to e7 (c5 → e7#) for the Immortal Checkmate!',
         },
       ],
@@ -3157,7 +3160,7 @@ export const CHESS_TACTICS_LEVELS_PART2 = Object.freeze([
         'The White King',
       ],
       answer: 'A Bishop on b4, BOTH Rooks on a1 and g1, and finally the Queen on f6 (19+ points of material sacrificed for checkmate)',
-      explanation: 'Congratulations on completing all 80 levels of Chess & Tactical Patterns! Activity, coordination, and King safety reign supreme.',
+      explanation: 'Congratulations on completing the whole Chess & Tactical Patterns path! Activity, coordination, and King safety reign supreme.',
     },
   },
 ]);

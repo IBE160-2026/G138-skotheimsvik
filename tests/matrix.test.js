@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { buildRegistry } from '../src/trainers/index.js';
+import { buildRegistry, CATEGORIES } from '../src/trainers/index.js';
 import { createRound } from '../src/core/round.js';
+import { parseRoute } from '../src/core/nav-history.js';
 import { variantsFor, modeParamFor } from '../src/core/variants.js';
 
 /**
@@ -122,6 +123,19 @@ test('every mode reaches the end condition it is supposed to (S5)', () => {
   assert.ok(byMode.lives.has('time-expired'), 'per-word timed rounds must be able to run out of time');
   assert.ok(byMode.lives.has('lives-exhausted'), 'a lives round must be able to run out of lives');
   assert.ok(byMode.completion.has('board-complete'), 'a completion round must be able to clear');
+});
+
+test('every real trainer, category and variant fits a browser-history route', () => {
+  for (const category of CATEGORIES) {
+    assert.ok(parseRoute({ name: 'category', categoryId: category.id }), `category ${category.id}`);
+  }
+  for (const trainer of registry.listTrainers()) {
+    assert.ok(parseRoute({ name: 'trainer', trainerId: trainer.id }), trainer.id);
+    for (const variantKey of variantsFor(trainer)) {
+      const route = { name: 'briefing', trainerId: trainer.id, variantKey, puzzleDate: '2026-11-02' };
+      assert.ok(parseRoute(route), `${trainer.id} / ${variantKey}`);
+    }
+  }
 });
 
 test('a cleared Figure Pairs board scores zero mistakes (S19)', () => {

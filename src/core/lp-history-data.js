@@ -199,8 +199,9 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
         'To navigate across the Pacific Ocean',
         'To translate Latin scrolls into Arabic',
       ],
-      answer: 'To record temple harvests, trade contracts, and taxes',
-      explanation: 'Note: The exact option is "To record temple grain harvests, trade contracts, and taxes".',
+      answer: 'To record temple grain harvests, trade contracts, and taxes',
+      explanation:
+        'Sumerian scribes pressed a reed stylus into wet clay to keep track of temple grain harvests, trade contracts, and taxes.',
     },
   },
   {
@@ -2512,7 +2513,7 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
     levelNumber: 40,
     eraSpan: '4.5 Billion BCE – Future',
     title: 'Grand Synthesis: Collective Learning & Planetary Stewardship',
-    subtitle: 'Connecting all 40 levels of world history — writing, science, human rights, and our shared future.',
+    subtitle: 'Connecting every era of world history — writing, science, human rights, and our shared future.',
     visualType: 'ai-future-earth',
     video: {
       title: 'Globalization & The Future of History',
@@ -2520,8 +2521,8 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       youtubeId: 's_iwrt7D5OA',
     },
     story:
-      'Stepping back across all 40 levels reveals the unifying engine of human history: Collective Learning. Every time humanity invented a more inclusive way to preserve, test, and exchange ideas — Sumerian cuneiform, the Phoenician alphabet, Indian zero and Chinese paper, Timbuktu and Baghdad libraries, Gutenberg’s press, the scientific method, universal education, the open World Wide Web, and modern AI — human problem-solving accelerated. Today, safeguarding clean energy, biodiversity, and peace is our generation’s chapter in that 5,000-year story.',
-    tip: 'Congratulations! You have completed all 40 levels of Eras of World History — from the formation of Earth and the first cities to deep-space telescopes and planetary stewardship.',
+      'Stepping back across every era you have studied reveals the unifying engine of human history: Collective Learning. Every time humanity invented a more inclusive way to preserve, test, and exchange ideas — Sumerian cuneiform, the Phoenician alphabet, Indian zero and Chinese paper, Timbuktu and Baghdad libraries, Gutenberg’s press, the scientific method, universal education, the open World Wide Web, and modern AI — human problem-solving accelerated. Today, safeguarding clean energy, biodiversity, and peace is our generation’s chapter in that 5,000-year story.',
+    tip: 'Congratulations! You have travelled through the whole story told in Eras of World History — from the formation of Earth and the first cities to deep-space telescopes and planetary stewardship.',
     vocabulary: [
       { target: 'Collective Learning', translation: 'Humanity’s unique capacity to accumulate, test, and share knowledge across generations and cultures' },
       { target: 'Afro-Eurasian & Global Webs', translation: 'The gradual linking of regional societies into a single planetary network of ideas and trade' },
@@ -2535,9 +2536,9 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       { label: 'United Nations, Internet, Ozone Recovery, Space Telescopes, Clean Energy & AI', yearLabel: '1945–Present', order: 4 },
     ],
     decisionScenario: {
-      role: 'Historian & Global Council Advisor (Level 40 Capstone)',
+      role: 'Historian & Global Council Advisor (Grand Synthesis)',
       situation:
-        'Looking across all 40 eras of world history, future generations ask what principle best explains why civilizations flourish and overcome crises.',
+        'Looking across every era of world history, future generations ask what principle best explains why civilizations flourish and overcome crises.',
       options: [
         {
           label: 'Protect open knowledge networks, universal education, accountable institutions, and cross-border scientific cooperation',
@@ -2560,7 +2561,7 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
       ],
     },
     quiz: {
-      prompt: 'Looking back across all 40 levels of World History, what recurring catalyst has most consistently accelerated human progress?',
+      prompt: 'Looking back across every era of world history, what recurring catalyst has most consistently accelerated human progress?',
       options: [
         'New ways to store, share, and test knowledge — from writing, alphabets, zero, and paper to printing, the scientific method, universal schooling, and the open Web',
         'Isolating societies from all trade and outside ideas',
@@ -2582,11 +2583,6 @@ export const WORLD_HISTORY_LEVELS = Object.freeze([
  * Step 4: Era Mastery Quiz (`multiple-choice`)
  */
 export function buildWorldHistoryLesson(levelDef) {
-  const quizAnswer =
-    levelDef.id === 'level-3'
-      ? 'To record temple grain harvests, trade contracts, and taxes'
-      : levelDef.quiz.answer;
-
   return {
     id: levelDef.id,
     modeId: 'world-history',
@@ -2638,7 +2634,7 @@ export function buildWorldHistoryLesson(levelDef) {
         prompt: levelDef.quiz.prompt,
         sourcePhrase: `${levelDef.eraSpan} · ${levelDef.title}`,
         options: levelDef.quiz.options,
-        answer: quizAnswer,
+        answer: levelDef.quiz.answer,
         explanation: levelDef.quiz.explanation,
       },
     ],

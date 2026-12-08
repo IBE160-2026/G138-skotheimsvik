@@ -9,6 +9,14 @@ import { beatsBest, improvementOver } from '../src/core/scoring.js';
 import { BANDS, modeParamFor, variantsFor, parseBoardSize } from '../src/core/variants.js';
 import { seedFor } from '../src/core/rng.js';
 import { analyseWeakAreas } from '../src/core/weak-areas.js';
+import {
+  createNavHistory,
+  parseEntry,
+  parseRoute,
+  routeFromNext,
+  routeKey,
+  routeRequiresAuth,
+} from '../src/core/nav-history.js';
 
 function fixedClock(start = 0) {
   let now = start;
@@ -290,3 +298,183 @@ test('the weakest topic is the worst well-sampled one (FR-94, S7)', () => {
   assert.equal(analysis.weakest.topicId, 'algebra', 'the 2-sample topic is too thin to count');
   assert.match(analysis.message, /You miss Algebra most/);
 });
+
+// --- browser history --------------------------------------------------------
+
+/** A minimal History: a stack of states with a cursor, like the real one. */
+function createFakeHistory(initialState = null) {
+  const entries = [initialState];
+  let index = 0;
+  return {
+    get state() {
+      return entries[index];
+    },
+    get depth() {
+      return entries.length;
+    },
+    get index() {
+      return index;
+    },
+    pushState(state) {
+      entries.length = index + 1;
+      entries.push(state);
+      index += 1;
+    },
+    replaceState(state) {
+      entries[index] = state;
+    },
+    back() {
+      if (index > 0) index -= 1;
+    },
+  };
+}
+
+const route = {
+  home: { name: 'home' },
+  hub: { name: 'learning-path' },
+  mode: { name: 'learning-path-mode', modeId: 'world-history' },
+  trainer: { name: 'trainer', trainerId: 'word-rush' },
+  briefing: { name: 'briefing', trainerId: 'word-rush', variantKey: 'daily', puzzleDate: '2026-12-08' },
+};
+
+test('routes are validated: unknown names and malformed parameters are rejected', () => {
+  assert.deepEqual(parseRoute({ ...route.mode, extra: 'dropped' }), route.mode);
+  assert.equal(parseRoute({ name: 'admin-panel' }), null);
+  assert.equal(parseRoute({ name: 'trainer' }), null, 'a trainer page needs its id');
+  assert.equal(parseRoute({ name: 'trainer', trainerId: '../../etc' }), null);
+  assert.equal(parseRoute({ ...route.briefing, puzzleDate: 'tomorrow' }), null);
+  assert.equal(parseRoute({ name: 'constructor' }), null);
+  assert.notEqual(routeKey(route.trainer), routeKey({ name: 'trainer', trainerId: 'word-chain' }));
+  assert.equal(routeRequiresAuth(route.trainer), true);
+  assert.equal(routeRequiresAuth(route.mode), false, 'Learning Path pages are open without sign-in');
+  assert.equal(parseEntry({ route: route.home, prev: null }), null, 'entries not created by the app are ignored');
+});
+
+test('the OAuth round-trip values map to routes', () => {
+  assert.deepEqual(routeFromNext('learning-path'), route.hub);
+  assert.deepEqual(routeFromNext('trainer:word-rush'), route.trainer);
+  assert.deepEqual(routeFromNext(''), route.home);
+  assert.equal(routeFromNext('trainer:../x'), null);
+  assert.equal(routeFromNext('somewhere-else'), null);
+});
+
+test('each page gets its own history entry and re-rendering the same page does not add one', () => {
+  const history = createFakeHistory();
+  const nav = createNavHistory({ history });
+  nav.seed(route.home);
+  assert.equal(nav.commit(route.trainer), 'push');
+  assert.equal(nav.commit(route.trainer), 'replace', 'a refresh of the same page stays in place');
+  assert.equal(nav.commit(route.trainer), 'replace');
+  assert.equal(history.depth, 2);
+  assert.equal(parseEntry(history.state).prev, routeKey(route.home));
+
+  assert.equal(nav.commit(route.home, { replace: true }), 'replace', 'an entry that cannot be shown is swapped, not stacked');
+  assert.equal(history.depth, 2);
+  assert.deepEqual(parseEntry(history.state).route, route.home);
+});
+
+test('Back from a gamemode lands on the main page instead of leaving the site', () => {
+  const history = createFakeHistory();
+  const nav = createNavHistory({ history });
+  nav.seed(route.home);
+  nav.commit(route.trainer);
+
+  history.back();
+  const landing = nav.land(history.state);
+  assert.deepEqual(landing.entry.route, route.home);
+  assert.deepEqual(landing.left.route, route.trainer);
+  assert.equal(history.index, 0, 'still inside the app: the home entry is the first one');
+});
+
+test('a deep link after sign-in is seeded under the home page, so Back reaches the main page', () => {
+  const history = createFakeHistory({});
+  const nav = createNavHistory({ history });
+  nav.seed(route.home, { url: '/' });
+  nav.commit(route.trainer);
+  history.back();
+  assert.deepEqual(nav.land(history.state).entry.route, route.home);
+});
+
+test('an in-app back control pops to its parent instead of stacking duplicates', () => {
+  const history = createFakeHistory();
+  const nav = createNavHistory({ history });
+  nav.seed(route.home);
+  nav.commit(route.hub);
+  nav.commit(route.mode);
+
+  assert.equal(nav.up(route.home), false, 'home is not directly below, so the caller navigates normally');
+  assert.equal(nav.up(route.hub), true);
+  assert.equal(history.index, 1);
+  assert.deepEqual(nav.land(history.state).entry.route, route.hub);
+  assert.equal(nav.up(route.hub), false, 'nothing to pop once we are on the parent');
+});
+
+test('a double-click on an in-app back control goes back one page, not two', () => {
+  const history = createFakeHistory();
+  let now = 1_000;
+  const nav = createNavHistory({ history, now: () => now });
+  nav.seed(route.home);
+  nav.commit(route.hub);
+  nav.commit(route.mode);
+
+  assert.equal(nav.up(route.hub), true);
+  now += 40;
+  assert.equal(nav.up(route.hub), true, 'the second click is absorbed while the browser is still going back');
+  assert.equal(history.index, 1, 'one step only');
+
+  nav.land(history.state);
+  assert.equal(nav.up(route.home), true, 'once landed, the next back works again');
+  assert.equal(history.index, 0);
+});
+
+test('an entry the app did not create is adopted so the page can never become a dead end', () => {
+  const history = createFakeHistory();
+  const nav = createNavHistory({ history });
+  nav.seed(route.home);
+  nav.commit(route.trainer);
+
+  history.pushState(null); // e.g. the user edits the #hash
+  assert.equal(nav.land(history.state), null);
+  nav.adopt();
+  assert.deepEqual(parseEntry(history.state).route, route.trainer);
+
+  nav.commit(route.briefing);
+  assert.equal(nav.up(route.trainer), true);
+  assert.deepEqual(nav.land(history.state).entry.route, route.trainer, 'Back lands on a real entry');
+});
+
+test('cancelling a Back during a round puts the hosting page back exactly as it was', () => {
+  const history = createFakeHistory();
+  const nav = createNavHistory({ history });
+  nav.seed(route.home);
+  nav.commit(route.trainer);
+  nav.commit(route.briefing);
+
+  history.back();
+  const { left } = nav.land(history.state);
+  assert.deepEqual(left.route, route.briefing);
+  nav.restore(left);
+
+  assert.equal(history.depth, 3);
+  assert.deepEqual(parseEntry(history.state).route, route.briefing);
+  assert.equal(parseEntry(history.state).prev, routeKey(route.trainer));
+  history.back();
+  assert.deepEqual(nav.land(history.state).entry.route, route.trainer, 'the next Back goes one page up');
+});
+
+test('after a reload the page resumes from the saved entry; foreign entries are ignored', () => {
+  const history = createFakeHistory();
+  const before = createNavHistory({ history });
+  before.seed(route.home);
+  before.commit(route.hub);
+  before.commit(route.mode);
+
+  const after = createNavHistory({ history });
+  assert.deepEqual(after.resume().route, route.mode);
+  assert.equal(after.up(route.hub), true, 'the parent link survives the reload');
+
+  assert.equal(after.land(null), null, 'a #main skip-link entry has no app state');
+  assert.equal(after.land({ lh: 1, route: { name: 'nope' } }), null);
+  assert.equal(createNavHistory({ history: createFakeHistory({}) }).resume(), null);
+});
+

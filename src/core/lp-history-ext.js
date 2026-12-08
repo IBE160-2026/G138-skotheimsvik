@@ -2503,8 +2503,8 @@ export const WORLD_HISTORY_LEVELS_PART2 = Object.freeze([
     id: 'level-80',
     levelNumber: 80,
     eraSpan: '4.5 Billion BCE – Future',
-    title: 'Level 80 Grand Capstone: The Arc of Human Knowledge',
-    subtitle: 'Synthesizing all 80 levels of world history — from deep time and ancient scripts to open science, universal rights, and our planetary future.',
+    title: 'Grand Capstone: The Arc of Human Knowledge',
+    subtitle: 'Synthesizing every era of world history — from deep time and ancient scripts to open science, universal rights, and our planetary future.',
     visualType: 'ai-future-earth',
     video: {
       title: 'The Big History of Human Civilization',
@@ -2512,8 +2512,8 @@ export const WORLD_HISTORY_LEVELS_PART2 = Object.freeze([
       youtubeId: 's_iwrt7D5OA',
     },
     story:
-      'Congratulations on reaching Level 80 of Eras of World History! Across all 80 levels, we have traced a single unbroken arc: how a species of toolmakers learned to share ideas across space and time. From Paleolithic cave paintings, Sumerian cuneiform, Minoan Linear B, Olmec rubber, Kushite iron, and the Phoenician alphabet, to the Roman Republic, Gondeshapur, Aksum, Teotihuacan, Silla’s Cheomseongdae observatory, Chola village ballots, Córdoba and Toledo’s translators, Cahokia, Great Zimbabwe, Gutenberg’s press, Edo reforestation, Maxwell’s equations, Marie Curie’s radium, the Nordic labor compacts, smallpox eradication, the Antarctic Treaty, DNA, fiber optics, lithium-ion batteries, CRISPR, LIGO, and the James Webb Space Telescope — every enduring triumph came when humans combined empirical curiosity, open exchange across cultures, and ethical care for one another.',
-    tip: 'You have mastered all 80 levels of Eras of World History! Every level remains unlocked on your map so you can replay any era, timeline challenge, or historical decision scenario anytime.',
+      'Congratulations on reaching the Grand Capstone of Eras of World History! Across every era you have studied, we have traced a single unbroken arc: how a species of toolmakers learned to share ideas across space and time. From Paleolithic cave paintings, Sumerian cuneiform, Minoan Linear B, Olmec rubber, Kushite iron, and the Phoenician alphabet, to the Roman Republic, Gondeshapur, Aksum, Teotihuacan, Silla’s Cheomseongdae observatory, Chola village ballots, Córdoba and Toledo’s translators, Cahokia, Great Zimbabwe, Gutenberg’s press, Edo reforestation, Maxwell’s equations, Marie Curie’s radium, the Nordic labor compacts, smallpox eradication, the Antarctic Treaty, DNA, fiber optics, lithium-ion batteries, CRISPR, LIGO, and the James Webb Space Telescope — every enduring triumph came when humans combined empirical curiosity, open exchange across cultures, and ethical care for one another.',
+    tip: 'You have travelled the whole story of Eras of World History! Every level remains unlocked on your map so you can replay any era, timeline challenge, or historical decision scenario anytime.',
     vocabulary: [
       { target: 'Cumulative Cultural Evolution', translation: 'The ratchet effect by which each human generation preserves and improves upon the discoveries of previous generations' },
       { target: 'Cross-Cultural Synthesis', translation: 'How breakthroughs like paper, zero, optics, vaccines, and the Web emerged from many civilizations building together' },
@@ -2527,15 +2527,15 @@ export const WORLD_HISTORY_LEVELS_PART2 = Object.freeze([
       { label: 'United Nations, DNA, Smallpox Eradication, Antarctic Treaty, Internet, Clean Energy, CRISPR, LIGO & JWST', yearLabel: '1945–Present', order: 4 },
     ],
     decisionScenario: {
-      role: 'Chief Historian of the 80-Level World History Archive',
+      role: 'Chief Historian of the World History Archive',
       situation:
-        'A student asks you what single lesson stands out most clearly after studying all 80 eras of human civilization across every continent.',
+        'A student asks you what single lesson stands out most clearly after studying every era of human civilization across every continent.',
       options: [
         {
           label: 'No single culture monopolized genius: human progress accelerates whenever societies protect open inquiry, educate every citizen, trade ideas across borders, and cooperate on shared challenges',
           isBest: true,
           feedback:
-            'Bravo, Grand Historian! Across 80 levels and every continent, open knowledge, universal dignity, and international cooperation have been humanity’s greatest superpower.',
+            'Bravo, Grand Historian! Across every era and every continent, open knowledge, universal dignity, and international cooperation have been humanity’s greatest superpower.',
         },
         {
           label: 'History is just random accidents from which nothing can ever be learned',
@@ -2552,7 +2552,7 @@ export const WORLD_HISTORY_LEVELS_PART2 = Object.freeze([
       ],
     },
     quiz: {
-      prompt: 'Looking across all 80 levels of Eras of World History across Africa, Asia, the Americas, Oceania, and Europe, what best explains how humanity solved problems like smallpox, ozone depletion, and global communication?',
+      prompt: 'Looking across every era of world history in Africa, Asia, the Americas, Oceania, and Europe, what best explains how humanity solved problems like smallpox, ozone depletion, and global communication?',
       options: [
         'Cumulative science and cross-border cooperation — building on discoveries from many cultures and sharing data openly',
         'Every country working in complete secrecy without ever reading foreign books',
@@ -2560,7 +2560,7 @@ export const WORLD_HISTORY_LEVELS_PART2 = Object.freeze([
         'Relying on luck alone without institutions or treaties',
       ],
       answer: 'Cumulative science and cross-border cooperation — building on discoveries from many cultures and sharing data openly',
-      explanation: 'Congratulations on completing all 80 levels of Eras of World History!',
+      explanation: 'Congratulations on completing Eras of World History! Knowledge shared and built upon across cultures is the thread that runs through every era.',
     },
   },
 ]);

@@ -3352,7 +3352,7 @@ select:hover { border-color: var(--border-strong); }
 
 .lp-lesson-tip-bar .badge,
 .lp-exercise-card .badge,
-.lp-era-scene-caption .lp-atmosphere-badge {
+.lp-atmosphere-era .lp-atmosphere-badge {
   white-space: normal;
   max-width: 100%;
   word-break: break-word;
@@ -4339,20 +4339,70 @@ body[data-lp-theme='era'] {
   inset: 0;
 }
 
+.lp-vp-era-scene::before,
+.lp-vp-era-scene::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(22vw, 22rem);
+  pointer-events: none;
+}
+
+/* Accent glow hugging both side edges so the era also shows outside the content column */
+.lp-vp-era-scene::before {
+  left: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--era-accent) 26%, transparent), transparent);
+}
+
+.lp-vp-era-scene::after {
+  right: 0;
+  background: linear-gradient(to left, color-mix(in srgb, var(--era-accent) 26%, transparent), transparent);
+}
+
 .lp-vp-era-svg-wrap {
   position: absolute;
-  top: 3.2rem;
-  left: 0;
-  right: 0;
-  opacity: 0.52;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 35%, rgba(0, 0, 0, 0) 98%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 35%, rgba(0, 0, 0, 0) 98%);
+  inset: 0;
+  opacity: 0.9;
 }
 
 .lp-vp-era-svg-wrap .lp-history-svg {
   width: 100%;
-  height: 420px;
-  object-fit: cover;
+  height: 100%;
+  max-height: none;
+  display: block;
+}
+
+.lp-vp-era-emblem {
+  position: absolute;
+  top: 38%;
+  font-size: clamp(6rem, 15vw, 14rem);
+  line-height: 1;
+  opacity: 0.16;
+  filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.4));
+  user-select: none;
+}
+
+.lp-vp-era-emblem-left {
+  left: 2%;
+  transform: translateY(-50%) rotate(-8deg);
+}
+
+.lp-vp-era-emblem-right {
+  right: 2%;
+  transform: translateY(-50%) rotate(8deg);
+}
+
+/* The era scene is the page background itself, so the themed screens are not wrapped in a box */
+.learning-path-screen.lp-theme-era,
+.lp-lesson-runner.lp-theme-era,
+.lp-lesson-summary.lp-theme-era {
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .learning-path-screen.is-themed > *:not(.lp-theme-backdrop),
@@ -4641,64 +4691,18 @@ body[data-lp-theme='era'] {
   --era-bg-1: #0c1222;
   --era-bg-2: #1e293b;
   --era-accent: #38bdf8;
-  border-color: color-mix(in srgb, var(--era-accent) 65%, var(--border-strong)) !important;
-  background-color: color-mix(in srgb, var(--era-bg-1) 42%, var(--surface));
-  background-image:
-    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--era-accent) 26%, transparent), transparent 52%),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--era-bg-1) 55%, var(--surface)),
-      color-mix(in srgb, var(--era-bg-2) 48%, var(--surface))
-    );
 }
 
-.lp-era-backdrop-svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  opacity: 0.14;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 95%);
+.lp-atmosphere-era {
+  border-color: color-mix(in srgb, var(--era-accent) 65%, var(--border-strong));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--era-accent) 24%, var(--surface)),
+    color-mix(in srgb, var(--surface) 90%, transparent)
+  );
 }
 
-.lp-era-backdrop-svg .lp-history-svg {
-  max-height: 240px;
-}
-
-.lp-era-scene-banner {
-  border-radius: var(--r);
-  overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--era-accent) 65%, var(--border-strong));
-  background: var(--era-bg-1);
-  box-shadow: var(--shadow-2);
-}
-
-.lp-era-scene-art {
-  width: 100%;
-  line-height: 0;
-}
-
-.lp-era-scene-art .lp-history-svg {
-  width: 100%;
-  height: auto;
-  max-height: 185px;
-  display: block;
-}
-
-.lp-era-scene-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.65rem 1.1rem;
-  background: color-mix(in srgb, var(--era-bg-1) 75%, var(--surface));
-  border-top: 1px solid color-mix(in srgb, var(--era-accent) 45%, transparent);
-  font-size: 0.88rem;
-}
-
-.lp-era-scene-caption .lp-atmosphere-badge {
+.lp-atmosphere-era .lp-atmosphere-badge {
   background: color-mix(in srgb, var(--era-accent) 22%, var(--surface-2));
   color: var(--era-accent);
   border-color: color-mix(in srgb, var(--era-accent) 60%, transparent);
@@ -4713,6 +4717,641 @@ body[data-lp-theme='era'] {
   }
   .lp-cmd-window-bar {
     font-size: 0.72rem;
+  }
+}
+
+/* ============================================================== Daily lives (hearts, out-of-lives, notices) */
+.lp-hearts-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-heart {
+  display: inline-block;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.lp-heart.is-lost {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.lp-heart.is-just-lost {
+  animation: lp-heart-break 0.65s ease;
+}
+
+@keyframes lp-heart-break {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.5) rotate(-14deg); }
+  55% { transform: scale(0.8) rotate(10deg); }
+  100% { transform: scale(1); }
+}
+
+.lp-step-dots {
+  flex-wrap: wrap;
+}
+
+.lp-step-dot.is-retry {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.lp-life-note {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.lp-feedback-banner.is-wrong .lp-life-note {
+  color: var(--bad);
+}
+
+.lp-out-of-lives {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+.lp-out-of-lives .lp-heart {
+  font-size: 2rem;
+}
+
+.lp-lives-pill.is-empty {
+  border-color: var(--bad);
+}
+
+.lp-migration-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.lp-migration-text {
+  flex: 1 1 18rem;
+}
+
+.lp-migration-text p {
+  margin: 0.3rem 0 0;
+}
+
+.lp-speak-btn {
+  flex: none;
+}
+
+/* ============================================================== Teach-first cards ("Learn it first") */
+.lp-exercise-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lp-teach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.lp-teach-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lp-teach-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.lp-teach-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lp-teach-text {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.lp-teach-phrases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lp-teach-phrase {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.lp-teach-phrase-icon {
+  font-size: 1.3rem;
+}
+
+.lp-teach-phrase-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lp-teach-phrase-text strong {
+  font-size: 1.05rem;
+}
+
+.lp-teach-terms {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+}
+
+.lp-teach-terms dt {
+  font-weight: 800;
+}
+
+.lp-teach-terms dd {
+  margin: 0;
+}
+
+.lp-teach-bullets {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lp-teach-code {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  border-radius: var(--r-sm);
+  background: #0b1220;
+  color: #e5e7eb;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.lp-teach-note {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 0.92rem;
+}
+
+.lp-chess-board.is-static {
+  width: min(100%, 17rem);
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.lp-chess-board.is-static .lp-chess-sq {
+  cursor: default;
+}
+
+.lp-chess-sq.is-highlight {
+  box-shadow: inset 0 0 0 4px #f59e0b;
+}
+
+.lp-choice-btn.is-glyph,
+.lp-match-tile.is-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.2rem;
+}
+
+/* ============================================================== Morse Code gamemode */
+.lp-morse-glyphs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  color: var(--accent);
+}
+
+.lp-morse-word {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.lp-morse-letter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  white-space: nowrap;
+}
+
+.lp-morse-sym {
+  display: inline-block;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.lp-morse-sym.is-dit {
+  width: 0.62rem;
+  height: 0.62rem;
+}
+
+.lp-morse-sym.is-dah {
+  width: 1.7rem;
+  height: 0.62rem;
+}
+
+.lp-morse-glyphs.is-large .lp-morse-sym.is-dit {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lp-morse-glyphs.is-large .lp-morse-sym.is-dah {
+  width: 2.8rem;
+  height: 1rem;
+}
+
+.lp-morse-signal {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.lp-morse-lamp-wrap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+}
+
+.lp-morse-lamp {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #4b4526;
+  border: 2px solid #6b5f2f;
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.45);
+  transition: background 0.04s linear, box-shadow 0.04s linear;
+}
+
+.lp-morse-lamp.is-on {
+  background: #fde047;
+  border-color: #fef08a;
+  box-shadow: 0 0 18px 6px rgba(253, 224, 71, 0.75), 0 0 48px 16px rgba(250, 204, 21, 0.4);
+}
+
+.lp-morse-signal-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.lp-morse-readout {
+  min-height: 2.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.lp-morse-settings {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  padding: 0.5rem 0.8rem;
+}
+
+.lp-morse-settings summary,
+.lp-morse-chart-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.lp-morse-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.7rem;
+}
+
+.lp-morse-set-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lp-morse-set-row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lp-morse-set-value {
+  min-width: 4.5rem;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-morse-tap {
+  gap: 1rem;
+}
+
+.lp-morse-target {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.lp-morse-target-label {
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+}
+
+.lp-morse-keyrow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lp-morse-key {
+  flex: 1 1 auto;
+  min-height: 5.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 3px solid var(--border-strong);
+  border-radius: var(--r);
+  background: linear-gradient(#374151, #1f2937);
+  color: #f9fafb;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 6px 0 #111827;
+  transition: transform 0.05s ease, box-shadow 0.05s ease;
+}
+
+.lp-morse-key.is-down {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #111827;
+  background: linear-gradient(#b45309, #92400e);
+  border-color: #fbbf24;
+}
+
+.lp-morse-key-label {
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.lp-morse-key .muted {
+  color: #d1d5db;
+}
+
+.lp-morse-tap-help {
+  margin: 0;
+}
+
+.lp-morse-entered {
+  min-height: 3.2rem;
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--r-sm);
+}
+
+.lp-morse-entered.is-correct {
+  border-style: solid;
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+}
+
+.lp-morse-entered.is-wrong {
+  border-style: solid;
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface-2));
+}
+
+.lp-morse-tap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lp-morse-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lp-morse-entry {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.lp-morse-entry-symbol {
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-morse-entry-symbol strong {
+  font-size: 1.6rem;
+}
+
+.lp-morse-entry-pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lp-morse-entry-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.lp-morse-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 0.7rem;
+}
+
+.lp-morse-chart-group .section-label {
+  margin: 0 0 0.4rem;
+}
+
+.lp-morse-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  gap: 0.4rem;
+}
+
+.lp-morse-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.lp-morse-chip:hover {
+  border-color: var(--accent);
+}
+
+.lp-morse-chip strong {
+  font-size: 1.05rem;
+}
+
+.lp-morse-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Morse theme: signal-lamp amber on deep navy (container, banner and full-viewport background) */
+.lp-theme-morse {
+  border-color: rgba(250, 204, 21, 0.55) !important;
+  background-image: radial-gradient(circle at 15% 0%, rgba(250, 204, 21, 0.12), transparent 60%);
+}
+
+.lp-atmosphere-morse {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.16), color-mix(in srgb, var(--surface) 90%, transparent));
+}
+
+.lp-morse-strip {
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  color: #facc15;
+  animation: lp-morse-blink 2.4s ease-in-out infinite;
+}
+
+@keyframes lp-morse-blink {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+body[data-lp-theme='morse'] {
+  background-color: #07101f;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.14), transparent 55%),
+    radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.12), transparent 50%);
+  background-attachment: fixed;
+}
+
+[data-theme='light'] body[data-lp-theme='morse'] {
+  background-color: #fdf6e3;
+  background-image: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.3), transparent 55%);
+  background-attachment: fixed;
+}
+
+.lp-vp-morse-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+}
+
+.lp-vp-morse-lamp {
+  position: absolute;
+  top: 6%;
+  right: 5%;
+  width: clamp(5rem, 12vw, 9rem);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.75), rgba(253, 224, 71, 0) 70%);
+  animation: lp-morse-lamp-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes lp-morse-lamp-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.92); }
+  50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+.lp-vp-morse-row {
+  position: absolute;
+  white-space: nowrap;
+  font-size: clamp(2rem, 5vw, 4rem);
+  letter-spacing: 0.3em;
+  color: #facc15;
+  opacity: 0.12;
+}
+
+.lp-vp-morse-row-0 { top: 9%; left: 1%; }
+.lp-vp-morse-row-1 { top: 27%; right: 1%; }
+.lp-vp-morse-row-2 { top: 46%; left: 2%; }
+.lp-vp-morse-row-3 { top: 63%; right: 2%; }
+.lp-vp-morse-row-4 { bottom: 14%; left: 1%; }
+.lp-vp-morse-row-5 { bottom: 3%; right: 1%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-heart.is-just-lost,
+  .lp-morse-strip,
+  .lp-vp-morse-lamp {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .lp-morse-entry {
+    grid-template-columns: 1fr auto;
+  }
+  .lp-morse-entry-symbol {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .lp-morse-signal {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

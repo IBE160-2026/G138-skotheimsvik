@@ -1,15 +1,21 @@
 /**
- * Language Learning Path (Duolingo-inspired long-term curriculum).
+ * Learning Path store (Duolingo-inspired long-term courses).
+ *
+ * Five gamemodes: Language Learning, Eras of World History, Chess & Tactical Patterns,
+ * Code & Logic Foundations and Morse Code. Every course starts "from age 0" with teach-first
+ * Foundations and then grows level by level, so nothing is assumed (see `lp-curriculum.js`).
  *
  * Supports:
  * - Selecting BOTH "Language I Speak" (`sourceLang`) and "Language I Want to Learn" (`targetLang`)
  *   across 12 languages (`en`, `no`, `fr`, `es`, `de`, `it`, `pt`, `sv`, `da`, `nl`, `pl`, `ar`).
  * - Prompts, hints, word banks, and explanations adapt dynamically to the learner's chosen `sourceLang`.
- * - 20 progressive levels per target language.
  * - Future locked levels are hidden until the user beats the current level (no spoilers).
- * - 1 new level per day per target language (completed levels can be replayed for practice anytime;
- *   Admin Mode unlocks all levels and bypasses the daily cap).
- * - Infinite time per lesson and 5 hearts (`MAX_LESSON_HEARTS = 5`).
+ * - 1 new level per day per track (completed levels can be replayed for practice anytime;
+ *   Admin Mode unlocks all levels and bypasses the daily cap and the lives).
+ * - Infinite time per lesson, but only `LIVES_PER_DAY` (5) lives a day in each gamemode: the first
+ *   wrong answer on a step costs a life, and a level that runs out of lives must be redone tomorrow.
+ * - `curriculumVersion` migration: progress saved under an older level layout is backed up and reset,
+ *   so nobody is credited with levels they never took.
  */
 
 import { STORAGE_KEYS } from './storage.js';
@@ -19,17 +25,33 @@ import {
   SUPPORTED_LANGUAGES,
   UI_PROMPTS_BY_LANG,
 } from './learning-path-data.js';
-import { WORLD_HISTORY_LEVELS, buildWorldHistoryLesson } from './lp-history-data.js';
-import { CHESS_TACTICS_LEVELS, buildChessTacticsLesson } from './lp-chess-data.js';
+import { WORLD_HISTORY_LEVELS } from './lp-history-data.js';
+import { CHESS_TACTICS_LEVELS } from './lp-chess-data.js';
 import {
   CODE_CURRICULUM_TOPICS,
   CODE_LANGUAGE_BY_ID,
   SUPPORTED_CODE_LANGUAGES,
   VSCODE_STARTER_TASKS,
-  buildCodeLogicLesson,
 } from './lp-code-data.js';
+import {
+  CHESS_COURSE_LEVELS,
+  CODE_COURSE_LEVELS,
+  CURRICULUM_VERSION,
+  HISTORY_COURSE_LEVELS,
+  LANGUAGE_COURSE_LEVELS,
+  buildChessCourseLesson,
+  buildCodeCourseLesson,
+  buildHistoryCourseLesson,
+  buildLanguageFoundationLesson,
+  courseLevelForLegacy,
+  deriveLanguageTeachStep,
+} from './lp-curriculum.js';
+import { MORSE_LEVELS, MORSE_MODE_ID } from './lp-morse-data.js';
+import { normalizeMorsePrefs } from './morse.js';
 
-export const MAX_LESSON_HEARTS = 5;
+/** Lives a learner gets each day in every gamemode. */
+export const LIVES_PER_DAY = 5;
+export const MAX_LESSON_HEARTS = LIVES_PER_DAY;
 export {
   SUPPORTED_LANGUAGES,
   LANGUAGE_BY_ID,
@@ -51,37 +73,46 @@ export const LEARNING_PATH_MODES = Object.freeze([
     id: 'language-learning',
     name: 'Language Learning',
     tagline:
-      `Choose the language you speak and the language you want to learn. ${CURRICULUM_LEVELS.length} progressive levels, unlimited time, stress-free coaching — unlock Level 2 by beating Level 1.`,
+      `Choose the language you speak and the language you want to learn. Start from your very first words and grow to full sentences over ${LANGUAGE_COURSE_LEVELS.length} levels. ${LIVES_PER_DAY} lives a day — unlock Level 2 by beating Level 1.`,
     icon: '🌍',
     available: true,
-    totalLevels: CURRICULUM_LEVELS.length,
+    totalLevels: LANGUAGE_COURSE_LEVELS.length,
   },
   {
     id: 'world-history',
     name: 'Eras of World History',
     tagline:
-      'Journey from the dawn of Earth & early humans to the modern digital era. Includes animated visuals, educational videos, Timeline Sort & Roleplay mini-games, and quizzes.',
+      `Start with what history even is, then journey from the dawn of Earth to the digital era across ${HISTORY_COURSE_LEVELS.length} levels. Animated visuals, Timeline Sort, roleplay decisions and quizzes — ${LIVES_PER_DAY} lives a day.`,
     icon: '🏛️',
     available: true,
-    totalLevels: WORLD_HISTORY_LEVELS.length,
+    totalLevels: HISTORY_COURSE_LEVELS.length,
   },
   {
     id: 'chess-tactics',
     name: 'Chess & Tactical Patterns',
     tagline:
-      'Master forks, pins, skewers, mates, and endgames on an interactive board — then play yourself vs. Coach Bot with live explanations whenever you make a mistake.',
+      `Begin with the board and how every piece moves, then master forks, pins, skewers, mates and endgames across ${CHESS_COURSE_LEVELS.length} levels on an interactive board with Coach Bot explanations. ${LIVES_PER_DAY} lives a day.`,
     icon: '♞',
     available: true,
-    totalLevels: CHESS_TACTICS_LEVELS.length,
+    totalLevels: CHESS_COURSE_LEVELS.length,
   },
   {
     id: 'code-logic',
     name: 'Code & Logic Foundations',
     tagline:
-      'Choose Python, JavaScript, HTML & CSS, C#, Java, or C++. Start from the absolute beginning, then unlock VS Code setup tips and hands-on Starter Tasks.',
+      `Choose Python, JavaScript, HTML & CSS, C#, Java, or C++. Start from "what is code?" and build up over ${CODE_COURSE_LEVELS.length} levels, then unlock VS Code setup tips and hands-on Starter Tasks. ${LIVES_PER_DAY} lives a day.`,
     icon: '💻',
     available: true,
-    totalLevels: CODE_CURRICULUM_TOPICS.length,
+    totalLevels: CODE_COURSE_LEVELS.length,
+  },
+  {
+    id: MORSE_MODE_ID,
+    name: 'Morse Code',
+    tagline:
+      `Learn Morse code from "what is it?" all the way to reading real radio messages. ${MORSE_LEVELS.length} levels with sound, a tapping key and ${LIVES_PER_DAY} lives a day.`,
+    icon: '📡',
+    available: true,
+    totalLevels: MORSE_LEVELS.length,
   },
 ]);
 
@@ -119,6 +150,52 @@ function rotateOptions(options, offset = 0) {
 }
 
 /**
+ * Distractor pools for a language pair. They only depend on the static legacy bank, so they are
+ * built once per pair instead of once per lesson (rebuilding them cost ~8 ms for every level).
+ */
+const distractorPoolCache = new Map();
+
+function distractorPoolsFor(safeSource, safeTarget) {
+  const key = `${safeSource}>${safeTarget}`;
+  const cached = distractorPoolCache.get(key);
+  if (cached) return cached;
+
+  const allTargetPhrases = [];
+  const allTargetWords = [];
+  const allSourceWords = [];
+  const seenTargetWords = new Set();
+  const seenSourceWords = new Set();
+
+  for (const lvl of CURRICULUM_LEVELS) {
+    for (const c of lvl.concepts) {
+      const tText = c[safeTarget] ?? c.en;
+      const sText = c[safeSource] ?? c.en;
+      allTargetPhrases.push(tText);
+      for (const w of tokenizeSentence(tText)) {
+        if (w.length > 2 && !seenTargetWords.has(w)) {
+          seenTargetWords.add(w);
+          allTargetWords.push(w);
+        }
+      }
+      for (const w of tokenizeSentence(sText)) {
+        if (w.length > 2 && !seenSourceWords.has(w)) {
+          seenSourceWords.add(w);
+          allSourceWords.push(w);
+        }
+      }
+    }
+  }
+
+  const pools = Object.freeze({
+    allTargetPhrases: Object.freeze(allTargetPhrases),
+    allTargetWords: Object.freeze(allTargetWords),
+    allSourceWords: Object.freeze(allSourceWords),
+  });
+  distractorPoolCache.set(key, pools);
+  return pools;
+}
+
+/**
  * Dynamically builds a 5-exercise Duolingo-style lesson for `levelDef`
  * tailored to `{ sourceLang, targetLang }`.
  */
@@ -132,26 +209,7 @@ export function buildLessonForPair(levelDef, sourceLang = 'en', targetLang = 'no
   const levelNum = levelDef.levelNumber;
   const concepts = levelDef.concepts ?? [];
 
-  const allTargetPhrases = [];
-  const allSourcePhrases = [];
-  const allTargetWords = [];
-  const allSourceWords = [];
-
-  for (const lvl of CURRICULUM_LEVELS) {
-    for (const c of lvl.concepts) {
-      const tText = c[safeTarget] ?? c.en;
-      const sText = c[safeSource] ?? c.en;
-      allTargetPhrases.push(tText);
-      allSourcePhrases.push(sText);
-      for (const w of tokenizeSentence(tText)) {
-        if (w.length > 2 && !allTargetWords.includes(w)) allTargetWords.push(w);
-      }
-      for (const w of tokenizeSentence(sText)) {
-        if (w.length > 2 && !allSourceWords.includes(w)) allSourceWords.push(w);
-      }
-    }
-  }
-
+  const { allTargetPhrases, allTargetWords, allSourceWords } = distractorPoolsFor(safeSource, safeTarget);
   const c0 = concepts[0] ?? {};
   const c1 = concepts[1] ?? c0;
   const c2 = concepts[2] ?? c0;
@@ -283,8 +341,8 @@ export const LANGUAGE_COURSES = Object.freeze(
         nativeName: lang.nativeName,
         flag: lang.flag,
         badgeCode: lang.badgeCode,
-        tagline: `${CURRICULUM_LEVELS.length} progressive levels in ${lang.nativeName} — unlimited time, Coaching Mode.`,
-        totalLevels: CURRICULUM_LEVELS.length,
+        tagline: `${LANGUAGE_COURSE_LEVELS.length} progressive levels in ${lang.nativeName}, from your very first words — ${LIVES_PER_DAY} lives a day.`,
+        totalLevels: LANGUAGE_COURSE_LEVELS.length,
       },
     ]),
   ),
@@ -293,15 +351,40 @@ export const LANGUAGE_COURSES = Object.freeze(
 function normalizeLessonId(lessonId) {
   if (!lessonId) return 'level-1';
   const str = String(lessonId);
-  if (CURRICULUM_LEVELS.some((l) => l.id === str)) return str;
+  if (/^level-\d+$/.test(str)) return str;
   const legacyMatch = str.match(/u(\d+)-l(\d+)$/);
   if (legacyMatch) {
     const u = Number(legacyMatch[1]);
     const l = Number(legacyMatch[2]);
-    const mapped = Math.min(CURRICULUM_LEVELS.length, (u - 1) * 3 + l);
-    return `level-${mapped}`;
+    return `level-${(u - 1) * 3 + l}`;
   }
   return str;
+}
+
+/** Builds one composed language level: a foundation (single words) or a legacy level with a teach step in front. */
+function buildLanguageLesson(entry, sourceId, targetId) {
+  if (entry.kind === 'foundation') return buildLanguageFoundationLesson(entry, sourceId, targetId);
+  const lesson = buildLessonForPair(entry, sourceId, targetId);
+  return {
+    ...lesson,
+    sourceLevel: entry.sourceLevel,
+    exercises: [deriveLanguageTeachStep(lesson, targetId), ...lesson.exercises],
+  };
+}
+
+const languageLessonCache = new Map();
+
+/** The whole language course for a pair. Lessons are plain data that never change, so build them once. */
+function languageLessonsFor(sourceId, targetId) {
+  const key = `${sourceId}>${targetId}`;
+  let lessons = languageLessonCache.get(key);
+  if (!lessons) {
+    lessons = Object.freeze(
+      LANGUAGE_COURSE_LEVELS.map((entry) => buildLanguageLesson(entry, sourceId, targetId)),
+    );
+    languageLessonCache.set(key, lessons);
+  }
+  return lessons;
 }
 
 function defaultLanguageState() {
@@ -315,6 +398,50 @@ function defaultLanguageState() {
   };
 }
 
+const DEFAULT_MODE_THEMES = Object.freeze({
+  'language-learning': true,
+  'world-history': true,
+  'chess-tactics': true,
+  'code-logic': true,
+  [MORSE_MODE_ID]: true,
+});
+
+function clampLives(value) {
+  const number = Math.round(Number(value));
+  if (!Number.isFinite(number)) return LIVES_PER_DAY;
+  return Math.min(LIVES_PER_DAY, Math.max(0, number));
+}
+
+/** Keeps only well-formed `{ date, left }` records, one per gamemode. */
+function normalizeLivesState(raw) {
+  const lives = {};
+  if (!raw || typeof raw !== 'object') return lives;
+  for (const [modeId, record] of Object.entries(raw)) {
+    if (record && typeof record.date === 'string' && record.date) {
+      lives[modeId] = { date: record.date, left: clampLives(record.left) };
+    }
+  }
+  return lives;
+}
+
+function trackHasProgress(track) {
+  return (
+    Boolean(track) &&
+    ((Number(track.xp) || 0) > 0 || Object.keys(track.completedLessons ?? {}).length > 0)
+  );
+}
+
+function hasAnyProgress(raw) {
+  if (!raw || typeof raw !== 'object') return false;
+  return [
+    ...Object.values(raw.languages ?? {}),
+    ...Object.values(raw.codeTracks ?? {}),
+    raw.historyTrack,
+    raw.chessTrack,
+    raw.morseTrack,
+  ].some(trackHasProgress);
+}
+
 function defaultRootState() {
   const languages = {};
   for (const lang of SUPPORTED_LANGUAGES) {
@@ -325,19 +452,34 @@ function defaultRootState() {
     codeTracks[codeLang.id] = defaultLanguageState();
   }
   return {
+    curriculumVersion: CURRICULUM_VERSION,
     sourceLanguage: 'en',
     activeLanguage: 'no',
     activeCodeLanguage: 'python',
-    modeThemes: {
-      'language-learning': true,
-      'world-history': true,
-      'chess-tactics': true,
-      'code-logic': true,
-    },
+    modeThemes: { ...DEFAULT_MODE_THEMES },
     languages,
     historyTrack: defaultLanguageState(),
     chessTrack: defaultLanguageState(),
+    morseTrack: defaultLanguageState(),
     codeTracks,
+    lives: {},
+    morsePrefs: normalizeMorsePrefs(),
+    migrationNotice: null,
+  };
+}
+
+/** A fresh root that keeps the learner's settings but none of the level progress. */
+function restartedRoot(old) {
+  const fresh = defaultRootState();
+  return {
+    ...fresh,
+    sourceLanguage: old.sourceLanguage ?? fresh.sourceLanguage,
+    activeLanguage: old.activeLanguage ?? fresh.activeLanguage,
+    activeCodeLanguage: old.activeCodeLanguage ?? fresh.activeCodeLanguage,
+    modeThemes: {
+      ...fresh.modeThemes,
+      ...(old.modeThemes && typeof old.modeThemes === 'object' ? old.modeThemes : {}),
+    },
   };
 }
 
@@ -347,7 +489,25 @@ function defaultRootState() {
  */
 export function createLearningPathStore(storageOrOpts) {
   const storage = storageOrOpts?.read ? storageOrOpts : storageOrOpts?.storage;
-  const loaded = storage.read(STORAGE_KEYS.learningPath, defaultRootState());
+  const stored = storage.read(STORAGE_KEYS.learningPath, null);
+  let loaded = stored ?? defaultRootState();
+  let migrationNotice = stored?.migrationNotice ?? null;
+  let needsSave = false;
+
+  // Progress saved under an older level layout would be mis-mapped onto the new from-scratch courses,
+  // so keep a copy of it, restart the paths and tell the learner once.
+  if (stored && stored.curriculumVersion !== CURRICULUM_VERSION) {
+    needsSave = true;
+    if (hasAnyProgress(stored)) {
+      const backedUp = storage.write(STORAGE_KEYS.learningPathBackup, stored);
+      loaded = restartedRoot(stored);
+      migrationNotice = {
+        fromVersion: Number(stored.curriculumVersion) || 1,
+        toVersion: CURRICULUM_VERSION,
+        backedUp: backedUp !== false,
+      };
+    }
+  }
 
   const initialLanguages = {};
   for (const lang of SUPPORTED_LANGUAGES) {
@@ -391,6 +551,13 @@ export function createLearningPathStore(storageOrOpts) {
     completedLessons: { ...(rawChess.completedLessons ?? {}) },
   };
 
+  const rawMorse = loaded?.morseTrack ?? {};
+  const initialMorseTrack = {
+    ...defaultLanguageState(),
+    ...rawMorse,
+    completedLessons: { ...(rawMorse.completedLessons ?? {}) },
+  };
+
   let initialActive = LANGUAGE_BY_ID[loaded?.activeLanguage] ? loaded.activeLanguage : 'no';
   let initialSource = LANGUAGE_BY_ID[loaded?.sourceLanguage] ? loaded.sourceLanguage : 'en';
   if (initialSource === initialActive) {
@@ -400,18 +567,14 @@ export function createLearningPathStore(storageOrOpts) {
     ? loaded.activeCodeLanguage
     : 'python';
 
-  const defaultThemes = {
-    'language-learning': true,
-    'world-history': true,
-    'chess-tactics': true,
-    'code-logic': true,
-  };
+  const defaultThemes = { ...DEFAULT_MODE_THEMES };
   const initialModeThemes = {
     ...defaultThemes,
     ...(loaded?.modeThemes && typeof loaded.modeThemes === 'object' ? loaded.modeThemes : {}),
   };
 
   const state = {
+    curriculumVersion: CURRICULUM_VERSION,
     sourceLanguage: initialSource,
     activeLanguage: initialActive,
     activeCodeLanguage: initialActiveCode,
@@ -419,12 +582,18 @@ export function createLearningPathStore(storageOrOpts) {
     languages: initialLanguages,
     historyTrack: initialHistoryTrack,
     chessTrack: initialChessTrack,
+    morseTrack: initialMorseTrack,
     codeTracks: initialCodeTracks,
+    lives: normalizeLivesState(loaded?.lives),
+    morsePrefs: normalizeMorsePrefs(loaded?.morsePrefs),
+    migrationNotice,
   };
 
   function save() {
     storage.write(STORAGE_KEYS.learningPath, state);
   }
+
+  if (needsSave) save();
 
   function getSourceLanguageId() {
     return state.sourceLanguage;
@@ -510,9 +679,7 @@ export function createLearningPathStore(storageOrOpts) {
   function getCourse(langId = state.activeLanguage, sourceLang = state.sourceLanguage) {
     const targetMeta = getLanguageMeta(langId);
     const sourceMeta = getLanguageMeta(sourceLang);
-    const lessons = CURRICULUM_LEVELS.map((lvl) =>
-      buildLessonForPair(lvl, sourceMeta.id, targetMeta.id),
-    );
+    const lessons = languageLessonsFor(sourceMeta.id, targetMeta.id);
     return {
       id: targetMeta.id,
       modeId: 'language-learning',
@@ -539,7 +706,7 @@ export function createLearningPathStore(storageOrOpts) {
       nativeName: lang.nativeName,
       flag: lang.flag,
       badgeCode: lang.badgeCode,
-      totalLevels: CURRICULUM_LEVELS.length,
+      totalLevels: LANGUAGE_COURSE_LEVELS.length,
     }));
   }
 
@@ -556,19 +723,59 @@ export function createLearningPathStore(storageOrOpts) {
   }
 
   /**
-   * Checks whether the player can play a given lesson today:
-   * - Admin Mode always allows playing any lesson.
-   * - Already completed lessons can always be replayed for practice!
-   * - A brand-new unlocked level can be played once per day per target language.
+   * Lives left today in a gamemode (shared by every track of that gamemode, e.g. all code languages).
+   * A record from an earlier day simply means a fresh set of lives.
+   */
+  function getLives(modeId = 'language-learning', todayIso = null) {
+    const record = state.lives[modeId];
+    const fresh = !record || Boolean(todayIso && record.date !== todayIso);
+    const left = fresh ? LIVES_PER_DAY : clampLives(record.left);
+    return {
+      modeId,
+      left,
+      max: LIVES_PER_DAY,
+      depleted: left <= 0,
+      date: todayIso ?? record?.date ?? null,
+    };
+  }
+
+  /** Spends one life (never below zero). It is saved at once, so leaving a level never refunds it. */
+  function loseLife(modeId = 'language-learning', todayIso = null) {
+    if (!todayIso) return getLives(modeId, null);
+    const { left } = getLives(modeId, todayIso);
+    state.lives[modeId] = { date: todayIso, left: Math.max(0, left - 1) };
+    save();
+    return getLives(modeId, todayIso);
+  }
+
+  /**
+   * Whether a level may be started today, and why not:
+   * - Admin Mode (or an unknown date) always allows it.
+   * - Completed levels can be replayed any time, for free (a replay never costs lives).
+   * - A new level needs a free daily slot (`daily-limit`) and at least one life (`no-lives`).
+   * @returns {{ canPlay: boolean, reason: 'ok'|'daily-limit'|'no-lives', replay: boolean, lives: object }}
+   */
+  function getLessonAccess(
+    modeId = 'language-learning',
+    trackId = null,
+    lessonId = null,
+    todayIso = null,
+    adminUnlocked = false,
+  ) {
+    const lives = getLives(modeId, todayIso);
+    const prog = getModeTrackProgress(modeId, trackId);
+    const replay = Boolean(lessonId && prog.completedLessons?.[normalizeLessonId(lessonId)]);
+    if (adminUnlocked || !todayIso || replay) return { canPlay: true, reason: 'ok', replay, lives };
+    if (prog.lastCompletedDate === todayIso) return { canPlay: false, reason: 'daily-limit', replay, lives };
+    if (lives.depleted) return { canPlay: false, reason: 'no-lives', replay, lives };
+    return { canPlay: true, reason: 'ok', replay, lives };
+  }
+
+  /**
+   * Checks whether the player can play a given language lesson today (see `getLessonAccess`).
    */
   function canPlayToday(langId = state.activeLanguage, todayIso, adminUnlocked = false, lessonId = null) {
-    if (adminUnlocked) return true;
-    const prog = getLanguageProgress(langId);
-    if (lessonId) {
-      const normId = normalizeLessonId(lessonId);
-      if (prog.completedLessons?.[normId]) return true;
-    }
-    return prog.lastCompletedDate !== todayIso;
+    return getLessonAccess('language-learning', langId, lessonId, todayIso, adminUnlocked).canPlay;
   }
 
   function getLessonStatuses(langId = state.activeLanguage, adminUnlocked = false) {
@@ -576,7 +783,7 @@ export function createLearningPathStore(storageOrOpts) {
     const map = {};
     let foundCurrent = false;
 
-    for (const lvl of CURRICULUM_LEVELS) {
+    for (const lvl of LANGUAGE_COURSE_LEVELS) {
       const done = Boolean(prog.completedLessons?.[lvl.id]);
       if (done) {
         map[lvl.id] = 'completed';
@@ -595,7 +802,7 @@ export function createLearningPathStore(storageOrOpts) {
    * - All completed levels
    * - The current unlocked active level
    * - A single mystery placeholder for the immediate next level ("Unlock Level N+1 by beating Level N")
-   * (When Admin Mode is ON, all 20 levels are accessible.)
+   * (When Admin Mode is ON, every level is accessible.)
    */
   function getVisibleLevels(langId = state.activeLanguage, sourceLang = state.sourceLanguage, adminUnlocked = false) {
     const lessons = getAllLessonsFlat(langId, sourceLang);
@@ -653,15 +860,17 @@ export function createLearningPathStore(storageOrOpts) {
   function getSummary(langId = state.activeLanguage, todayIso = null) {
     const prog = getLanguageProgress(langId);
     const completedCount = Object.keys(prog.completedLessons ?? {}).length;
-    const totalLessons = CURRICULUM_LEVELS.length;
-    const canPlay = todayIso ? canPlayToday(langId, todayIso, false) : true;
+    const totalLessons = LANGUAGE_COURSE_LEVELS.length;
+    const access = getLessonAccess('language-learning', langId, null, todayIso, false);
     return {
       completedCount,
       totalLessons,
       xp: prog.xp || 0,
       crowns: prog.crowns || 0,
       streak: prog.streak || 0,
-      canPlayToday: canPlay,
+      canPlayToday: access.canPlay,
+      playReason: access.reason,
+      lives: access.lives,
     };
   }
 
@@ -726,7 +935,7 @@ export function createLearningPathStore(storageOrOpts) {
     }
 
     const unlockedNextLevelNumber =
-      lesson.levelNumber < CURRICULUM_LEVELS.length ? lesson.levelNumber + 1 : null;
+      lesson.levelNumber < LANGUAGE_COURSE_LEVELS.length ? lesson.levelNumber + 1 : null;
 
     save();
     return {
@@ -742,11 +951,12 @@ export function createLearningPathStore(storageOrOpts) {
   }
 
   /**
-   * Resolves the progress state bucket and lesson list for any of the 4 Learning Path modes:
+   * Resolves the progress state bucket and lesson list for any of the 5 Learning Path modes:
    * - `language-learning` (keyed by target `langId` + `sourceLang`)
    * - `world-history`
    * - `chess-tactics`
    * - `code-logic` (keyed by `codeLangId`)
+   * - `morse-code`
    */
   function getModeTrackProgress(modeId, trackId = null) {
     if (modeId === 'world-history') {
@@ -756,6 +966,10 @@ export function createLearningPathStore(storageOrOpts) {
     if (modeId === 'chess-tactics') {
       if (!state.chessTrack) state.chessTrack = defaultLanguageState();
       return state.chessTrack;
+    }
+    if (modeId === MORSE_MODE_ID) {
+      if (!state.morseTrack) state.morseTrack = defaultLanguageState();
+      return state.morseTrack;
     }
     if (modeId === 'code-logic') {
       const safeCode = CODE_LANGUAGE_BY_ID[trackId] ? trackId : state.activeCodeLanguage;
@@ -767,7 +981,7 @@ export function createLearningPathStore(storageOrOpts) {
 
   function getModeCourse(modeId, trackId = null) {
     if (modeId === 'world-history') {
-      const lessons = WORLD_HISTORY_LEVELS.map((lvl) => buildWorldHistoryLesson(lvl));
+      const lessons = HISTORY_COURSE_LEVELS.map((entry) => buildHistoryCourseLesson(entry));
       return {
         id: 'world-history',
         modeId: 'world-history',
@@ -777,13 +991,13 @@ export function createLearningPathStore(storageOrOpts) {
         flag: '🏛️',
         badgeCode: 'HIST',
         tagline:
-          'From the Dawn of Earth to the 21st century — with roleplay decisions, animated visuals, video explainers, Timeline Sort mini-games, and quizzes.',
+          'From "what is history?" to the 21st century — with roleplay decisions, animated visuals, video explainers, Timeline Sort mini-games, and quizzes.',
         lessons,
         totalLevels: lessons.length,
       };
     }
     if (modeId === 'chess-tactics') {
-      const lessons = CHESS_TACTICS_LEVELS.map((lvl) => buildChessTacticsLesson(lvl));
+      const lessons = CHESS_COURSE_LEVELS.map((entry) => buildChessCourseLesson(entry));
       return {
         id: 'chess-tactics',
         modeId: 'chess-tactics',
@@ -793,17 +1007,30 @@ export function createLearningPathStore(storageOrOpts) {
         flag: '♟️',
         badgeCode: 'CHESS',
         tagline:
-          'Learn forks, pins, skewers, sacrifices, and endgames — then play yourself vs. Coach Bot with instant feedback on why a move is a mistake and what is better.',
+          'Start with the board and the pieces, then learn forks, pins, skewers, sacrifices, and endgames — with instant feedback on why a move is a mistake and what is better.',
         lessons,
         totalLevels: lessons.length,
+      };
+    }
+    if (modeId === MORSE_MODE_ID) {
+      return {
+        id: MORSE_MODE_ID,
+        modeId: MORSE_MODE_ID,
+        name: 'Morse Code',
+        shortName: 'Morse',
+        nativeName: 'Listen · Tap · Decode',
+        flag: '📡',
+        badgeCode: 'CW',
+        tagline:
+          'From "what is Morse code?" to reading real radio messages — listen, tap and decode with sound.',
+        lessons: MORSE_LEVELS,
+        totalLevels: MORSE_LEVELS.length,
       };
     }
     if (modeId === 'code-logic') {
       const safeCode = CODE_LANGUAGE_BY_ID[trackId] ? trackId : state.activeCodeLanguage;
       const codeMeta = CODE_LANGUAGE_BY_ID[safeCode];
-      const lessons = CODE_CURRICULUM_TOPICS.map((topic) =>
-        buildCodeLogicLesson(topic, safeCode),
-      );
+      const lessons = CODE_COURSE_LEVELS.map((entry) => buildCodeCourseLesson(entry, safeCode));
       return {
         id: safeCode,
         modeId: 'code-logic',
@@ -815,7 +1042,10 @@ export function createLearningPathStore(storageOrOpts) {
         runCmd: codeMeta.runCmd,
         vscodeExtension: codeMeta.vscodeExtension,
         tagline: codeMeta.tagline,
-        starterTasks: VSCODE_STARTER_TASKS[safeCode] ?? [],
+        starterTasks: (VSCODE_STARTER_TASKS[safeCode] ?? []).map((task) => ({
+          ...task,
+          minLevel: courseLevelForLegacy('code-logic', task.minLevel),
+        })),
         lessons,
         totalLevels: lessons.length,
       };
@@ -824,13 +1054,7 @@ export function createLearningPathStore(storageOrOpts) {
   }
 
   function canPlayModeToday(modeId, trackId = null, todayIso = null, adminUnlocked = false, lessonId = null) {
-    if (adminUnlocked || !todayIso) return true;
-    const prog = getModeTrackProgress(modeId, trackId);
-    if (lessonId) {
-      const normId = normalizeLessonId(lessonId);
-      if (prog.completedLessons?.[normId]) return true;
-    }
-    return prog.lastCompletedDate !== todayIso;
+    return getLessonAccess(modeId, trackId, lessonId, todayIso, adminUnlocked).canPlay;
   }
 
   function getModeLessonStatuses(modeId, trackId = null, adminUnlocked = false) {
@@ -919,14 +1143,16 @@ export function createLearningPathStore(storageOrOpts) {
     const prog = getModeTrackProgress(modeId, trackId);
     const completedCount = Object.keys(prog.completedLessons ?? {}).length;
     const totalLessons = course.lessons.length;
-    const canPlay = todayIso ? canPlayModeToday(modeId, trackId, todayIso, false) : true;
+    const access = getLessonAccess(modeId, trackId, null, todayIso, false);
     return {
       completedCount,
       totalLessons,
       xp: prog.xp || 0,
       crowns: prog.crowns || 0,
       streak: prog.streak || 0,
-      canPlayToday: canPlay,
+      canPlayToday: access.canPlay,
+      playReason: access.reason,
+      lives: access.lives,
     };
   }
 
@@ -1011,8 +1237,32 @@ export function createLearningPathStore(storageOrOpts) {
     };
   }
 
+  function getMorsePrefs() {
+    return { ...state.morsePrefs };
+  }
+
+  /** Merges and re-clamps sound / speed / tone preferences for the Morse gamemode. */
+  function setMorsePrefs(partial = {}) {
+    state.morsePrefs = normalizeMorsePrefs({ ...state.morsePrefs, ...partial });
+    save();
+    return getMorsePrefs();
+  }
+
+  /** `{ fromVersion, toVersion, backedUp }` while the "your paths were rebuilt" notice is unread, else `null`. */
+  function getMigrationNotice() {
+    return state.migrationNotice ? { ...state.migrationNotice } : null;
+  }
+
+  function dismissMigrationNotice() {
+    if (!state.migrationNotice) return false;
+    state.migrationNotice = null;
+    save();
+    return true;
+  }
+
   function resetAll() {
     const fresh = defaultRootState();
+    state.curriculumVersion = fresh.curriculumVersion;
     state.sourceLanguage = fresh.sourceLanguage;
     state.activeLanguage = fresh.activeLanguage;
     state.activeCodeLanguage = fresh.activeCodeLanguage;
@@ -1020,7 +1270,11 @@ export function createLearningPathStore(storageOrOpts) {
     state.languages = fresh.languages;
     state.historyTrack = fresh.historyTrack;
     state.chessTrack = fresh.chessTrack;
+    state.morseTrack = fresh.morseTrack;
     state.codeTracks = fresh.codeTracks;
+    state.lives = fresh.lives;
+    state.morsePrefs = fresh.morsePrefs;
+    state.migrationNotice = null;
     save();
   }
 
@@ -1059,6 +1313,13 @@ export function createLearningPathStore(storageOrOpts) {
     getModeLessonById,
     getModeSummary,
     recordModeLessonCompletion,
+    getLives,
+    loseLife,
+    getLessonAccess,
+    getMorsePrefs,
+    setMorsePrefs,
+    getMigrationNotice,
+    dismissMigrationNotice,
     resetAll,
   };
 }

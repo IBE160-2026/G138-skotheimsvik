@@ -12,6 +12,19 @@ import { el, render, stat, formatDate, formatDuration } from './dom.js';
 import { lineChart, chartLegend } from './chart.js';
 import { variantLabel, variantsFor, describeRound, VARIANT_AXIS_LABEL } from '../core/variants.js';
 import { analyseWeakAreas, aggregateTopics } from '../core/weak-areas.js';
+import { buildSpeakButton, buildTeachBody, canSpeak, stopSpeaking } from './lp-teach.js';
+import {
+  buildGlyphs,
+  buildMorseSettings,
+  buildOptionContent,
+  buildReferenceChart,
+  buildSignalPanel,
+  buildTapBody,
+  createMorseSession,
+  glyphsToPattern,
+  isGlyphText,
+  patternAriaLabel,
+} from './morse-ui.js';
 
 const ROUND_MODE_LABEL = {
   timed: 'Against the clock',
@@ -106,6 +119,13 @@ const CATEGORY_LOGO_SVG = {
   'code-logic': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
     <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
     <path d="M13 13l-5 5 5 5M23 13l5 5-5 5M20 11l-4 14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  'morse-code': `<svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/>
+    <circle cx="9.5" cy="13" r="2.4" fill="currentColor"/>
+    <rect x="15" y="10.6" width="12" height="4.8" rx="2.4" fill="currentColor"/>
+    <rect x="9" y="20.6" width="12" height="4.8" rx="2.4" fill="currentColor"/>
+    <circle cx="26.5" cy="23" r="2.4" fill="currentColor"/>
   </svg>`,
 };
 
@@ -561,7 +581,7 @@ export function categoriesView({
 }
 
 /**
- * Learning Path Hub Menu: displays all 4 gamemodes inside Learning Path using the
+ * Learning Path Hub Menu: displays all 5 gamemodes inside Learning Path using the
  * exact same card layout as Daily Drills.
  */
 export function learningPathHubView({
@@ -576,6 +596,7 @@ export function learningPathHubView({
   onMoveFavorite = null,
   onVote = null,
   onToggleModeTheme = null,
+  onDismissMigrationNotice = null,
 }) {
   const activeLangId = learningPath.getActiveLanguageId();
   const sourceLangId = learningPath.getSourceLanguageId();
@@ -588,6 +609,7 @@ export function learningPathHubView({
 
   let totalLevelsCompletedAcrossModes = 0;
   let totalLevelsAvailableAcrossModes = 0;
+  let livesPerDay = 5;
 
   const cards = modes.map((mode) => {
     const favIndex = modeFavIds.indexOf(mode.id);
@@ -609,6 +631,7 @@ export function learningPathHubView({
 
     totalLevelsCompletedAcrossModes += modeSummary.completedCount;
     totalLevelsAvailableAcrossModes += modeSummary.totalLessons;
+    livesPerDay = modeSummary.lives?.max ?? livesPerDay;
 
     let badgePrimary = '';
     let badgeSecondary = `${modeSummary.xp} XP · 🔥 ${modeSummary.streak}d`;
@@ -628,6 +651,9 @@ export function learningPathHubView({
       const codeCourse = learningPath.getModeCourse?.('code-logic', activeCodeLangId);
       badgePrimary = `${codeCourse?.flag ?? '💻'} ${codeCourse?.shortName ?? 'Python'} · 6 Languages + Command Terminal`;
       themeCaption = '⌨️ Command Window Theme';
+    } else if (mode.id === 'morse-code') {
+      badgePrimary = '📡 Listen · Tap the key · Decode messages';
+      themeCaption = '📡 Signal Lamp Theme';
     }
 
     return el(
@@ -783,7 +809,8 @@ export function learningPathHubView({
               : null,
             el('p', {
               class: 'muted small practice-status',
-              text: '∞ Time · Coaching Mode',
+              title: `${modeSummary.lives?.max ?? livesPerDay} lives a day in this gamemode`,
+              text: livesStatusText(modeSummary.lives),
             }),
           ]),
           meter(modeSummary.completedCount, modeSummary.totalLessons),
@@ -815,7 +842,7 @@ export function learningPathHubView({
       el('div', { class: 'hero-text' }, [
         el('h1', { text: 'Learning Path' }),
         el('p', { class: 'muted' }, [
-          `${formatDate(today)} — 4 long-term skill paths with 80 progressive levels each, custom atmospheric themes, interactive mini-games, and saved mastery.`,
+          `${formatDate(today)} — ${rawModes.length} long-term skill paths. Every path starts from absolute zero and builds up level by level, with ${livesPerDay} lives a day, custom atmospheric themes, interactive mini-games, and saved mastery.`,
         ]),
       ]),
       el('div', { class: 'hero-meter' }, [
@@ -826,6 +853,8 @@ export function learningPathHubView({
         meter(totalLevelsCompletedAcrossModes, totalLevelsAvailableAcrossModes),
       ]),
     ]),
+
+    migrationNoticeBanner(learningPath.getMigrationNotice?.() ?? null, onDismissMigrationNotice, livesPerDay),
 
     el('div', { class: 'grid' }, cards),
   ]);
@@ -1916,7 +1945,8 @@ function topicBreakdown(allResults) {
  * Language Learning gamemode screen inside Learning Path.
  * - Allows choosing BOTH "I speak" (`sourceLang`) and "I want to learn" (`targetLang`)
  *   across all 12 supported languages.
- * - 20 progressive levels per language.
+ * - A full path per language that starts from the very first words (no prior knowledge assumed).
+ * - 5 lives a day (shared by every language pair); a wrong answer costs one.
  * - Future levels are NOT spoiled: only completed levels, the current active level,
  *   and a single mystery locked next level ("Level N+1 · Beat Level N to unlock") are shown.
  */
@@ -1932,13 +1962,15 @@ export function learningPathView({
   onStartLesson,
   onToggleTheme = null,
   onToggleFavorite = null,
+  onDismissMigrationNotice = null,
 }) {
   const allLanguages = learningPath.getSupportedLanguages();
   const sourceLangId = learningPath.getSourceLanguageId();
   const activeLangId = learningPath.getActiveLanguageId();
   const course = learningPath.getCourse(activeLangId, sourceLangId);
   const prog = learningPath.getLanguageProgress(activeLangId);
-  const canPlayNewToday = learningPath.canPlayToday(activeLangId, today, adminUnlocked);
+  const access = learningPath.getLessonAccess('language-learning', activeLangId, null, today, adminUnlocked);
+  const canPlayNewToday = access.canPlay;
   const nextLesson = learningPath.getNextLesson(activeLangId, sourceLangId);
   const allLessons = learningPath.getAllLessonsFlat(activeLangId, sourceLangId);
   const visibleNodes = learningPath.getVisibleLevels(activeLangId, sourceLangId, adminUnlocked);
@@ -1988,6 +2020,15 @@ export function learningPathView({
         });
       }),
   );
+
+  const banner = dailyBannerCopy({
+    access,
+    adminUnlocked,
+    nextLesson,
+    completedCount,
+    totalLevels: allLessons.length,
+    courseName: course.shortName,
+  });
 
   return el(
     'section',
@@ -2118,6 +2159,8 @@ export function learningPathView({
         ]),
       ]),
 
+    migrationNoticeBanner(learningPath.getMigrationNotice?.() ?? null, onDismissMigrationNotice, access.lives.max),
+
     // Quick flag pills for switching target language
     el(
       'div',
@@ -2170,43 +2213,24 @@ export function learningPathView({
           el('span', { class: 'muted small', text: `${completedCount} beaten` }),
         ]),
       ]),
-      el('div', { class: 'lp-stat-pill' }, [
-        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '💡' }),
-        el('div', {}, [
-          el('strong', { text: '∞ Time · Coaching Mode' }),
-          el('span', {
-            class: 'muted small',
-            text: canPlayNewToday ? 'New level ready today' : 'Practice unlocked levels anytime',
-          }),
-        ]),
-      ]),
+      buildLivesPill(access, adminUnlocked),
     ]),
 
     // Today's Call-to-Action Banner
-    el('div', { class: `lp-daily-banner${canPlayNewToday ? ' is-ready' : ' is-done'}` }, [
+    el('div', { class: `lp-daily-banner${banner.ready ? ' is-ready' : ' is-done'}` }, [
       el('div', { class: 'lp-daily-banner-info' }, [
         el('div', { class: 'lp-daily-badges' }, [
           el('span', {
-            class: `badge ${canPlayNewToday ? 'badge-accent' : 'badge-done'}`,
-            text: canPlayNewToday ? `Current Level: Level ${nextLesson?.levelNumber ?? 1}` : 'Daily New Level Completed ✓',
+            class: `badge ${banner.ready ? 'badge-accent' : 'badge-done'}`,
+            text: banner.badge,
           }),
           el('span', {
             class: 'badge',
             text: `Guide in ${course.sourceLanguageFlag} ${course.sourceLanguageName}`,
           }),
         ]),
-        el('h2', {
-          class: 'lp-daily-title',
-          text: canPlayNewToday
-            ? `Play ${nextLesson?.title ?? 'Level 1'}`
-            : `You unlocked Level ${Math.min(allLessons.length, completedCount + 1)} in ${course.shortName}!`,
-        }),
-        el('p', {
-          class: 'muted small',
-          text: canPlayNewToday
-            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and step-by-step explanations!`
-            : `Come back tomorrow to play your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, or replay any completed level below for free practice!`,
-        }),
+        el('h2', { class: 'lp-daily-title', text: banner.title }),
+        el('p', { class: 'muted small', text: banner.text }),
       ]),
       canPlayNewToday && nextLesson
         ? el('button', {
@@ -2359,7 +2383,7 @@ export function learningPathView({
                         })
                       : el('span', {
                           class: 'muted small',
-                          text: '🔒 Unlocked! Available tomorrow (1 new level per day)',
+                          text: lockedUntilTomorrowText(access),
                         }),
                   ]),
                 ],
@@ -2378,13 +2402,16 @@ export function learningPathView({
               text: `🗣️ Guide language: all prompts, hints, and translations are shown in ${course.sourceLanguageName} (${course.sourceLanguageNativeName}).`,
             }),
             el('li', {
+              text: '🌱 Level 1 assumes you know no words at all: each level shows the new words first, then you practice them.',
+            }),
+            el('li', {
               text: `🔓 Beat your current level to reveal and unlock the next level (${allLessons.length} levels per language).`,
             }),
             el('li', {
-              text: '🌱 1 new level per day per language — and you can replay completed levels anytime for practice.',
+              text: '🌅 1 new level per day per language — and you can replay completed levels anytime for free practice.',
             }),
             el('li', {
-              text: '💡 ∞ Time & Stress-Free Coaching: mistakes show clear explanations instead of costing lives.',
+              text: `❤️ ${access.lives.max} lives a day, shared by all your language pairs. A wrong answer costs one life and the step comes back. Out of lives? You redo the level tomorrow.`,
             }),
           ]),
         ]),
@@ -2415,14 +2442,7 @@ export function learningPathView({
   ]);
 }
 
-/**
- * Mode progression screen for `world-history`, `chess-tactics`, and `code-logic`.
- * Includes:
- * - Language switcher for `code-logic` (Python, JS, HTML & CSS, C#, Java, C++)
- * - "Download VS Code & Starter Tasks" interactive drawer for `code-logic` (unlocked at Level 5+ or Admin Mode)
- * - Stepping-stone progression with unspoiled future levels
- * - Mastered concepts / era notes / tactical motifs sidebar
- */
+/** Era palettes for the World History theme: [bg1, bg2, accent, icon, atmosphere label]. */
 const HISTORY_ERA_PALETTES = Object.freeze({
   'cave-fire': ['#0c1222', '#1e293b', '#38bdf8', '🏔️', 'Ice Age Stars, Cave Art & Campfire'],
   'fertile-crescent': ['#052e16', '#15803d', '#fde047', '🌾', 'Lush River Valleys & First Wheat Fields'],
@@ -2508,6 +2528,16 @@ function getHistoryEraVisualMeta(lesson) {
   };
 }
 
+/**
+ * Mode progression screen for `world-history`, `chess-tactics`, `code-logic` and `morse-code`.
+ * Includes:
+ * - Language switcher for `code-logic` (Python, JS, HTML & CSS, C#, Java, C++)
+ * - "Download VS Code & Starter Tasks" interactive drawer for `code-logic` (unlocked at Level 5+ or Admin Mode)
+ * - Morse reference chart + sound/speed settings for `morse-code` (its own sound session)
+ * - Stepping-stone progression with unspoiled future levels
+ * - Daily lives (5 a day per gamemode) and the "out of lives, back tomorrow" state
+ * - Mastered concepts / era notes / tactical motifs sidebar
+ */
 export function learningPathModeView({
   modeId,
   today,
@@ -2520,12 +2550,14 @@ export function learningPathModeView({
   onStartModeLesson,
   onToggleTheme = null,
   onToggleFavorite = null,
+  onDismissMigrationNotice = null,
 }) {
   const activeCodeLangId = learningPath.getActiveCodeLanguageId?.() ?? 'python';
   const trackId = modeId === 'code-logic' ? activeCodeLangId : null;
   const course = learningPath.getModeCourse(modeId, trackId);
   const prog = learningPath.getModeTrackProgress(modeId, trackId);
-  const canPlayNewToday = learningPath.canPlayModeToday(modeId, trackId, today, adminUnlocked);
+  const access = learningPath.getLessonAccess(modeId, trackId, null, today, adminUnlocked);
+  const canPlayNewToday = access.canPlay;
   const nextLesson = learningPath.getModeNextLesson(modeId, trackId);
   const allLessons = course.lessons ?? [];
   const visibleNodes = learningPath.getModeVisibleLevels(modeId, trackId, adminUnlocked);
@@ -2539,6 +2571,18 @@ export function learningPathModeView({
   const isCodeMode = modeId === 'code-logic';
   const isChessMode = modeId === 'chess-tactics';
   const isHistoryMode = modeId === 'world-history';
+  const isMorseMode = modeId === 'morse-code';
+
+  const banner = dailyBannerCopy({
+    access,
+    adminUnlocked,
+    nextLesson,
+    completedCount,
+    totalLevels: allLessons.length,
+    courseName: course.shortName,
+  });
+
+  const morseSession = isMorseMode ? createMorseSession({ learningPath }) : null;
 
   const currentEraLesson = isHistoryMode
     ? nextLesson ?? allLessons[allLessons.length - 1] ?? allLessons[0]
@@ -2578,14 +2622,18 @@ export function learningPathModeView({
         ? ' is-themed lp-theme-vscode'
         : isHistoryMode
           ? ' is-themed lp-theme-era'
-          : ''
+          : isMorseMode
+            ? ' is-themed lp-theme-morse'
+            : ''
     : '';
 
   const themeButtonLabel = isChessMode
     ? `♟️ Chessboard Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
     : isCodeMode
       ? `⌨️ Command Window Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
-      : `🏛️ Current Era Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`;
+      : isMorseMode
+        ? `📡 Signal Lamp Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`
+        : `🏛️ Current Era Theme: ${isThemeEnabled ? 'ON' : 'OFF'}`;
 
   const sectionStyle =
     isHistoryMode && isThemeEnabled && eraMeta
@@ -2659,17 +2707,6 @@ export function learningPathModeView({
           ])
         : null,
 
-      isThemeEnabled && isHistoryMode && eraMeta
-        ? el('div', { class: 'lp-theme-backdrop lp-era-backdrop', 'aria-hidden': 'true' }, [
-            el('div', {
-              class: 'lp-era-backdrop-svg',
-              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle, {
-                showLabel: false,
-              }),
-            }),
-          ])
-        : null,
-
       // Mode-Specific Top Chrome / Live Atmosphere Banner when Theme is Enabled
       isThemeEnabled && isCodeMode
         ? el('div', { class: 'lp-cmd-window-bar', 'aria-label': 'Command Prompt Header' }, [
@@ -2708,12 +2745,8 @@ export function learningPathModeView({
         : null,
 
       isThemeEnabled && isHistoryMode && eraMeta
-        ? el('div', { class: 'lp-era-scene-banner' }, [
-            el('div', {
-              class: 'lp-era-scene-art',
-              html: buildHistoryAnimatedSvg(eraMeta.visualType, eraMeta.eraSpan, eraMeta.eraTitle),
-            }),
-            el('div', { class: 'lp-era-scene-caption' }, [
+        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-era' }, [
+            el('div', { class: 'lp-atmosphere-left' }, [
               el('span', {
                 class: 'lp-atmosphere-badge',
                 text: `${eraMeta.icon} Era Theme · Level ${eraMeta.levelNumber} of ${allLessons.length}`,
@@ -2737,6 +2770,22 @@ export function learningPathModeView({
               class: 'lp-chess-pieces-strip',
               'aria-hidden': 'true',
               text: '♔ ♕ ♖ ♗ ♘ ♙ vs ♚ ♛ ♜ ♝ ♞ ♟',
+            }),
+          ])
+        : null,
+
+      isThemeEnabled && isMorseMode
+        ? el('div', { class: 'lp-theme-atmosphere-bar lp-atmosphere-morse' }, [
+            el('div', { class: 'lp-atmosphere-left' }, [
+              el('span', { class: 'lp-atmosphere-badge', text: '📡 Signal Lamp Theme' }),
+              el('strong', {
+                text: `Now learning: ${nextLesson?.shortTitle ?? 'Morse Code'} · Level ${nextLesson?.levelNumber ?? allLessons.length} of ${allLessons.length}`,
+              }),
+            ]),
+            el('span', {
+              class: 'lp-morse-strip',
+              'aria-hidden': 'true',
+              text: '▬▬ ▬▬▬ •▬• ••• •',
             }),
           ])
         : null,
@@ -2791,6 +2840,8 @@ export function learningPathModeView({
         )
       : null,
 
+    migrationNoticeBanner(learningPath.getMigrationNotice?.() ?? null, onDismissMigrationNotice, access.lives.max),
+
     // Stats Bar
     el('div', { class: 'lp-stats-bar' }, [
       el('div', { class: 'lp-stat-pill' }, [
@@ -2816,45 +2867,24 @@ export function learningPathModeView({
           el('span', { class: 'muted small', text: `${completedCount} beaten` }),
         ]),
       ]),
-      el('div', { class: 'lp-stat-pill' }, [
-        el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: '💡' }),
-        el('div', {}, [
-          el('strong', { text: '∞ Time · Coaching Mode' }),
-          el('span', {
-            class: 'muted small',
-            text: canPlayNewToday ? 'New level ready today' : 'Replay unlocked levels anytime',
-          }),
-        ]),
-      ]),
+      buildLivesPill(access, adminUnlocked),
     ]),
 
     // Daily CTA Banner
-    el('div', { class: `lp-daily-banner${canPlayNewToday ? ' is-ready' : ' is-done'}` }, [
+    el('div', { class: `lp-daily-banner${banner.ready ? ' is-ready' : ' is-done'}` }, [
       el('div', { class: 'lp-daily-banner-info' }, [
         el('div', { class: 'lp-daily-badges' }, [
           el('span', {
-            class: `badge ${canPlayNewToday ? 'badge-accent' : 'badge-done'}`,
-            text: canPlayNewToday
-              ? `Current Level: Level ${nextLesson?.levelNumber ?? 1}`
-              : 'Daily New Level Completed ✓',
+            class: `badge ${banner.ready ? 'badge-accent' : 'badge-done'}`,
+            text: banner.badge,
           }),
           el('span', {
             class: 'badge',
             text: `${course.flag} ${course.nativeName}`,
           }),
         ]),
-        el('h2', {
-          class: 'lp-daily-title',
-          text: canPlayNewToday
-            ? `Play ${nextLesson?.title ?? 'Level 1'}`
-            : `You unlocked Level ${Math.min(allLessons.length, completedCount + 1)} in ${course.shortName}!`,
-        }),
-        el('p', {
-          class: 'muted small',
-          text: canPlayNewToday
-            ? `Beat Level ${nextLesson?.levelNumber ?? 1} to unlock Level ${Math.min(allLessons.length, (nextLesson?.levelNumber ?? 1) + 1)}. Unlimited time and step-by-step explanations.`
-            : `Come back tomorrow for your newly unlocked Level ${Math.min(allLessons.length, completedCount + 1)}, or replay any completed level below for practice!`,
-        }),
+        el('h2', { class: 'lp-daily-title', text: banner.title }),
+        el('p', { class: 'muted small', text: banner.text }),
       ]),
       canPlayNewToday && nextLesson
         ? el('button', {
@@ -3007,7 +3037,7 @@ export function learningPathModeView({
                         })
                       : el('span', {
                           class: 'muted small',
-                          text: '🔒 Unlocked! Available tomorrow (1 new level per day)',
+                          text: lockedUntilTomorrowText(access),
                         }),
                   ]),
                 ],
@@ -3019,6 +3049,17 @@ export function learningPathModeView({
 
       // Right Column Sidebar
       el('aside', { class: 'lp-sidebar' }, [
+        isMorseMode && morseSession
+          ? el('div', { class: 'lp-side-card lp-morse-side-card' }, [
+              el('h3', { class: 'section-label', text: '🔊 Sound & speed' }),
+              buildMorseSettings(morseSession),
+              el('details', { class: 'lp-morse-chart-details' }, [
+                el('summary', { text: '📖 Morse chart (tap a character to hear it)' }),
+                buildReferenceChart(morseSession),
+              ]),
+            ])
+          : null,
+
         // Special VS Code Recommendation & Starter Tasks Card for Code & Logic
         isCodeMode
           ? el('div', { class: 'lp-side-card lp-vscode-card' }, [
@@ -3105,24 +3146,35 @@ export function learningPathModeView({
             { class: 'lp-rules-list muted small' },
             isHistoryMode
               ? [
+                  el('li', { text: '🌱 Level 1 assumes you know no history: each level introduces the era first, then you practice it.' }),
                   el('li', { text: '🎬 Animated era illustrations & optional embedded video explainers on every level.' }),
                   el('li', { text: '🎭 Historical Decision roleplay: step into history and experience what it was like.' }),
                   el('li', { text: '⏳ Timeline Sort mini-game + Pair Matching + Era Quiz in every lesson.' }),
-                  el('li', { text: '💡 ∞ Time & No Lives: learn from rich historical explanations at your own pace.' }),
+                  el('li', { text: livesRuleText(access) }),
                 ]
               : isChessMode
                 ? [
+                    el('li', { text: '🌱 Level 1 starts with the board and the pieces — no chess knowledge needed.' }),
                     el('li', { text: '♞ Interactive 8×8 Chessboard: click your piece, then click the target square.' }),
                     el('li', { text: '🤖 Play Yourself vs. Coach Bot: play out a multi-move continuation after learning the pattern!' }),
                     el('li', { text: '⚠️ Mistake Coaching: if you play a mistake or blunder, you get an immediate notice explaining WHY it fails and what move is better.' }),
-                    el('li', { text: '💡 ∞ Time & No Lives: experiment on the board without fear of failing out.' }),
+                    el('li', { text: livesRuleText(access) }),
                   ]
-                : [
-                    el('li', { text: '💻 Choose between Python, JavaScript, HTML & CSS, C#, Java, and C++ anytime.' }),
-                    el('li', { text: '🧱 Start from Level 1 (your very first line of code) up to functions, loops, OOP, and debugging.' }),
-                    el('li', { text: '🚀 Unlock VS Code Starter Tasks at Level 5+ to try coding real files on your machine.' }),
-                    el('li', { text: '💡 ∞ Time & No Lives: trace code and learn from syntax explanations.' }),
-                  ],
+                : isMorseMode
+                  ? [
+                      el('li', { text: '🌱 Level 1 explains what Morse code is — you need no experience at all.' }),
+                      el('li', { text: '🔊 Every signal has a sound AND a visual version (lamp + • ▬), so you can switch sound off any time.' }),
+                      el('li', { text: '🖐️ Tap the key yourself: short press = dit •, long press = dah ▬.' }),
+                      el('li', { text: '📖 The chart on the right lets you look up and hear any character.' }),
+                      el('li', { text: livesRuleText(access) }),
+                    ]
+                  : [
+                      el('li', { text: '🌱 Level 1 explains what code is and runs your very first line — no experience needed.' }),
+                      el('li', { text: '💻 Choose between Python, JavaScript, HTML & CSS, C#, Java, and C++ anytime.' }),
+                      el('li', { text: '🧱 Grow step by step up to functions, loops, OOP, and debugging.' }),
+                      el('li', { text: '🚀 Unlock VS Code Starter Tasks at Level 5+ to try coding real files on your machine.' }),
+                      el('li', { text: livesRuleText(access) }),
+                    ],
           ),
         ]),
 
@@ -3548,6 +3600,19 @@ function getHistorySceneElements(visualType = 'cave-fire', accent = '#38bdf8') {
   `;
 }
 
+// Deterministic (golden-ratio) scatter of faint stars/dust for the full-viewport era sky.
+function buildEraSkyDust(count = 72, skyHeight = 520) {
+  let dots = '';
+  for (let i = 1; i <= count; i += 1) {
+    const x = Math.round(((i * 0.618034) % 1) * 1200);
+    const y = Math.round(((i * 0.754878) % 1) * skyHeight);
+    const r = (0.7 + (i % 4) * 0.45).toFixed(2);
+    const opacity = (0.2 + (i % 5) * 0.1).toFixed(2);
+    dots += `<circle cx="${x}" cy="${y}" r="${r}" opacity="${opacity}"/>`;
+  }
+  return `<g fill="#ffffff">${dots}</g>`;
+}
+
 function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title = '', options = {}) {
   const [bg1, bg2, accent, icon] = HISTORY_ERA_PALETTES[visualType] ?? [
     '#0f172a',
@@ -3570,6 +3635,33 @@ function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title =
   const showLabel = options?.showLabel !== false && (safeEra || safeTitle);
   const boxWidth = Math.min(760, Math.max(460, safeTitle.length * 13 + 120));
   const sceneMarkup = getHistorySceneElements(visualType, accent);
+
+  if (options?.fullScene) {
+    // Full-viewport backdrop: starry sky on top, the era landscape fading in along the bottom edge.
+    return `<svg class="lp-history-svg lp-history-svg-full" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="histFullGrad-${visualType}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${bg1}"/>
+        <stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient>
+      <linearGradient id="histFullFade-${visualType}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="0.5" stop-color="#ffffff" stop-opacity="1"/>
+      </linearGradient>
+      <mask id="histFullMask-${visualType}" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="190">
+        <rect width="1200" height="190" fill="url(#histFullFade-${visualType})"/>
+      </mask>
+    </defs>
+    ${buildEraSkyDust()}
+    <g transform="translate(-300 465) scale(1.5)">
+      <g mask="url(#histFullMask-${visualType})">
+        <rect width="1200" height="190" fill="url(#histFullGrad-${visualType})"/>
+        ${sceneMarkup}
+      </g>
+    </g>
+  </svg>`;
+  }
+
   const labelMarkup = showLabel
     ? `<g clip-path="url(#histLabelClip-${visualType})">
       <rect x="28" y="20" width="${boxWidth}" height="76" rx="12" fill="rgba(12, 18, 34, 0.78)" stroke="${accent}" stroke-width="1.5" stroke-opacity="0.6"/>
@@ -3595,24 +3687,255 @@ function buildHistoryAnimatedSvg(visualType = 'cave-fire', eraSpan = '', title =
 }
 
 /**
- * Interactive Lesson Runner across all 4 Learning Path gamemodes:
+ * Applies the extra board changes that belong to a move (castling rook, en-passant capture,
+ * promotion) to the displayed board: `{ remove: ['d5'], move: [['h1','f1']], set: { e8: 'wQ' } }`.
+ */
+function applyMoveEffects(board, effects) {
+  if (!effects) return;
+  for (const square of effects.remove ?? []) delete board[square];
+  for (const [from, to] of effects.move ?? []) {
+    if (board[from]) {
+      board[to] = board[from];
+      delete board[from];
+    }
+  }
+  for (const [square, piece] of Object.entries(effects.set ?? {})) board[square] = piece;
+}
+
+/** A static board picture for teach cards: `board` maps squares to pieces, `highlight` lists squares to tint. */
+function buildChessDiagram(board = {}, highlight = []) {
+  const marked = new Set(highlight);
+  return el(
+    'div',
+    { class: 'lp-chess-board is-static', role: 'img', 'aria-label': 'Chessboard diagram' },
+    CHESS_RANKS.map((rank, rIdx) =>
+      el(
+        'div',
+        { class: 'lp-chess-row' },
+        CHESS_FILES.map((file, fIdx) => {
+          const square = `${file}${rank}`;
+          const pieceCode = board[square] ?? null;
+          const isLight = (rIdx + fIdx) % 2 === 0;
+          return el(
+            'div',
+            {
+              class: `lp-chess-sq ${isLight ? 'is-light' : 'is-dark'}${marked.has(square) ? ' is-highlight' : ''}`,
+            },
+            [
+              fIdx === 0 ? el('span', { class: 'lp-chess-coord-rank', text: rank }) : null,
+              rIdx === 7 ? el('span', { class: 'lp-chess-coord-file', text: file }) : null,
+              pieceCode
+                ? el('span', {
+                    class: `lp-chess-piece ${pieceCode.startsWith('w') ? 'is-white' : 'is-black'}`,
+                    html: buildChessPieceSvg(pieceCode),
+                  })
+                : null,
+            ],
+          );
+        }),
+      ),
+    ),
+  );
+}
+
+/** Hearts for the daily lives: filled for lives left, dark for lives spent. `justLost` shakes the newest empty one. */
+function buildHeartsBadge(left, max, { label = 'lives left today', justLost = false } = {}) {
+  return el(
+    'span',
+    {
+      class: 'lp-hearts',
+      role: 'img',
+      'aria-label': `${left} of ${max} ${label}`,
+      title: `${left} of ${max} ${label}`,
+    },
+    Array.from({ length: max }, (_, index) =>
+      el('span', {
+        class: `lp-heart${index < left ? '' : ' is-lost'}${justLost && index === left ? ' is-just-lost' : ''}`,
+        'aria-hidden': 'true',
+        text: index < left ? '❤️' : '🖤',
+      }),
+    ),
+  );
+}
+
+/** One-line daily lives status for cards and banners. */
+function livesStatusText(lives) {
+  if (!lives) return '';
+  return lives.depleted
+    ? '💔 No lives left today — they refill tomorrow'
+    : `❤️ ${lives.left}/${lives.max} lives today`;
+}
+
+/** Stats-bar pill with the daily lives of a gamemode (`access` comes from `learningPath.getLessonAccess`). */
+function buildLivesPill(access, adminUnlocked = false) {
+  const { lives } = access;
+  return el('div', { class: `lp-stat-pill lp-lives-pill${lives.depleted && !adminUnlocked ? ' is-empty' : ''}` }, [
+    el('span', { class: 'lp-stat-icon', 'aria-hidden': 'true', text: lives.depleted && !adminUnlocked ? '💔' : '❤️' }),
+    el('div', {}, [
+      el('strong', { text: adminUnlocked ? 'Admin: lives not used' : `${lives.left}/${lives.max} lives today` }),
+      el('span', {
+        class: 'muted small',
+        text: adminUnlocked
+          ? 'Admin Mode is on'
+          : access.reason === 'no-lives'
+            ? 'Back tomorrow'
+            : 'A wrong answer costs one',
+      }),
+    ]),
+  ]);
+}
+
+/**
+ * Copy for the "today" banner: a free daily slot, a used-up daily slot, or an empty set of lives.
+ * `access` is `learningPath.getLessonAccess(...)` for the current level.
+ */
+function dailyBannerCopy({ access, adminUnlocked, nextLesson, completedCount, totalLevels, courseName }) {
+  const levelNo = nextLesson?.levelNumber ?? 1;
+  const unlockedNo = Math.min(totalLevels, completedCount + 1);
+
+  if (access.canPlay) {
+    return {
+      ready: true,
+      badge: `Current Level: Level ${levelNo}`,
+      title: `Play ${nextLesson?.title ?? 'Level 1'}`,
+      text: adminUnlocked
+        ? `Beat Level ${levelNo} to unlock Level ${Math.min(totalLevels, levelNo + 1)}. Admin Mode: lives are not used.`
+        : `Beat Level ${levelNo} to unlock Level ${Math.min(totalLevels, levelNo + 1)}. You have ${access.lives.left} of ${access.lives.max} lives today — a wrong answer costs one, and the step comes back so you can learn it.`,
+    };
+  }
+  if (access.reason === 'no-lives') {
+    return {
+      ready: false,
+      badge: 'Out of lives for today 💔',
+      title: `Level ${levelNo} is waiting for tomorrow`,
+      text: `You used all ${access.lives.max} lives today, so you play Level ${levelNo} again tomorrow. Levels you have already beaten can still be replayed for free.`,
+    };
+  }
+  return {
+    ready: false,
+    badge: 'Daily New Level Completed ✓',
+    title: `You unlocked Level ${unlockedNo} in ${courseName}!`,
+    text: `Come back tomorrow to play your newly unlocked Level ${unlockedNo}, or replay any completed level below for free practice!`,
+  };
+}
+
+/** Text under a level that cannot be started right now. */
+function lockedUntilTomorrowText(access) {
+  return access.reason === 'no-lives'
+    ? `💔 Out of lives today — back tomorrow with ${access.lives.max} fresh lives`
+    : '🔒 Unlocked! Available tomorrow (1 new level per day)';
+}
+
+/** Sidebar rule that explains the daily lives. */
+function livesRuleText(access) {
+  return `❤️ ${access.lives.max} lives a day in this gamemode. A wrong answer costs one life and the step comes back so you can learn it. Out of lives? You redo the level tomorrow. Replaying a beaten level is free.`;
+}
+
+/** "Your paths were rebuilt" notice (shown once after the curriculum reset). */
+function migrationNoticeBanner(notice, onDismiss, livesPerDay = 5) {
+  if (!notice) return null;
+  return el('aside', { class: 'lp-migration-notice', role: 'note' }, [
+    el('div', { class: 'lp-migration-text' }, [
+      el('strong', { text: '🔄 Learning Path was rebuilt from scratch' }),
+      el('p', {
+        class: 'small',
+        text: `Every path now starts at the very beginning and assumes you know nothing yet, then grows one small step at a time. Each gamemode also gives you ${livesPerDay} lives a day. Because the levels changed, your earlier progress was reset${notice.backedUp ? ' (a backup copy is kept on this device)' : ''}.`,
+      }),
+    ]),
+    onDismiss
+      ? el('button', { type: 'button', class: 'ghost small', text: 'Got it', onClick: onDismiss })
+      : null,
+  ]);
+}
+
+/**
+ * Interactive Lesson Runner across all 5 Learning Path gamemodes:
  * - Language Learning (`word-bank`, `fill-blank`, `multiple-choice`, `match-pairs`)
  * - Eras of World History (`history-decision` with SVG animation & video player, `timeline-sort`, `match-pairs`, `multiple-choice`)
  * - Chess & Tactical Patterns (`chess-board` puzzle with blunder coaching, `chess-spar` 2-move play vs. Coach Bot, `match-pairs`, `multiple-choice`)
  * - Code & Logic Foundations (`word-bank`, `fill-blank`, `multiple-choice`, `match-pairs`)
+ * - Morse Code (`multiple-choice` with a played or shown signal, `morse-tap` key pad, `match-pairs`)
  *
- * Stress-free Coaching Mode: Unlimited time (∞), no lives/hearts lost — every mistake shows an immediate
- * explanation of why it was wrong and what is better!
+ * Every level opens with a `teach` step that explains the idea before anything is asked.
+ * Lives: `lives` is `{ max, left, lose() }` (or null for free practice). The first wrong answer on a
+ * step costs one life and the step comes back at the end of the level; at 0 lives the level ends and
+ * has to be redone on another day. Accuracy only counts steps answered correctly on the first try.
  */
 export function mountLearningPathLesson(
   container,
-  { course, lesson, learningPath = null, onComplete, onAbandon, onThemeToggle = null, announce },
+  {
+    course,
+    lesson,
+    learningPath = null,
+    onComplete,
+    onAbandon,
+    onThemeToggle = null,
+    announce,
+    lives = null,
+    practiceNote = '',
+  },
 ) {
-  let stepIndex = 0;
-  let correctCount = 0;
-  let mistakesMade = 0;
   const exercises = lesson.exercises ?? [];
   const modeId = course?.modeId ?? 'language-learning';
+  const scoredTotal = exercises.filter((exercise) => exercise.type !== 'teach').length;
+  const queue = exercises.map((exercise, index) => ({
+    ex: exercise,
+    baseIndex: index,
+    retry: false,
+    mistakeCounted: false,
+  }));
+  let stepIndex = 0;
+  let firstTryCorrect = 0;
+  let mistakesMade = 0;
+  let livesLeft = lives ? lives.left : null;
+  let heartsSlot = null;
+  const morseSession = modeId === 'morse-code' ? createMorseSession({ learningPath }) : null;
+  const hasLives = () => lives !== null;
+  const outOfLives = () => hasLives() && livesLeft <= 0;
+
+  function finish(callback) {
+    morseSession?.dispose();
+    stopSpeaking();
+    callback();
+  }
+
+  function paintHearts(justLost = false) {
+    if (!hasLives() || !heartsSlot) return;
+    render(heartsSlot, buildHeartsBadge(livesLeft, lives.max, { justLost }));
+  }
+
+  /**
+   * Counts a wrong answer. Only the first mistake on a step costs a life (the retry of the same step
+   * is free), and the spent life is saved at once, so leaving the level never refunds it.
+   * @returns {boolean} true when a life was spent
+   */
+  function registerMistake(item) {
+    mistakesMade += 1;
+    if (item.mistakeCounted) return false;
+    item.mistakeCounted = true;
+    if (!hasLives()) return false;
+    const remaining = Number(lives.lose());
+    livesLeft = Number.isFinite(remaining) ? Math.max(0, remaining) : Math.max(0, livesLeft - 1);
+    paintHearts(true);
+    return true;
+  }
+
+  function mistakeNote(lostLife, { retryLater = false } = {}) {
+    if (outOfLives()) return '💔 That was your last life for today.';
+    const parts = [];
+    if (lostLife) parts.push(`💔 −1 life · ${livesLeft} left today.`);
+    if (retryLater) parts.push('This step comes back at the end of the level.');
+    return parts.join(' ');
+  }
+
+  function advance() {
+    if (outOfLives()) {
+      renderOutOfLives();
+      return;
+    }
+    stepIndex += 1;
+    renderStep();
+  }
 
   function getRunnerThemeMeta() {
     const isThemeEnabled = learningPath?.isModeThemeEnabled?.(modeId) ?? true;
@@ -3623,7 +3946,9 @@ export function mountLearningPathLesson(
           ? ' is-themed lp-theme-vscode'
           : modeId === 'world-history'
             ? ' is-themed lp-theme-era'
-            : ' is-themed lp-theme-flags'
+            : modeId === 'morse-code'
+              ? ' is-themed lp-theme-morse'
+              : ' is-themed lp-theme-flags'
       : '';
     const eraMeta = modeId === 'world-history' ? getHistoryEraVisualMeta(lesson) : null;
     const style =
@@ -3634,11 +3959,9 @@ export function mountLearningPathLesson(
   }
 
   function renderSummaryScreen() {
-    const total = exercises.length;
-    const accuracy =
-      total > 0 ? Math.max(25, Math.round((correctCount / (total + mistakesMade)) * 100)) : 100;
-    const nextLevelNum =
-      lesson.levelNumber < (course.totalLevels ?? 80) ? lesson.levelNumber + 1 : null;
+    const accuracy = scoredTotal > 0 ? Math.round((firstTryCorrect / scoredTotal) * 100) : 100;
+    const lastLevel = course.totalLevels ?? course.lessons?.length ?? lesson.levelNumber;
+    const nextLevelNum = lesson.levelNumber < lastLevel ? lesson.levelNumber + 1 : null;
     const { themeClass, style } = getRunnerThemeMeta();
 
     render(
@@ -3665,7 +3988,9 @@ export function mountLearningPathLesson(
         el('div', { class: 'result-stats' }, [
           stat('Accuracy', `${accuracy}%`),
           stat('XP Earned', `+${lesson.xpReward ?? 25} XP`),
-          stat('Time Pressure', 'None (∞)'),
+          hasLives()
+            ? stat('Lives left today', `${livesLeft}/${lives.max}`)
+            : stat('Mistakes', String(mistakesMade)),
         ]),
         lesson.vocabulary?.length
           ? el('div', { class: 'lp-summary-vocab' }, [
@@ -3693,25 +4018,72 @@ export function mountLearningPathLesson(
               ? `Unlock Level ${nextLevelNum} & Claim XP →`
               : 'Claim XP & Return →',
             onClick: () =>
-              onComplete({
-                correctCount,
-                totalCount: total,
-                heartsLeft: 0,
-              }),
+              finish(() =>
+                onComplete({
+                  correctCount: firstTryCorrect,
+                  totalCount: scoredTotal,
+                  heartsLeft: 0,
+                }),
+              ),
           }),
         ]),
       ]),
     );
   }
 
+  function renderOutOfLives() {
+    morseSession?.audio.stop();
+    stopSpeaking();
+    const { themeClass, style } = getRunnerThemeMeta();
+    announce?.('You are out of lives for today. Come back tomorrow and redo this level.');
+
+    render(
+      container,
+      el(
+        'section',
+        { class: `lp-lesson-summary lp-out-of-lives lp-mode-${modeId}${themeClass}`, style, role: 'alert' },
+        [
+          el('div', { class: 'lp-summary-badge', 'aria-hidden': 'true', text: '💔' }),
+          el('h1', { text: 'Out of lives for today' }),
+          buildHeartsBadge(0, lives.max),
+          el('p', {
+            class: 'muted',
+            text: `Level ${lesson.levelNumber} (${lesson.shortTitle ?? lesson.title}) is not finished yet. Your ${lives.max} lives come back tomorrow — then you play this level again from the start.`,
+          }),
+          el('p', {
+            class: 'small muted',
+            text: 'Replaying levels you have already completed never costs a life, so you can still practise today.',
+          }),
+          el('div', { class: 'row-actions', style: 'justify-content: center; margin-top: 1.5rem;' }, [
+            el('button', {
+              type: 'button',
+              class: 'primary',
+              text: 'Back to the levels',
+              onClick: () => finish(onAbandon),
+            }),
+          ]),
+        ],
+      ),
+    );
+  }
+
   function renderStep() {
-    if (stepIndex >= exercises.length) {
+    if (stepIndex >= queue.length) {
       renderSummaryScreen();
       return;
     }
 
-    const ex = exercises[stepIndex];
-    const progressPct = Math.round((stepIndex / exercises.length) * 100);
+    const item = queue[stepIndex];
+    const ex = item.ex;
+    const progressPct = Math.round((stepIndex / queue.length) * 100);
+
+    heartsSlot = el('span', {
+      class: 'lp-hearts-slot',
+      title: hasLives()
+        ? `${lives.max} lives a day in this gamemode. A wrong answer costs one; at 0 you redo this level tomorrow.`
+        : null,
+    });
+    paintHearts();
 
     const feedbackSlot = el('div', {
       class: 'lp-feedback-slot',
@@ -3720,48 +4092,92 @@ export function mountLearningPathLesson(
     });
     let stepLocked = false;
 
-    function handleStepOutcome(isCorrect, explanationText, expectedAnswerText = '') {
+    function answerDisplay(answer) {
+      return morseSession && isGlyphText(answer) ? buildGlyphs(answer) : answer;
+    }
+
+    /** After the last life is spent the step is locked and only leads on to the out-of-lives screen. */
+    function showLivesGate(message = '') {
+      stepLocked = true;
+      const continueBtn = el('button', { type: 'button', class: 'primary', text: 'Continue →', onClick: advance });
+      render(
+        feedbackSlot,
+        el('div', { class: 'lp-feedback-banner is-wrong' }, [
+          el('div', { class: 'lp-feedback-text' }, [
+            el('strong', { class: 'lp-feedback-title', text: '💔 That was your last life for today' }),
+            message ? el('p', { class: 'small', text: message }) : null,
+          ]),
+          continueBtn,
+        ]),
+      );
+      continueBtn.focus();
+    }
+
+    function handleStepOutcome(isCorrect, explanationText, expectedAnswer = '', { speak = null } = {}) {
       if (stepLocked) return;
       stepLocked = true;
+      const expectedLabel =
+        expectedAnswer instanceof Node
+          ? (expectedAnswer.getAttribute('aria-label') ?? '')
+          : String(expectedAnswer ?? '');
+      let note = '';
+
       if (isCorrect) {
-        correctCount += 1;
+        if (!item.mistakeCounted) firstTryCorrect += 1;
         announce?.('Correct!');
       } else {
-        mistakesMade += 1;
-        announce?.(`Coaching note: ${expectedAnswerText}`);
+        const lostLife = registerMistake(item);
+        if (!outOfLives()) {
+          queue.push({ ex: item.ex, baseIndex: item.baseIndex, retry: true, mistakeCounted: true });
+        }
+        note = mistakeNote(lostLife, { retryLater: true });
+        announce?.(`Coaching note: ${expectedLabel}. ${note}`.trim());
       }
+
+      const isLast = !outOfLives() && stepIndex + 1 >= queue.length;
+      const continueBtn = el('button', {
+        type: 'button',
+        class: 'primary',
+        text: isLast ? 'Finish Level →' : 'Continue →',
+        onClick: advance,
+      });
 
       render(
         feedbackSlot,
         el('div', { class: `lp-feedback-banner ${isCorrect ? 'is-correct' : 'is-wrong'}` }, [
           el('div', { class: 'lp-feedback-text' }, [
-            el('strong', {
-              class: 'lp-feedback-title',
-              text: isCorrect
-                ? '✓ Spot On!'
-                : `💡 Coaching Note — Answer: ${expectedAnswerText}`,
-            }),
+            el(
+              'strong',
+              { class: 'lp-feedback-title' },
+              isCorrect ? '✓ Spot On!' : ['💡 Coaching Note — Answer: ', expectedAnswer],
+            ),
             explanationText ? el('p', { class: 'small', text: explanationText }) : null,
+            note ? el('p', { class: 'small lp-life-note', text: note }) : null,
+            speak ? buildSpeakButton(speak.text, speak.lang, { label: 'Hear it' }) : null,
           ]),
-          el('button', {
-            type: 'button',
-            class: 'primary',
-            text: stepIndex + 1 >= exercises.length ? 'Finish Level →' : 'Continue →',
-            onClick: () => {
-              stepIndex += 1;
-              renderStep();
-            },
-          }),
+          continueBtn,
         ]),
       );
 
-      const continueBtn = feedbackSlot.querySelector('button');
-      continueBtn?.focus();
+      continueBtn.focus();
     }
 
     let exerciseBody = null;
 
-    if (ex.type === 'history-decision') {
+    if (ex.type === 'teach') {
+      const teachBody = buildTeachBody(ex, { morseSession, renderBoard: buildChessDiagram });
+      const startBtn = el('button', {
+        type: 'button',
+        class: 'primary lp-check-btn',
+        text: queue.length > 1 ? 'Got it — start practice →' : 'Got it →',
+        onClick: () => {
+          stepIndex += 1;
+          renderStep();
+        },
+      });
+      teachBody.append(el('div', { class: 'lp-check-row' }, [startBtn]));
+      exerciseBody = teachBody;
+    } else if (ex.type === 'history-decision') {
       let selectedChoice = null;
       let videoOpen = false;
       const videoFrameWrap = el('div', { class: 'lp-history-video-wrap', hidden: 'hidden' });
@@ -4016,7 +4432,7 @@ export function mountLearningPathLesson(
         'aria-live': 'polite',
       });
 
-      function showChessCoachNotice(kind, titleText, bodyText, betterText = '') {
+      function showChessCoachNotice(kind, titleText, bodyText, betterText = '', lifeText = '') {
         render(
           coachNoticeSlot,
           el('div', { class: `lp-chess-coach-banner is-${kind}` }, [
@@ -4029,6 +4445,7 @@ export function mountLearningPathLesson(
                   text: `💡 Better Move & Why: ${betterText}`,
                 })
               : null,
+            lifeText ? el('p', { class: 'small lp-life-note', text: lifeText }) : null,
           ]),
         );
       }
@@ -4084,6 +4501,7 @@ export function mountLearningPathLesson(
           if (fromSq === ex.from && toSq === ex.to) {
             boardState[toSq] = movingPiece;
             delete boardState[fromSq];
+            applyMoveEffects(boardState, ex.effects);
             lastMoveSquares = [fromSq, toSq];
             renderChessBoard();
             showChessCoachNotice(
@@ -4097,7 +4515,7 @@ export function mountLearningPathLesson(
               ex.bestMoveNotation ?? `${fromSq}→${toSq}`,
             );
           } else {
-            mistakesMade += 1;
+            const lostLife = registerMistake(item);
             const moveKey = `${fromSq}-${toSq}`;
             const specificHint = ex.mistakeHints?.[moveKey];
             const whyBad = specificHint
@@ -4109,8 +4527,10 @@ export function mountLearningPathLesson(
               whyBad,
               ex.defaultMistake ??
                 `Move your ${CHESS_PIECE_SYMBOLS[boardState[ex.from]] ?? 'piece'} from ${ex.from} to ${ex.to} (${ex.bestMoveNotation ?? ''}). Try it on the board!`,
+              mistakeNote(lostLife),
             );
             renderChessBoard();
+            if (outOfLives()) showLivesGate();
           }
         } else {
           // Multi-Move Interactive "Play Yourself vs. Coach Bot"
@@ -4133,6 +4553,7 @@ export function mountLearningPathLesson(
             } else {
               boardState[toSq] = movingPiece;
               delete boardState[fromSq];
+              applyMoveEffects(boardState, currentStep.effects);
               lastMoveSquares = [fromSq, toSq];
               renderChessBoard();
               showChessCoachNotice(
@@ -4147,14 +4568,16 @@ export function mountLearningPathLesson(
               );
             }
           } else {
-            mistakesMade += 1;
+            const lostLife = registerMistake(item);
             showChessCoachNotice(
               'mistake',
               `⚠️ Coach Notice: Why ${fromSq} → ${toSq} is a mistake here`,
               `Playing ${fromSq} → ${toSq} lets Coach Bot escape the ${ex.motif ?? 'tactical'} pressure or counter-attack.`,
               `${currentStep.mistakeCoach} (Your piece was returned so you can play the stronger move!)`,
+              mistakeNote(lostLife),
             );
             renderChessBoard();
+            if (outOfLives()) showLivesGate();
           }
         }
       }
@@ -4214,6 +4637,9 @@ export function mountLearningPathLesson(
     } else if (ex.type === 'multiple-choice') {
       let selectedOption = null;
       const optionButtons = [];
+      const signal = morseSession && ex.morse ? buildSignalPanel(ex, morseSession) : null;
+      const speakable = ex.speak?.text && canSpeak() ? ex.speak : null;
+      const canHearFirst = Boolean(speakable && String(ex.sourcePhrase ?? '').includes(speakable.text));
       const checkBtn = el('button', {
         type: 'button',
         class: 'primary lp-check-btn',
@@ -4228,16 +4654,18 @@ export function mountLearningPathLesson(
             else if (b.dataset.val === selectedOption && !ok) b.classList.add('is-wrong');
             b.disabled = true;
           }
-          handleStepOutcome(ok, ex.explanation, ex.answer);
+          signal?.reveal();
+          handleStepOutcome(ok, ex.explanation, answerDisplay(ex.answer), { speak: speakable });
         },
       });
 
       for (const opt of ex.options) {
+        const showGlyphs = Boolean(morseSession) && isGlyphText(opt);
         const btn = el(
           'button',
           {
             type: 'button',
-            class: 'lp-choice-btn',
+            class: `lp-choice-btn${showGlyphs ? ' is-glyph' : ''}`,
             dataset: { val: opt },
             onClick: () => {
               if (stepLocked) return;
@@ -4248,19 +4676,28 @@ export function mountLearningPathLesson(
               checkBtn.disabled = false;
             },
           },
-          [el('span', { text: opt })],
+          [showGlyphs ? buildOptionContent(opt) : el('span', { text: opt })],
         );
         optionButtons.push(btn);
       }
 
       exerciseBody = el('div', { class: 'lp-exercise-body' }, [
-        el('div', { class: 'lp-speech-bubble' }, [
-          el('span', { class: 'lp-speaker-icon', 'aria-hidden': 'true', text: '💬' }),
-          el('strong', { class: 'lp-source-phrase', text: ex.sourcePhrase }),
-        ]),
+        signal?.node,
+        ex.sourcePhrase
+          ? el('div', { class: 'lp-speech-bubble' }, [
+              el('span', { class: 'lp-speaker-icon', 'aria-hidden': 'true', text: '💬' }),
+              el('strong', { class: 'lp-source-phrase', text: ex.sourcePhrase }),
+              canHearFirst ? buildSpeakButton(speakable.text, speakable.lang) : null,
+            ])
+          : null,
         el('div', { class: 'lp-choices-grid' }, optionButtons),
         el('div', { class: 'lp-check-row' }, [checkBtn]),
       ]);
+      signal?.autoplay();
+    } else if (ex.type === 'morse-tap' && morseSession) {
+      exerciseBody = buildTapBody(ex, morseSession, {
+        onResult: (ok) => handleStepOutcome(ok, ex.explanation, buildGlyphs(ex.answer)),
+      });
     } else if (ex.type === 'fill-blank') {
       let selectedWord = null;
       const blankChip = el('span', { class: 'lp-blank-slot', text: '______' });
@@ -4421,6 +4858,20 @@ export function mountLearningPathLesson(
         text: 'Tap an item on the left, then tap its matching partner on the right.',
       });
 
+      function matchTile(label, { isDone, isSel, onClick }) {
+        const showGlyphs = Boolean(morseSession) && isGlyphText(label);
+        return el(
+          'button',
+          {
+            type: 'button',
+            class: `lp-match-tile${showGlyphs ? ' is-glyph' : ''}${isDone ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}`,
+            disabled: isDone ? 'disabled' : null,
+            onClick,
+          },
+          [showGlyphs ? buildGlyphs(label) : label],
+        );
+      }
+
       function tryMatch() {
         if (selectedLeftIdx === null || selectedRightIdx === null) return;
         if (selectedLeftIdx === selectedRightIdx) {
@@ -4433,12 +4884,18 @@ export function mountLearningPathLesson(
             handleStepOutcome(true, ex.explanation, '');
           }
         } else {
-          mistakesMade += 1;
+          const lostLife = registerMistake(item);
           const expectedPartner = pairs[selectedLeftIdx]?.right ?? '';
-          matchHintSlot.textContent = `💡 Not a match — "${pairs[selectedLeftIdx]?.left}" pairs with "${expectedPartner}". Try again!`;
+          const partnerText =
+            morseSession && isGlyphText(expectedPartner)
+              ? `${expectedPartner} (${patternAriaLabel(glyphsToPattern(expectedPartner))})`
+              : `"${expectedPartner}"`;
+          const note = mistakeNote(lostLife);
+          matchHintSlot.textContent = `💡 Not a match — "${pairs[selectedLeftIdx]?.left}" pairs with ${partnerText}. Try again!${note ? ` ${note}` : ''}`;
           selectedLeftIdx = null;
           selectedRightIdx = null;
           renderMatchColumns();
+          if (outOfLives()) showLivesGate();
         }
       }
 
@@ -4446,43 +4903,35 @@ export function mountLearningPathLesson(
         const leftCol = el(
           'div',
           { class: 'lp-match-col' },
-          pairs.map((p, idx) => {
-            const isDone = matchedSet.has(idx);
-            const isSel = selectedLeftIdx === idx;
-            return el('button', {
-              type: 'button',
-              class: `lp-match-tile${isDone ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}`,
-              disabled: isDone ? 'disabled' : null,
-              text: p.left,
+          pairs.map((p, idx) =>
+            matchTile(p.left, {
+              isDone: matchedSet.has(idx),
+              isSel: selectedLeftIdx === idx,
               onClick: () => {
-                if (stepLocked || isDone) return;
+                if (stepLocked || matchedSet.has(idx)) return;
                 selectedLeftIdx = idx;
                 renderMatchColumns();
                 tryMatch();
               },
-            });
-          }),
+            }),
+          ),
         );
 
         const rightCol = el(
           'div',
           { class: 'lp-match-col' },
-          rightOrder.map((item) => {
-            const isDone = matchedSet.has(item.pairIdx);
-            const isSel = selectedRightIdx === item.pairIdx;
-            return el('button', {
-              type: 'button',
-              class: `lp-match-tile${isDone ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}`,
-              disabled: isDone ? 'disabled' : null,
-              text: item.text,
+          rightOrder.map((entry) =>
+            matchTile(entry.text, {
+              isDone: matchedSet.has(entry.pairIdx),
+              isSel: selectedRightIdx === entry.pairIdx,
               onClick: () => {
-                if (stepLocked || isDone) return;
-                selectedRightIdx = item.pairIdx;
+                if (stepLocked || matchedSet.has(entry.pairIdx)) return;
+                selectedRightIdx = entry.pairIdx;
                 renderMatchColumns();
                 tryMatch();
               },
-            });
-          }),
+            }),
+          ),
         );
 
         render(gridWrap, [leftCol, rightCol]);
@@ -4502,31 +4951,34 @@ export function mountLearningPathLesson(
       {
         class: `lp-lesson-runner lp-mode-${modeId}${themeClass}`,
         style,
+        // Browsers only start audio after a tap, so the first tap anywhere in a Morse level unlocks it.
+        onPointerdown: morseSession ? () => morseSession.audio.unlock() : null,
       },
       [
-        // Lesson Top Bar: Exit, Step Dots + Progress Bar, Theme Toggle, Coaching Badge, Infinite Time Badge
+        // Lesson Top Bar: Exit, Progress Bar + Step Dots, Theme Toggle, daily lives
         el('div', { class: 'lp-lesson-topbar' }, [
           el('button', {
             type: 'button',
             class: 'ghost small',
             text: '✕ Exit Lesson',
-            onClick: () => onAbandon(),
+            title: hasLives() ? 'Leaving does not give lives back' : null,
+            onClick: () => finish(onAbandon),
           }),
           el(
             'div',
             {
               class: 'lp-progress-track',
-              'aria-label': `Exercise ${stepIndex + 1} of ${exercises.length}`,
+              'aria-label': `Step ${stepIndex + 1} of ${queue.length}`,
             },
             [el('div', { class: 'lp-progress-fill', style: `width: ${progressPct}%;` })],
           ),
           el(
             'div',
             { class: 'lp-step-dots', 'aria-hidden': 'true' },
-            exercises.map((_, i) =>
+            queue.map((entry, i) =>
               el('span', {
-                class: `lp-step-dot${i < stepIndex ? ' is-done' : i === stepIndex ? ' is-current' : ''}`,
-                text: i < stepIndex ? '✓' : String(i + 1),
+                class: `lp-step-dot${i < stepIndex ? ' is-done' : i === stepIndex ? ' is-current' : ''}${entry.retry ? ' is-retry' : ''}`,
+                text: i < stepIndex ? '✓' : entry.retry ? '↻' : String(i + 1),
               }),
             ),
           ),
@@ -4550,12 +5002,13 @@ export function mountLearningPathLesson(
                 },
               })
             : null,
-          el('span', {
-            class: 'badge badge-accent',
-            title: 'No lives lost on mistakes — learn with explanations',
-            text: '💡 Coaching Mode',
-          }),
-          el('span', { class: 'badge', title: 'Unlimited time for learning', text: '∞ Time' }),
+          hasLives()
+            ? heartsSlot
+            : el('span', {
+                class: 'badge',
+                title: 'This level does not use up your daily lives',
+                text: practiceNote || '♾️ Free practice',
+              }),
         ]),
 
         // Command Prompt Title Bar inside Code & Logic lesson runner when theme is active
@@ -4564,7 +5017,7 @@ export function mountLearningPathLesson(
               el('div', { class: 'lp-cmd-title-left' }, [
                 el('span', { class: 'lp-cmd-icon', 'aria-hidden': 'true', text: 'C:\\>' }),
                 el('strong', {
-                  text: `Command Prompt — ${course.runCmd} · Level ${lesson.levelNumber} (Step ${stepIndex + 1}/${exercises.length})`,
+                  text: `Command Prompt — ${course.runCmd} · Level ${lesson.levelNumber} (Step ${stepIndex + 1}/${queue.length})`,
                 }),
               ]),
               el('div', { class: 'lp-cmd-win-controls', 'aria-hidden': 'true' }, [
@@ -4589,12 +5042,14 @@ export function mountLearningPathLesson(
           el('span', { class: 'muted small', text: `💡 Tip: ${lesson.tip}` }),
         ]),
 
+        morseSession ? buildMorseSettings(morseSession) : null,
+
         // Exercise Prompt Heading
         el('div', { class: 'lp-exercise-card' }, [
           el('div', { class: 'lp-exercise-card-head' }, [
             el('span', {
               class: 'section-label',
-              text: `Step ${stepIndex + 1} of ${exercises.length}`,
+              text: `Step ${stepIndex + 1} of ${queue.length}${item.retry ? ' · second try' : ''}`,
             }),
             modeId === 'world-history' && eraMeta
               ? el('span', {
@@ -4603,7 +5058,7 @@ export function mountLearningPathLesson(
                 })
               : null,
           ]),
-          el('h2', { class: 'lp-exercise-prompt', text: ex.prompt }),
+          el('h2', { class: 'lp-exercise-prompt', text: ex.prompt ?? ex.title ?? '' }),
           exerciseBody,
           feedbackSlot,
         ]),

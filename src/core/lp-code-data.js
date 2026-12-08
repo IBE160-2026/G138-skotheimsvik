@@ -1,5 +1,7 @@
 /**
- * Code & Logic Foundations — 80 progressive levels starting from the absolute beginning.
+ * Code & Logic — the practice-level bank for the six selectable languages. A level's `levelNumber`
+ * is a stable legacy id only: the "from age 0" foundations and the final teaching order live in
+ * lp-code-foundations.js and are composed into the course by lp-curriculum.js.
  * Supports 6 selectable languages:
  * - Python (`python`)
  * - JavaScript (`javascript`)
@@ -8,8 +10,9 @@
  * - Java (`java`)
  * - C++ (`cpp`)
  *
- * Includes a "Try Yourself in VS Code" recommendation & starter tasks hub unlocked at Level 5+
- * (or anytime in Admin Mode) with copyable starter projects, hints, and solutions.
+ * Includes a "Try Yourself in VS Code" recommendation & starter tasks hub, unlocked early in the
+ * course (right after the learner meets the editor and terminal) or anytime in Admin Mode, with
+ * copyable starter projects, hints, and solutions.
  */
 
 import { CODE_CURRICULUM_TOPICS_PART2 } from './lp-code-ext.js';
@@ -82,7 +85,8 @@ export const CODE_LANGUAGE_BY_ID = Object.freeze(
 );
 
 /**
- * Starter Tasks for VS Code (recommended once the learner reaches Level 5+).
+ * Starter Tasks for VS Code (recommended once the learner has met the editor and terminal).
+ * `minLevel` is a legacy level number that learning-path.js maps onto the composed course.
  */
 export const VSCODE_STARTER_TASKS = Object.freeze({
   python: [
@@ -280,8 +284,9 @@ export const VSCODE_STARTER_TASKS = Object.freeze({
 });
 
 /**
- * 20 Progressive Coding & Logic Levels — from absolute zero ("What is a program? First output")
- * to variables, types, math, conditionals, loops, arrays, functions, objects, debugging, and a mini-project.
+ * Coding & Logic practice levels — variables, types, math, conditionals, loops, arrays, functions,
+ * objects, debugging and mini-projects, followed by algorithms, testing and architecture; the
+ * extension bank in lp-code-ext.js carries on with the advanced topics.
  * Each level adapts its syntax and exercises to the user's selected language!
  */
 export const CODE_CURRICULUM_TOPICS = Object.freeze([
@@ -579,8 +584,8 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
   },
   {
     levelNumber: 5,
-    title: 'String Interpolation & User Input (VS Code Unlocked!)',
-    concept: 'Combining variables smoothly into messages and interactive prompts — plus unlocking VS Code Starter Tasks!',
+    title: 'String Interpolation & User Input',
+    concept: 'Combining variables smoothly into messages and interactive prompts.',
     byLang: {
       python: {
         cmd: 'print(f"Hello {name}!")',
@@ -1686,7 +1691,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: ':\n    main()',
         blankOptions: ['"__main__"', '"start"', '"run"', 'True'],
         outputQuiz: { code: 'def score_quiz(answers):\n    return sum(10 for a in answers if a)\n\nprint(score_quiz([True, False, True]))', answer: '20', distractors: ['30', '10', '2'] },
-        tip: 'Congratulations on completing all 20 Python levels! Open the VS Code Starter Tasks card on the right to build and run your own `.py` scripts.',
+        tip: 'Congratulations on completing this Python capstone! Open the VS Code Starter Tasks card on the right to build and run your own `.py` scripts.',
       },
       javascript: {
         cmd: 'export function levelUp(player) { player.level += 1; return player; }',
@@ -1697,7 +1702,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '("#start-btn").addEventListener("click", start);',
         blankOptions: ['querySelector', 'findTag', 'getBtn', 'clickOn'],
         outputQuiz: { code: 'const scores = [10, 20, 30];\nconst total = scores.reduce((sum, n) => sum + n, 0);\nconsole.log(total);', answer: '60', distractors: ['30', '102030', '0'] },
-        tip: 'You mastered all 20 JavaScript levels! Try the VS Code Starter Tasks on the right and run them with `node` or in your browser.',
+        tip: 'You mastered this JavaScript capstone! Try the VS Code Starter Tasks on the right and run them with `node` or in your browser.',
       },
       'html-css': {
         cmd: '<section class="hero"><h1>My Portfolio</h1><a class="cta" href="#work">View Work</a></section>',
@@ -1708,7 +1713,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '" href="styles.css">',
         blankOptions: ['stylesheet', 'css', 'design', 'script'],
         outputQuiz: { code: '<meta name="viewport" content="width=device-width, initial-scale=1.0">', answer: 'Ensures the webpage scales properly on mobile phones and tablets', distractors: ['Makes the site desktop-only', 'Adds a dark background', 'Loads a video'] },
-        tip: 'You completed all 20 HTML & CSS levels! Open VS Code, install the Live Server extension, and build the Starter Tasks!',
+        tip: 'You completed this HTML & CSS capstone! Open VS Code, install the Live Server extension, and build the Starter Tasks!',
       },
       csharp: {
         cmd: 'public int ScoreRound(int[] hits) => hits.Where(h => h > 0).Sum();',
@@ -1719,7 +1724,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(string[] args)',
         blankOptions: ['Main', 'Start', 'Init', 'Run'],
         outputQuiz: { code: 'int[] pts = { 10, -5, 20 };\nint sum = 0;\nforeach (int p in pts) if (p > 0) sum += p;\nConsole.WriteLine(sum);', answer: '30', distractors: ['25', '10', '35'] },
-        tip: 'You finished all 20 C# levels! Download VS Code + the C# Dev Kit extension and try the Starter Tasks.',
+        tip: 'You finished this C# capstone! Download VS Code + the C# Dev Kit extension and try the Starter Tasks.',
       },
       java: {
         cmd: 'public static int totalPositive(int[] a) { int s = 0; for (int x : a) if (x > 0) s += x; return s; }',
@@ -1730,7 +1735,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(String[] args)',
         blankOptions: ['main', 'start', 'run', 'init'],
         outputQuiz: { code: 'int[] pts = {10, -5, 20};\nint s = 0;\nfor (int p : pts) if (p > 0) s += p;\nSystem.out.println(s);', answer: '30', distractors: ['25', '15', '0'] },
-        tip: 'You completed all 20 Java levels! Open VS Code with the Java Extension Pack and run `java Main.java` on the Starter Tasks.',
+        tip: 'You completed this Java capstone! Open VS Code with the Java Extension Pack and run `java Main.java` on the Starter Tasks.',
       },
       cpp: {
         cmd: 'int sumPositive(const std::vector<int>& v) { int s = 0; for (int x : v) if (x > 0) s += x; return s; }',
@@ -2051,7 +2056,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(scores, default=0)',
         blankOptions: ['max', 'top', 'highest', 'peak'],
         outputQuiz: { code: 'def summarize(scores):\n    return {"count": len(scores), "best": max(scores, default=0)}\n\nprint(summarize([10, 50, 30])["best"])', answer: '50', distractors: ['3', '90', '10'] },
-        tip: 'You completed all 25 Python levels! Type hints (`scores: list[int] -> dict`) and `max(..., default=0)` make your Python functions self-documenting and crash-proof.',
+        tip: 'You completed this Python grand capstone! Type hints (`scores: list[int] -> dict`) and `max(..., default=0)` make your Python functions self-documenting and crash-proof.',
       },
       javascript: {
         cmd: 'export const summarizeRun = (scores = []) => ({ count: scores.length, best: Math.max(0, ...scores) });',
@@ -2062,7 +2067,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(0, ...scores);',
         blankOptions: ['max', 'top', 'highest', 'peak'],
         outputQuiz: { code: 'const summarize = (arr = []) => ({ count: arr.length, best: Math.max(0, ...arr) });\nconsole.log(summarize([12, 45, 30]).best);', answer: '45', distractors: ['3', '87', '0'] },
-        tip: 'You completed all 25 JavaScript levels! Default parameters (`scores = []`) and pure exported functions keep your modules clean and testable.',
+        tip: 'You completed this JavaScript grand capstone! Default parameters (`scores = []`) and pure exported functions keep your modules clean and testable.',
       },
       'html-css': {
         cmd: '<main class="layout"><article class="card"><h2>Ready to Ship</h2></article></main>',
@@ -2073,7 +2078,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: ') { :root { --bg: #0f172a; } }',
         blankOptions: ['dark', 'night', 'black', 'dim'],
         outputQuiz: { code: '@media (prefers-reduced-motion: reduce) {\n  * { animation: none !important; }\n}', answer: 'Respects user accessibility settings by disabling heavy animations when requested', distractors: ['Makes the website load slower', 'Deletes all CSS rules', 'Forces mobile layout on desktop'] },
-        tip: 'You completed all 25 HTML & CSS levels! Combining semantic landmarks, CSS Grid/Flexbox, custom properties, and `@media` queries gives you professional front-end architecture.',
+        tip: 'You completed this HTML & CSS grand capstone! Combining semantic landmarks, CSS Grid/Flexbox, custom properties, and `@media` queries gives you professional front-end architecture.',
       },
       csharp: {
         cmd: 'public record RunSummary(int Count, int Best);',
@@ -2084,7 +2089,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: ' PlayerStats(string Name, int Xp);',
         blankOptions: ['record', 'tuple', 'package', 'module'],
         outputQuiz: { code: 'int[] s = { 12, 45, 30 };\nint best = s.Length > 0 ? s.Max() : 0;\nConsole.WriteLine(best);', answer: '45', distractors: ['12', '87', '3'] },
-        tip: 'You completed all 25 C# levels! C# `record` types create immutable, value-equal data models in a single line.',
+        tip: 'You completed this C# grand capstone! C# `record` types create immutable, value-equal data models in a single line.',
       },
       java: {
         cmd: 'public record RunSummary(int count, int best) {}',
@@ -2095,7 +2100,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: ' PlayerStats(String name, int xp) {}',
         blankOptions: ['record', 'struct', 'tuple', 'data'],
         outputQuiz: { code: 'int[] s = {12, 45, 30};\nint best = Arrays.stream(s).max().orElse(0);\nSystem.out.println(best);', answer: '45', distractors: ['12', '30', '0'] },
-        tip: 'You completed all 25 Java levels! Modern Java `record` classes (Java 16+) automatically generate constructors, accessors, `equals()`, `hashCode()`, and `toString()`.',
+        tip: 'You completed this Java grand capstone! Modern Java `record` classes (Java 16+) automatically generate constructors, accessors, `equals()`, `hashCode()`, and `toString()`.',
       },
       cpp: {
         cmd: 'struct RunSummary { std::size_t count; int best; };',
@@ -3146,7 +3151,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(1, total)) * 100)',
         blankOptions: ['max', 'min', 'len', 'abs'],
         outputQuiz: { code: 'state = {"score": 20, "streak": 2}\n# Player answers correctly (streak becomes 3, +30 pts):\nstate = {"score": state["score"] + 30, "streak": 3}\nprint(f"{state[\'score\']} pts ({state[\'streak\']}x)")', answer: '50 pts (3x)', distractors: ['30 pts (2x)', '20 pts (3x)', '60 pts (3x)'] },
-        tip: 'Congratulations on completing all 40 Python levels! You can now design clean, testable state machines, data pipelines, and game engines.',
+        tip: 'Congratulations on completing the Python game-engine capstone! You can now design clean, testable state machines, data pipelines, and game engines.',
       },
       javascript: {
         cmd: 'export function submitStep(state, ok) {\n  const streak = ok ? state.streak + 1 : 0;\n  return { ...state, streak, score: state.score + streak * 10 };\n}',
@@ -3157,7 +3162,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(1, total)) * 100);',
         blankOptions: ['max', 'min', 'floor', 'trunc'],
         outputQuiz: { code: 'const s0 = { score: 10, streak: 1 };\nconst next = (s, ok) => ({ score: s.score + (ok ? (s.streak + 1) * 10 : 0), streak: ok ? s.streak + 1 : 0 });\nconsole.log(next(s0, true).score);', answer: '30', distractors: ['20', '10', '40'] },
-        tip: 'Congratulations on completing all 40 JavaScript levels! You have mastered the exact architecture powering LearningHub.',
+        tip: 'Congratulations on completing the JavaScript game-engine capstone! You have mastered the exact architecture powering LearningHub.',
       },
       'html-css': {
         cmd: '<section class="game-shell" aria-live="polite">\n  <progress value="40" max="40"></progress>\n</section>',
@@ -3168,7 +3173,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '="polite">',
         blankOptions: ['aria-live', 'data-live', 'role-live', 'css-live'],
         outputQuiz: { code: '<progress value="40" max="40">100%</progress>', answer: 'Renders a native accessible progress bar at 100% completion (40 of 40)', distractors: ['Throws an error', 'Renders at 0%', 'Hides the page'] },
-        tip: 'Congratulations on completing all 40 HTML & CSS levels! You can now build accessible, responsive, design-token-driven web interfaces.',
+        tip: 'Congratulations on completing the HTML & CSS game-engine capstone! You can now build accessible, responsive, design-token-driven web interfaces.',
       },
       csharp: {
         cmd: 'public GameState Apply(GameState s, bool ok) {\n  int streak = ok ? s.Streak + 1 : 0;\n  return s with { Streak = streak, Score = s.Score + streak * 10 };\n}',
@@ -3179,7 +3184,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(1, total));',
         blankOptions: ['Max', 'Min', 'Abs', 'Clamp'],
         outputQuiz: { code: 'record State(int Score, int Streak);\nvar s = new State(20, 2);\nvar next = s with { Streak = 3, Score = s.Score + 30 };\nConsole.WriteLine($"{next.Score}:{next.Streak}");', answer: '50:3', distractors: ['20:2', '30:3', '50:2'] },
-        tip: 'Congratulations on completing all 40 C# levels! Combining immutable records, LINQ, async Tasks, and unit tests gives you professional .NET mastery.',
+        tip: 'Congratulations on completing the C# game-engine capstone! Combining immutable records, LINQ, async Tasks, and unit tests gives you professional .NET mastery.',
       },
       java: {
         cmd: 'public GameState apply(GameState s, boolean ok) {\n  int streak = ok ? s.streak() + 1 : 0;\n  return new GameState(s.score() + streak * 10, streak);\n}',
@@ -3190,7 +3195,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(1, total));',
         blankOptions: ['max', 'min', 'abs', 'floor'],
         outputQuiz: { code: 'record State(int score, int streak) {}\nState s = new State(40, 3);\nState next = new State(s.score() + 40, s.streak() + 1);\nSystem.out.println(next.score() + "/" + next.streak());', answer: '80/4', distractors: ['40/3', '40/4', '80/3'] },
-        tip: 'Congratulations on completing all 40 Java levels! You now combine records, Streams, Collections, and JUnit testing with confidence.',
+        tip: 'Congratulations on completing the Java game-engine capstone! You now combine records, Streams, Collections, and JUnit testing with confidence.',
       },
       cpp: {
         cmd: 'GameState apply(const GameState& s, bool ok) noexcept {\n  int streak = ok ? s.streak + 1 : 0;\n  return {s.score + streak * 10, streak};\n}',
@@ -3201,7 +3206,7 @@ export const CODE_CURRICULUM_TOPICS = Object.freeze([
         blankAfter: '(1, total);',
         blankOptions: ['max', 'min', 'abs', 'clamp'],
         outputQuiz: { code: 'struct State { int score; int streak; };\nState s{30, 2};\nState next{s.score + (s.streak + 1) * 10, s.streak + 1};\nstd::cout << next.score << ":" << next.streak;', answer: '60:3', distractors: ['30:2', '40:3', '60:2'] },
-        tip: 'Congratulations on completing all 40 C++ levels! You have mastered modern value semantics, STL containers, algorithms, and type safety.',
+        tip: 'Congratulations on completing the C++ game-engine capstone! You have mastered modern value semantics, STL containers, algorithms, and type safety.',
       },
     },
   },
@@ -3235,7 +3240,9 @@ export function buildCodeLogicLesson(topicDef, codeLangId = 'python') {
   // Build 4-pair concept matching from current & nearby levels in the chosen language
   const prevTopic = CODE_CURRICULUM_TOPICS[Math.max(0, lvl - 2)];
   const nextTopic = CODE_CURRICULUM_TOPICS[Math.min(CODE_CURRICULUM_TOPICS.length - 1, lvl)];
-  const fourthTopic = lvl === 1 ? nextTopic : prevTopic;
+  // `pairTopic` is set by the curriculum composer so re-sequenced courses still compare against the
+  // level the learner just met instead of whatever sits at index `lvl - 2` of the legacy list.
+  const fourthTopic = topicDef.pairTopic ?? (lvl === 1 ? nextTopic : prevTopic);
   const fourthLangData = fourthTopic.byLang[safeLang] ?? fourthTopic.byLang.python;
   const pairs = [
     { left: langData.cmd.replace(/\n\s*/g, ' '), right: topicDef.title },

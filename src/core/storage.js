@@ -17,6 +17,7 @@ export const STORAGE_KEYS = Object.freeze({
   preferences: 'learninghub.v2.preferences',
   learnedWords: 'learninghub.v3.learnedWords',
   learningPath: 'learninghub.v1.learningPath',
+  learningPathBackup: 'learninghub.v1.learningPath.backup',
 });
 
 /** An in-memory stand-in used by tests and as the fallback when storage is blocked. */
