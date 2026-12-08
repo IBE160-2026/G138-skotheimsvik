@@ -22,7 +22,7 @@ Fire oppgraderinger (tidsboks på 28 minutter): (1) nettleserens Back-knapp fra 
 - **UI:** `views.js`, `app.js`, `lp-teach.js` (teach-kort) og ny CSS i `styles.css` for liv, teach-kort, Morse og tema. `index.html` `?v=20261208a`.
 - **Tester:** `npm test` = 133 av 133 grønne (var 130). Oppdatert de to gamle «80 levels»-testene i `tests/trainers.test.js`, nye tester for liv, migrering og Morse; `tests/curriculum.test.js` (18) og `tests/morse.test.js` (14) er nye.
 - **Nettleser-sjekk (kort):** hub med Morse-kort (0/35, 5/5 liv), Morse-visning (livspille, 54 tegn i tabellen, innstillinger, tema/bakgrunn) og lesson-runner med teach-kort + 5 hjerter lastet uten sidefeil eller konsollfeil.
-- **Commits:** koden er ikke committet (kun denne loggen); `.data/leaderboard.json` og `.data/preferences.json` var endret før økten og er ikke berørt.
+- **Publisering 2026-12-08 kl. 22:49 — S3lDan1PS:** På brukerens forespørsel om push til GitHub ble de 33 kode- og testfilene samlet i `a9b761c` for `origin/main`. Før push ble alle 133 tester kjørt på nytt og bestått. De lokale endringene i `.data/leaderboard.json` og `.data/preferences.json` ble ikke inkludert.
 
 ### Åpne punkter
 - Språkkursene (vokabular og oversettelser for alle 12 språk) er ikke gjennomgått av morsmålsbrukere.
