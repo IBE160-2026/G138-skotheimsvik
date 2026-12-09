@@ -320,21 +320,34 @@ function meter(done, total) {
  * 1. Daily Drills (12 daily competitive brain challenges)
  * 2. Learning Path (Long-term progressive gamemodes, starting with Language Learning)
  */
-function renderMainModeMenu({ activeMode = 'daily-drills', onDailyDrills, onLearningPath }) {
+function renderMainModeMenu({
+  activeMode = 'daily-drills',
+  onDailyDrills,
+  onLearningPath,
+  locked = false,
+}) {
   return el(
     'div',
-    { class: 'mode-hub-menu', role: 'tablist', 'aria-label': 'Choose game mode section' },
+    {
+      class: `mode-hub-menu${locked ? ' is-auth-locked' : ''}`,
+      role: 'tablist',
+      'aria-label': 'Choose game mode section',
+    },
     [
       el(
         'button',
         {
           type: 'button',
           role: 'tab',
+          disabled: locked ? true : undefined,
+          'aria-disabled': locked ? 'true' : undefined,
           'aria-selected': activeMode === 'daily-drills' ? 'true' : 'false',
           class: `mode-hub-tab${activeMode === 'daily-drills' ? ' is-active' : ''}`,
-          onClick: () => {
-            if (activeMode !== 'daily-drills' && onDailyDrills) onDailyDrills();
-          },
+          onClick: locked
+            ? null
+            : () => {
+                if (activeMode !== 'daily-drills' && onDailyDrills) onDailyDrills();
+              },
         },
         [
           el('span', { class: 'mode-hub-tab-title', text: '⚡ Daily Drills' }),
@@ -349,11 +362,16 @@ function renderMainModeMenu({ activeMode = 'daily-drills', onDailyDrills, onLear
         {
           type: 'button',
           role: 'tab',
+          disabled: locked ? true : undefined,
+          'aria-disabled': locked ? 'true' : undefined,
           'aria-selected': activeMode === 'learning-path' ? 'true' : 'false',
           class: `mode-hub-tab${activeMode === 'learning-path' ? ' is-active' : ''}`,
-          onClick: () => {
-            if (activeMode !== 'learning-path' && onLearningPath) onLearningPath();
-          },
+          title: locked ? 'Sign in with GitHub to unlock Learning Path' : undefined,
+          onClick: locked
+            ? null
+            : () => {
+                if (activeMode !== 'learning-path' && onLearningPath) onLearningPath();
+              },
         },
         [
           el('span', { class: 'mode-hub-tab-title', text: '🌱 Learning Path' }),
@@ -384,21 +402,23 @@ export function categoriesView({
 }) {
   let allTotal = 0;
   let allSpent = 0;
+  const isLocked = !user?.login;
 
-  const orderedCategories = preferences
-    ? preferences.sortCategories(categories, user)
-    : categories;
-  const favoritesList = preferences ? preferences.getFavorites(user) : [];
+  const orderedCategories =
+    !isLocked && preferences ? preferences.sortCategories(categories, user) : categories;
+  const favoritesList = !isLocked && preferences ? preferences.getFavorites(user) : [];
 
   const cards = orderedCategories.map((category) => {
     const isWordRush = category.id === 'word-rush';
     const trainers = registry.trainersIn(category.id);
     const total = trainers.reduce((sum, trainer) => sum + variantsFor(trainer).length, 0);
-    const spent = trainers.reduce(
-      (sum, trainer) => sum + progress.spentVariants(trainer.id, today).length,
-      0,
-    );
-    const isCompleted = total > 0 && spent >= total;
+    const spent = isLocked
+      ? 0
+      : trainers.reduce(
+          (sum, trainer) => sum + progress.spentVariants(trainer.id, today).length,
+          0,
+        );
+    const isCompleted = !isLocked && total > 0 && spent >= total;
     const hasPractice = trainers.some((trainer) => !trainer.noPractice);
 
     allTotal += total;
@@ -413,7 +433,7 @@ export function categoriesView({
     return el(
       'article',
       {
-        class: `card category-card${isWordRush ? ' category-card-word-rush' : ''}${isFav ? ' category-card-favorite' : ''}`,
+        class: `card category-card${isWordRush ? ' category-card-word-rush' : ''}${isFav ? ' category-card-favorite' : ''}${isLocked ? ' is-auth-locked' : ''}`,
       },
       [
         el('div', { class: 'category-card-top' }, [
@@ -428,21 +448,21 @@ export function categoriesView({
                   el('button', {
                     type: 'button',
                     class: 'fav-order-btn',
-                    disabled: favIndex === 0,
+                    disabled: isLocked || favIndex === 0,
                     title: 'Move earlier in favorites',
                     'aria-label': `Move ${category.name} earlier in favorites`,
                     text: '↑',
-                    onClick: () => onMoveFavorite(category.id, -1),
+                    onClick: isLocked ? null : () => onMoveFavorite(category.id, -1),
                   }),
                   el('span', { class: 'fav-rank-badge', text: `#${favIndex + 1}` }),
                   el('button', {
                     type: 'button',
                     class: 'fav-order-btn',
-                    disabled: favIndex === favoritesList.length - 1,
+                    disabled: isLocked || favIndex === favoritesList.length - 1,
                     title: 'Move later in favorites',
                     'aria-label': `Move ${category.name} later in favorites`,
                     text: '↓',
-                    onClick: () => onMoveFavorite(category.id, 1),
+                    onClick: isLocked ? null : () => onMoveFavorite(category.id, 1),
                   }),
                 ])
               : isFav
@@ -453,13 +473,19 @@ export function categoriesView({
                   'button',
                   {
                     type: 'button',
+                    disabled: isLocked ? true : undefined,
+                    'aria-disabled': isLocked ? 'true' : undefined,
                     class: `fav-toggle-btn${isFav ? ' is-favorited' : ''}`,
                     'aria-pressed': String(isFav),
-                    title: isFav ? 'Remove from favorites' : 'Favorite gamemode (pins to top)',
+                    title: isLocked
+                      ? 'Sign in with GitHub to favorite gamemodes'
+                      : isFav
+                        ? 'Remove from favorites'
+                        : 'Favorite gamemode (pins to top)',
                     'aria-label': isFav
                       ? `Remove ${category.name} from favorites`
                       : `Favorite ${category.name}`,
-                    onClick: () => onToggleFavorite(category.id),
+                    onClick: isLocked ? null : () => onToggleFavorite(category.id),
                   },
                   [
                     el('span', {
@@ -472,11 +498,13 @@ export function categoriesView({
               : null,
             el('span', {
               class: 'remaining-pill',
-              text: isCompleted
-                ? 'Completed'
-                : total === 1
-                  ? `${spent} / 1 attempt`
-                  : `${total - spent} / ${total} open`,
+              text: isLocked
+                ? 'Locked'
+                : isCompleted
+                  ? 'Completed'
+                  : total === 1
+                    ? `${spent} / 1 attempt`
+                    : `${total - spent} / ${total} open`,
             }),
           ]),
         ]),
@@ -497,11 +525,15 @@ export function categoriesView({
                       'button',
                       {
                         type: 'button',
-                        class: `reaction-btn reaction-like${reaction.userVote === 'like' ? ' is-active' : ''}`,
-                        'aria-pressed': String(reaction.userVote === 'like'),
-                        title: 'Upvote this gamemode (1 vote per user)',
+                        disabled: isLocked ? true : undefined,
+                        'aria-disabled': isLocked ? 'true' : undefined,
+                        class: `reaction-btn reaction-like${!isLocked && reaction.userVote === 'like' ? ' is-active' : ''}`,
+                        'aria-pressed': String(!isLocked && reaction.userVote === 'like'),
+                        title: isLocked
+                          ? 'Sign in with GitHub to vote'
+                          : 'Upvote this gamemode (1 vote per user)',
                         'aria-label': `Like ${category.name} (${reaction.likes})`,
-                        onClick: () => onVote(category.id, 'like'),
+                        onClick: isLocked ? null : () => onVote(category.id, 'like'),
                       },
                       [
                         el('span', {
@@ -516,11 +548,15 @@ export function categoriesView({
                       'button',
                       {
                         type: 'button',
-                        class: `reaction-btn reaction-dislike${reaction.userVote === 'dislike' ? ' is-active' : ''}`,
-                        'aria-pressed': String(reaction.userVote === 'dislike'),
-                        title: 'Downvote this gamemode (1 vote per user)',
+                        disabled: isLocked ? true : undefined,
+                        'aria-disabled': isLocked ? 'true' : undefined,
+                        class: `reaction-btn reaction-dislike${!isLocked && reaction.userVote === 'dislike' ? ' is-active' : ''}`,
+                        'aria-pressed': String(!isLocked && reaction.userVote === 'dislike'),
+                        title: isLocked
+                          ? 'Sign in with GitHub to vote'
+                          : 'Downvote this gamemode (1 vote per user)',
                         'aria-label': `Dislike ${category.name} (${reaction.dislikes})`,
-                        onClick: () => onVote(category.id, 'dislike'),
+                        onClick: isLocked ? null : () => onVote(category.id, 'dislike'),
                       },
                       [
                         el('span', {
@@ -545,20 +581,45 @@ export function categoriesView({
           el('button', {
             type: 'button',
             class: 'primary',
-            text: `Open ${category.name}`,
-            onClick: () => onCategory(category.id),
+            disabled: isLocked ? true : undefined,
+            'aria-disabled': isLocked ? 'true' : undefined,
+            title: isLocked ? 'Sign in with GitHub to play' : undefined,
+            text: isLocked ? `🔒 Sign in to open ${category.name}` : `Open ${category.name}`,
+            onClick: isLocked ? null : () => onCategory(category.id),
           }),
         ]),
       ],
     );
   });
 
-  return el('section', {}, [
+  return el('section', { class: isLocked ? 'home-auth-locked' : undefined }, [
     renderMainModeMenu({
       activeMode: 'daily-drills',
       onDailyDrills: null,
       onLearningPath: onOpenLearningPath,
+      locked: isLocked,
     }),
+
+    isLocked
+      ? el(
+          'div',
+          {
+            class: 'auth-lock-banner',
+            role: 'status',
+            'aria-live': 'polite',
+          },
+          [
+            el('span', { class: 'auth-lock-icon', 'aria-hidden': 'true', text: '🔒' }),
+            el('div', { class: 'auth-lock-copy' }, [
+              el('strong', { text: 'GitHub Sign-In Required' }),
+              el('p', {
+                class: 'muted small',
+                text: 'Sign in with your GitHub account in the top bar to unlock Daily Drills, Learning Path courses, Leaderboards, and cloud-saved progress.',
+              }),
+            ]),
+          ],
+        )
+      : null,
 
     el('div', { class: 'hero' }, [
       el('div', { class: 'hero-text' }, [

@@ -346,12 +346,17 @@ test('routes are validated: unknown names and malformed parameters are rejected'
   assert.equal(parseRoute({ name: 'constructor' }), null);
   assert.notEqual(routeKey(route.trainer), routeKey({ name: 'trainer', trainerId: 'word-chain' }));
   assert.equal(routeRequiresAuth(route.trainer), true);
-  assert.equal(routeRequiresAuth(route.mode), false, 'Learning Path pages are open without sign-in');
+  assert.equal(routeRequiresAuth(route.hub), true, 'Learning Path hub requires GitHub sign-in');
+  assert.equal(routeRequiresAuth(route.mode), true, 'Learning Path modes require GitHub sign-in');
+  assert.equal(routeRequiresAuth({ name: 'language-learning' }), true, 'Language Learning requires GitHub sign-in');
+  assert.equal(routeRequiresAuth(route.home), false, 'Only the homepage / Daily Drills view is visible before sign-in');
   assert.equal(parseEntry({ route: route.home, prev: null }), null, 'entries not created by the app are ignored');
 });
 
 test('the OAuth round-trip values map to routes', () => {
   assert.deepEqual(routeFromNext('learning-path'), route.hub);
+  assert.deepEqual(routeFromNext('language-learning'), { name: 'language-learning' });
+  assert.deepEqual(routeFromNext('learning-path-mode:world-history'), route.mode);
   assert.deepEqual(routeFromNext('trainer:word-rush'), route.trainer);
   assert.deepEqual(routeFromNext(''), route.home);
   assert.equal(routeFromNext('trainer:../x'), null);

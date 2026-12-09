@@ -83,13 +83,14 @@ function cleanEntry(entry) {
 }
 
 /**
- * @param {{storage: object, fetchImpl?: typeof fetch, onServerToday?: (iso: string) => void, preferences?: object}} options
+ * @param {{storage: object, fetchImpl?: typeof fetch, onServerToday?: (iso: string) => void, preferences?: object, learningPath?: object}} options
  */
 export function createLeaderboardStore({
   storage,
   fetchImpl = globalThis.fetch,
   onServerToday = null,
   preferences = null,
+  learningPath = null,
 }) {
   // Stored shape: { entries: Array<{login, avatarUrl, puzzleDate, trainerId, variantKey, score, elapsedMs, categoryLabel, letter}>, lastSyncedAt?: number|null, lastSyncedWindowIndex?: number|null, serverToday?: string|null }
   let state = storage.read(STORAGE_KEYS.leaderboard, {
@@ -223,7 +224,13 @@ export function createLeaderboardStore({
         Boolean(localPrefs) &&
         (Object.keys(localPrefs.favoritesByUser ?? {}).length > 0 ||
           Object.keys(localPrefs.votesByCategory ?? {}).length > 0);
-      const shouldPost = hasLocal || hasPrefs;
+      const localLearningPath =
+        typeof learningPath?.getAllUsersState === 'function'
+          ? learningPath.getAllUsersState()
+          : null;
+      const hasLearningPath =
+        Boolean(localLearningPath) && Object.keys(localLearningPath).length > 0;
+      const shouldPost = hasLocal || hasPrefs || hasLearningPath;
       const response = await fetchImpl('/api/leaderboard', {
         method: shouldPost ? 'POST' : 'GET',
         cache: 'no-store',
@@ -234,6 +241,7 @@ export function createLeaderboardStore({
           ? JSON.stringify({
               entries: state.entries,
               ...(hasPrefs ? { preferences: localPrefs } : {}),
+              ...(hasLearningPath ? { learningPathByUser: localLearningPath } : {}),
             })
           : undefined,
       });
@@ -247,6 +255,12 @@ export function createLeaderboardStore({
       }
       if (data?.preferences && typeof preferences?.mergeRemotePreferences === 'function') {
         preferences.mergeRemotePreferences(data.preferences);
+      }
+      if (
+        data?.learningPathByUser &&
+        typeof learningPath?.mergeRemoteLearningPath === 'function'
+      ) {
+        learningPath.mergeRemoteLearningPath(data.learningPathByUser);
       }
       persist();
       if (Array.isArray(data?.entries)) {
@@ -333,6 +347,10 @@ export function createLeaderboardStore({
     if (sync && typeof fetchImpl === 'function') {
       const localPrefs =
         typeof preferences?.getState === 'function' ? preferences.getState() : undefined;
+      const localLearningPath =
+        typeof learningPath?.getAllUsersState === 'function'
+          ? learningPath.getAllUsersState()
+          : undefined;
       fetchImpl('/api/leaderboard', {
         method: 'POST',
         cache: 'no-store',
@@ -341,6 +359,9 @@ export function createLeaderboardStore({
           entry: record,
           entries: state.entries,
           ...(localPrefs ? { preferences: localPrefs } : {}),
+          ...(localLearningPath && Object.keys(localLearningPath).length > 0
+            ? { learningPathByUser: localLearningPath }
+            : {}),
         }),
       })
         .then((r) => (r?.ok ? r.json() : null))
@@ -354,6 +375,12 @@ export function createLeaderboardStore({
           }
           if (data?.preferences && typeof preferences?.mergeRemotePreferences === 'function') {
             preferences.mergeRemotePreferences(data.preferences);
+          }
+          if (
+            data?.learningPathByUser &&
+            typeof learningPath?.mergeRemoteLearningPath === 'function'
+          ) {
+            learningPath.mergeRemoteLearningPath(data.learningPathByUser);
           }
           persist();
           if (Array.isArray(data?.entries)) {

@@ -5355,3 +5355,61 @@ body[data-lp-theme='morse'] {
   }
 }
 
+/* ============================================================== 19. GitHub Authentication Gate (Locked State) */
+
+.auth-lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.2rem;
+  margin-bottom: var(--sp-4);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+}
+
+.auth-lock-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.auth-lock-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.auth-lock-copy strong {
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.auth-lock-copy p {
+  margin: 0;
+}
+
+body.is-auth-locked [data-route],
+body.is-auth-locked #theme-toggle,
+body.is-auth-locked #mobile-menu-toggle,
+body.is-auth-locked #clear-progress,
+.mode-hub-menu.is-auth-locked .mode-hub-tab,
+.category-card.is-auth-locked button {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.category-card.is-auth-locked {
+  opacity: 0.78;
+}
+
+body.is-auth-locked .sign-in-top-btn {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-2);
+}
+
+

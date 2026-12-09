@@ -54,9 +54,11 @@ const storage = createStorage();
 const progress = createProgressStore({ storage });
 const auth = createAuthStore({ storage });
 const preferences = createPreferencesStore({ storage });
+const learningPath = createLearningPathStore({ storage, user: auth.getUser() });
 const leaderboard = createLeaderboardStore({
   storage,
   preferences,
+  learningPath,
   onServerToday: (isoDate) => {
     const prevToday = clock.today();
     clock.setServerToday(isoDate);
@@ -65,7 +67,6 @@ const leaderboard = createLeaderboardStore({
     }
   },
 });
-const learningPath = createLearningPathStore(storage);
 const nav = createNavHistory({ history: globalThis.history });
 
 let registry = null;
@@ -350,7 +351,30 @@ function redirectToGitHubLogin(nextTarget = '') {
   globalThis.location.assign(githubAuthUrl);
 }
 
+function syncAuthLockState() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const isSignedIn = auth.isAuthenticated();
+  document.body.classList.toggle('is-auth-locked', !isSignedIn);
+
+  for (const btn of document.querySelectorAll('[data-route], #theme-toggle, #mobile-menu-toggle, #clear-progress')) {
+    btn.disabled = !isSignedIn;
+    if (!isSignedIn) {
+      btn.setAttribute('aria-disabled', 'true');
+    } else {
+      btn.removeAttribute('aria-disabled');
+    }
+  }
+
+  if (!isSignedIn) {
+    const navEl = document.querySelector('.app-nav');
+    const mobileMenuToggle = document.querySelector('#mobile-menu-toggle');
+    navEl?.classList.remove('is-menu-open');
+    mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+  }
+}
+
 function renderUserBadge() {
+  syncAuthLockState();
   if (!userBadgeSlot) return;
   const user = auth.getUser();
   if (!user) {
@@ -413,6 +437,7 @@ function renderUserBadge() {
           onClick: () => {
             guardNavigation(() => {
               auth.logout();
+              learningPath.setUser(null, { sync: false });
               renderUserBadge();
               goHome();
             });
@@ -559,227 +584,237 @@ function goHome() {
 }
 
 function goLearningPath() {
-  trackPage({ name: 'learning-path' });
-  activeLearningLesson = false;
-  updateNavActiveState('learning-path');
-  syncViewportPathTheme(null);
-  const renderLearningPathHub = () => {
+  requireAuth(() => {
+    trackPage({ name: 'learning-path' });
+    activeLearningLesson = false;
+    updateNavActiveState('learning-path');
     syncViewportPathTheme(null);
-    show(
-      learningPathHubView({
-        today: clock.today(),
-        learningPath,
-        user: auth.getUser(),
-        preferences,
-        onSwitchToDailyDrills: goHome,
-        onOpenLanguageLearning: goLanguageLearning,
-        onOpenMode: (modeId) => {
-          if (modeId === 'language-learning') goLanguageLearning();
-          else goLearningPathMode(modeId);
-        },
-        onToggleFavorite: (modeId) => {
-          requireAuth(() => {
-            preferences.toggleFavorite(auth.getUser(), modeId);
+    const renderLearningPathHub = () => {
+      syncViewportPathTheme(null);
+      show(
+        learningPathHubView({
+          today: clock.today(),
+          learningPath,
+          user: auth.getUser(),
+          preferences,
+          onSwitchToDailyDrills: goHome,
+          onOpenLanguageLearning: goLanguageLearning,
+          onOpenMode: (modeId) => {
+            if (modeId === 'language-learning') goLanguageLearning();
+            else goLearningPathMode(modeId);
+          },
+          onToggleFavorite: (modeId) => {
+            requireAuth(() => {
+              preferences.toggleFavorite(auth.getUser(), modeId);
+              goLearningPath();
+            }, 'learning-path');
+          },
+          onMoveFavorite: (modeId, delta) => {
+            requireAuth(() => {
+              preferences.moveFavorite(auth.getUser(), modeId, delta);
+              goLearningPath();
+            }, 'learning-path');
+          },
+          onVote: (modeId, voteType) => {
+            requireAuth(() => {
+              preferences.vote(auth.getUser(), modeId, voteType);
+              goLearningPath();
+            }, 'learning-path');
+          },
+          onToggleModeTheme: (modeId) => {
+            learningPath.toggleModeTheme(modeId);
             goLearningPath();
-          }, 'learning-path');
-        },
-        onMoveFavorite: (modeId, delta) => {
-          requireAuth(() => {
-            preferences.moveFavorite(auth.getUser(), modeId, delta);
-            goLearningPath();
-          }, 'learning-path');
-        },
-        onVote: (modeId, voteType) => {
-          requireAuth(() => {
-            preferences.vote(auth.getUser(), modeId, voteType);
-            goLearningPath();
-          }, 'learning-path');
-        },
-        onToggleModeTheme: (modeId) => {
-          learningPath.toggleModeTheme(modeId);
-          goLearningPath();
-        },
-        onDismissMigrationNotice: dismissMigrationNotice,
-      }),
-    );
-  };
-  currentViewRefresh = renderLearningPathHub;
-  renderLearningPathHub();
+          },
+          onDismissMigrationNotice: dismissMigrationNotice,
+        }),
+      );
+    };
+    currentViewRefresh = renderLearningPathHub;
+    renderLearningPathHub();
+  }, 'learning-path');
 }
 
 function goLearningPathMode(modeId) {
-  trackPage({ name: 'learning-path-mode', modeId });
-  activeLearningLesson = false;
-  updateNavActiveState('learning-path');
-  const renderMode = () => {
-    syncViewportPathTheme(modeId);
-    show(
-      learningPathModeView({
-        modeId,
-        today: clock.today(),
-        learningPath,
-        user: auth.getUser(),
-        preferences,
-        adminUnlocked: isAdminMode(),
-        onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
-        onSwitchCodeLanguage: (codeLangId) => {
-          learningPath.setActiveCodeLanguage(codeLangId);
-          goLearningPathMode(modeId);
-        },
-        onStartModeLesson: (mId, trackId, lessonId) =>
-          startModeLesson(mId, trackId, lessonId),
-        onToggleTheme: (mId) => {
-          learningPath.toggleModeTheme(mId || modeId);
-          goLearningPathMode(modeId);
-        },
-        onToggleFavorite: (mId) => {
-          requireAuth(() => {
-            preferences.toggleFavorite(auth.getUser(), mId || modeId);
+  requireAuth(() => {
+    trackPage({ name: 'learning-path-mode', modeId });
+    activeLearningLesson = false;
+    updateNavActiveState('learning-path');
+    const renderMode = () => {
+      syncViewportPathTheme(modeId);
+      show(
+        learningPathModeView({
+          modeId,
+          today: clock.today(),
+          learningPath,
+          user: auth.getUser(),
+          preferences,
+          adminUnlocked: isAdminMode(),
+          onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
+          onSwitchCodeLanguage: (codeLangId) => {
+            learningPath.setActiveCodeLanguage(codeLangId);
             goLearningPathMode(modeId);
-          }, 'learning-path');
-        },
-        onDismissMigrationNotice: dismissMigrationNotice,
-      }),
-    );
-  };
-  currentViewRefresh = renderMode;
-  renderMode();
+          },
+          onStartModeLesson: (mId, trackId, lessonId) =>
+            startModeLesson(mId, trackId, lessonId),
+          onToggleTheme: (mId) => {
+            learningPath.toggleModeTheme(mId || modeId);
+            goLearningPathMode(modeId);
+          },
+          onToggleFavorite: (mId) => {
+            requireAuth(() => {
+              preferences.toggleFavorite(auth.getUser(), mId || modeId);
+              goLearningPathMode(modeId);
+            }, `learning-path-mode:${modeId}`);
+          },
+          onDismissMigrationNotice: dismissMigrationNotice,
+        }),
+      );
+    };
+    currentViewRefresh = renderMode;
+    renderMode();
+  }, `learning-path-mode:${modeId}`);
 }
 
 function startModeLesson(modeId, trackId, lessonId) {
-  const run = prepareLessonRun(modeId, trackId, lessonId, () => goLearningPathMode(modeId));
-  if (!run) return;
-  const course = learningPath.getModeCourse(modeId, trackId);
-  const lesson = learningPath.getModeLessonById(modeId, lessonId, trackId);
-  if (!course || !lesson) {
-    goLearningPathMode(modeId);
-    return;
-  }
-  activeLearningLesson = true;
-  currentViewRefresh = null;
-  if (roundView) {
-    roundView.stop();
-    roundView = null;
-  }
-  const exitLesson = () => {
-    activeLearningLesson = false;
-    goLearningPathMode(modeId);
-  };
-  leaveActiveLesson = exitLesson;
-  syncViewportPathTheme(modeId, lesson);
-  mountLearningPathLesson(main, {
-    course,
-    lesson,
-    learningPath,
-    announce,
-    lives: run.lives,
-    practiceNote: run.practiceNote,
-    onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
-    onComplete: ({ correctCount, totalCount, heartsLeft }) => {
-      activeLearningLesson = false;
-      learningPath.recordModeLessonCompletion({
-        modeId,
-        trackId,
-        lessonId,
-        todayIso: clock.today(),
-        correctCount,
-        totalCount,
-        heartsLeft,
-      });
+  requireAuth(() => {
+    const run = prepareLessonRun(modeId, trackId, lessonId, () => goLearningPathMode(modeId));
+    if (!run) return;
+    const course = learningPath.getModeCourse(modeId, trackId);
+    const lesson = learningPath.getModeLessonById(modeId, lessonId, trackId);
+    if (!course || !lesson) {
       goLearningPathMode(modeId);
-    },
-    onAbandon: exitLesson,
-  });
-  main.focus?.();
+      return;
+    }
+    activeLearningLesson = true;
+    currentViewRefresh = null;
+    if (roundView) {
+      roundView.stop();
+      roundView = null;
+    }
+    const exitLesson = () => {
+      activeLearningLesson = false;
+      goLearningPathMode(modeId);
+    };
+    leaveActiveLesson = exitLesson;
+    syncViewportPathTheme(modeId, lesson);
+    mountLearningPathLesson(main, {
+      course,
+      lesson,
+      learningPath,
+      announce,
+      lives: run.lives,
+      practiceNote: run.practiceNote,
+      onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
+      onComplete: ({ correctCount, totalCount, heartsLeft }) => {
+        activeLearningLesson = false;
+        learningPath.recordModeLessonCompletion({
+          modeId,
+          trackId,
+          lessonId,
+          todayIso: clock.today(),
+          correctCount,
+          totalCount,
+          heartsLeft,
+        });
+        goLearningPathMode(modeId);
+      },
+      onAbandon: exitLesson,
+    });
+    main.focus?.();
+  }, `learning-path-mode:${modeId}`);
 }
 
 function goLanguageLearning() {
-  trackPage({ name: 'language-learning' });
-  activeLearningLesson = false;
-  updateNavActiveState('learning-path');
-  const renderLanguageLearning = () => {
-    syncViewportPathTheme('language-learning');
-    show(
-      learningPathView({
-        today: clock.today(),
-        learningPath,
-        user: auth.getUser(),
-        preferences,
-        adminUnlocked: isAdminMode(),
-        onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
-        onSwitchSourceLanguage: (sourceLangId) => {
-          learningPath.setSourceLanguage(sourceLangId);
-          goLanguageLearning();
-        },
-        onSwitchLanguage: (langId) => {
-          learningPath.setActiveLanguage(langId);
-          goLanguageLearning();
-        },
-        onStartLesson: (langId, lessonId) => startLearningPathLesson(langId, lessonId),
-        onToggleTheme: () => {
-          learningPath.toggleModeTheme('language-learning');
-          goLanguageLearning();
-        },
-        onToggleFavorite: (mId) => {
-          requireAuth(() => {
-            preferences.toggleFavorite(auth.getUser(), mId || 'language-learning');
+  requireAuth(() => {
+    trackPage({ name: 'language-learning' });
+    activeLearningLesson = false;
+    updateNavActiveState('learning-path');
+    const renderLanguageLearning = () => {
+      syncViewportPathTheme('language-learning');
+      show(
+        learningPathView({
+          today: clock.today(),
+          learningPath,
+          user: auth.getUser(),
+          preferences,
+          adminUnlocked: isAdminMode(),
+          onBackToModes: () => goUp({ name: 'learning-path' }, goLearningPath),
+          onSwitchSourceLanguage: (sourceLangId) => {
+            learningPath.setSourceLanguage(sourceLangId);
             goLanguageLearning();
-          }, 'learning-path');
-        },
-        onDismissMigrationNotice: dismissMigrationNotice,
-      }),
-    );
-  };
-  currentViewRefresh = renderLanguageLearning;
-  renderLanguageLearning();
+          },
+          onSwitchLanguage: (langId) => {
+            learningPath.setActiveLanguage(langId);
+            goLanguageLearning();
+          },
+          onStartLesson: (langId, lessonId) => startLearningPathLesson(langId, lessonId),
+          onToggleTheme: () => {
+            learningPath.toggleModeTheme('language-learning');
+            goLanguageLearning();
+          },
+          onToggleFavorite: (mId) => {
+            requireAuth(() => {
+              preferences.toggleFavorite(auth.getUser(), mId || 'language-learning');
+              goLanguageLearning();
+            }, 'language-learning');
+          },
+          onDismissMigrationNotice: dismissMigrationNotice,
+        }),
+      );
+    };
+    currentViewRefresh = renderLanguageLearning;
+    renderLanguageLearning();
+  }, 'language-learning');
 }
 
 function startLearningPathLesson(langId, lessonId) {
-  const run = prepareLessonRun('language-learning', langId, lessonId, goLanguageLearning);
-  if (!run) return;
-  const sourceLang = learningPath.getSourceLanguageId();
-  const course = learningPath.getCourse(langId, sourceLang);
-  const lesson = learningPath.getLessonById(langId, lessonId, sourceLang);
-  if (!course || !lesson) {
-    goLanguageLearning();
-    return;
-  }
-  activeLearningLesson = true;
-  currentViewRefresh = null;
-  if (roundView) {
-    roundView.stop();
-    roundView = null;
-  }
-  const exitLesson = () => {
-    activeLearningLesson = false;
-    goLanguageLearning();
-  };
-  leaveActiveLesson = exitLesson;
-  syncViewportPathTheme('language-learning', lesson);
-  mountLearningPathLesson(main, {
-    course,
-    lesson,
-    learningPath,
-    announce,
-    lives: run.lives,
-    practiceNote: run.practiceNote,
-    onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
-    onComplete: ({ correctCount, totalCount, heartsLeft }) => {
-      activeLearningLesson = false;
-      learningPath.recordLessonCompletion({
-        langId,
-        sourceLang,
-        lessonId,
-        todayIso: clock.today(),
-        correctCount,
-        totalCount,
-        heartsLeft,
-      });
+  requireAuth(() => {
+    const run = prepareLessonRun('language-learning', langId, lessonId, goLanguageLearning);
+    if (!run) return;
+    const sourceLang = learningPath.getSourceLanguageId();
+    const course = learningPath.getCourse(langId, sourceLang);
+    const lesson = learningPath.getLessonById(langId, lessonId, sourceLang);
+    if (!course || !lesson) {
       goLanguageLearning();
-    },
-    onAbandon: exitLesson,
-  });
-  main.focus?.();
+      return;
+    }
+    activeLearningLesson = true;
+    currentViewRefresh = null;
+    if (roundView) {
+      roundView.stop();
+      roundView = null;
+    }
+    const exitLesson = () => {
+      activeLearningLesson = false;
+      goLanguageLearning();
+    };
+    leaveActiveLesson = exitLesson;
+    syncViewportPathTheme('language-learning', lesson);
+    mountLearningPathLesson(main, {
+      course,
+      lesson,
+      learningPath,
+      announce,
+      lives: run.lives,
+      practiceNote: run.practiceNote,
+      onThemeToggle: (mId, les) => syncViewportPathTheme(mId, les),
+      onComplete: ({ correctCount, totalCount, heartsLeft }) => {
+        activeLearningLesson = false;
+        learningPath.recordLessonCompletion({
+          langId,
+          sourceLang,
+          lessonId,
+          todayIso: clock.today(),
+          correctCount,
+          totalCount,
+          heartsLeft,
+        });
+        goLanguageLearning();
+      },
+      onAbandon: exitLesson,
+    });
+    main.focus?.();
+  }, 'language-learning');
 }
 
 function goCategory(categoryId) {
@@ -1165,6 +1200,7 @@ function setupChrome() {
   applyTheme(settings.theme ?? 'system');
 
   document.querySelector('#theme-toggle')?.addEventListener('click', () => {
+    if (!auth.isAuthenticated()) return;
     const current = document.documentElement.dataset.theme;
     const next = current === 'light' ? 'dark' : 'light';
     applyTheme(next);
@@ -1188,6 +1224,7 @@ function setupChrome() {
   };
 
   mobileMenuToggle?.addEventListener('click', () => {
+    if (!auth.isAuthenticated()) return;
     const isOpen = navEl?.classList.toggle('is-menu-open');
     mobileMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     mobileMenuToggle.setAttribute(
@@ -1203,6 +1240,7 @@ function setupChrome() {
   for (const button of document.querySelectorAll('[data-route]')) {
     button.addEventListener('click', () => {
       closeMobileMenu();
+      if (!auth.isAuthenticated()) return;
       const route = button.dataset.route;
       guardNavigation(() => {
         if (route === 'home') goHome();
@@ -1215,6 +1253,7 @@ function setupChrome() {
   }
 
   document.querySelector('#clear-progress')?.addEventListener('click', () => {
+    if (!auth.isAuthenticated()) return;
     if (!globalThis.confirm('Delete all your results and personal bests? This cannot be undone.')) {
       return;
     }
@@ -1267,6 +1306,7 @@ function watchRealtimeLeaderboard() {
   };
   leaderboard.subscribe(refreshIfIdle);
   preferences.subscribe?.(refreshIfIdle);
+  learningPath.subscribe?.(refreshIfIdle);
 
   const triggerRealtimeSync = () => {
     if (document.hidden || activeRound || activeLearningLesson) return;
@@ -1321,9 +1361,12 @@ async function boot() {
       nav.seed(HOME_ROUTE, { url: globalThis.location.pathname });
       try {
         await auth.completeOAuthCallback(oauthCode);
+        learningPath.setUser(auth.getUser());
       } catch (err) {
         showNotice(err.message || 'Could not complete GitHub sign-in.');
       }
+    } else {
+      learningPath.setUser(auth.getUser(), { sync: false });
     }
 
     watchRealtimeLeaderboard();

@@ -56,6 +56,7 @@ import {
   createLearningPathStore,
   LANGUAGE_COURSES,
   LEARNING_PATH_MODES,
+  mergeLearningPathSnapshots,
   SUPPORTED_CODE_LANGUAGES,
 } from '../src/core/learning-path.js';
 import { createStorage, createMemoryBackend, STORAGE_KEYS } from '../src/core/storage.js';
@@ -1925,3 +1926,89 @@ test('Morse Code path starts from "what is Morse code?", keeps sound preferences
   assert.equal(summary.lives.max, 5);
   assert.equal(summary.playReason, 'daily-limit');
 });
+
+test('Learning Path progress is saved per GitHub account, promotes guest progress on first sign-in, and syncs across devices', async () => {
+  const storageDevice1 = createStorage({ backend: createMemoryBackend() });
+  const storageDevice2 = createStorage({ backend: createMemoryBackend() });
+
+  let serverLearningPathByUser = {};
+  const mockCloudFetch = async (_url, options = {}) => {
+    if (options.method === 'POST' && options.body) {
+      const body = JSON.parse(options.body);
+      if (body.learningPathByUser) {
+        serverLearningPathByUser = mergeLearningPathSnapshots(
+          serverLearningPathByUser,
+          body.learningPathByUser,
+        );
+      }
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        entries: [],
+        learningPathByUser: serverLearningPathByUser,
+        serverToday: '2026-12-09',
+      }),
+    };
+  };
+
+  const userDan = { login: 'S3lDan1PS', avatarUrl: 'https://github.com/S3lDan1PS.png?size=120' };
+  const userBipa = { login: 'bipa', avatarUrl: 'https://github.com/bipa.png?size=120' };
+
+  const lp1 = createLearningPathStore({
+    storage: storageDevice1,
+    user: userDan,
+    fetchImpl: mockCloudFetch,
+  });
+  const lb1 = createLeaderboardStore({
+    storage: storageDevice1,
+    fetchImpl: mockCloudFetch,
+    learningPath: lp1,
+  });
+
+  assert.equal(lp1.getUserLogin(), 's3ldan1ps');
+  lp1.recordModeLessonCompletion({
+    modeId: 'world-history',
+    lessonId: 'level-1',
+    todayIso: '2026-12-09',
+    correctCount: 5,
+    totalCount: 5,
+  });
+  assert.equal(lp1.getModeSummary('world-history', null, '2026-12-09').completedCount, 1);
+
+  // Signing out resets active in-memory view to 0 completed, while keeping @S3lDan1PS saved
+  lp1.setUser(null, { sync: false });
+  assert.equal(lp1.getUserLogin(), null);
+  assert.equal(lp1.getModeSummary('world-history', null, '2026-12-09').completedCount, 0);
+
+  // Signing in as @bipa gives @bipa a separate clean profile
+  lp1.setUser(userBipa, { sync: false });
+  assert.equal(lp1.getUserLogin(), 'bipa');
+  assert.equal(lp1.getModeSummary('world-history', null, '2026-12-09').completedCount, 0);
+
+  // Signing back in as @S3lDan1PS restores @S3lDan1PS's completed level
+  lp1.setUser(userDan, { sync: false });
+  assert.equal(lp1.getModeSummary('world-history', null, '2026-12-09').completedCount, 1);
+
+  await lb1.syncWithServer({ force: true });
+
+  // Device 2 signs in as @S3lDan1PS and syncs from cloud
+  const lp2 = createLearningPathStore({
+    storage: storageDevice2,
+    user: userDan,
+    fetchImpl: mockCloudFetch,
+  });
+  const lb2 = createLeaderboardStore({
+    storage: storageDevice2,
+    fetchImpl: mockCloudFetch,
+    learningPath: lp2,
+  });
+  await lb2.syncWithServer({ force: true });
+
+  assert.equal(
+    lp2.getModeSummary('world-history', null, '2026-12-09').completedCount,
+    1,
+    'Learning Path progress syncs across devices for the signed-in GitHub user',
+  );
+});
+

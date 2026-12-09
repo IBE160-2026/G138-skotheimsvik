@@ -34,9 +34,9 @@ const PARAM_PATTERNS = Object.freeze({
 /** `auth` marks pages that need a signed-in user (mirrors `requireAuth` in app.js). */
 const ROUTES = Object.freeze({
   home: { auth: false, params: [] },
-  'learning-path': { auth: false, params: [] },
-  'learning-path-mode': { auth: false, params: ['modeId'] },
-  'language-learning': { auth: false, params: [] },
+  'learning-path': { auth: true, params: [] },
+  'learning-path-mode': { auth: true, params: ['modeId'] },
+  'language-learning': { auth: true, params: [] },
   category: { auth: true, params: ['categoryId'] },
   trainer: { auth: true, params: ['trainerId'] },
   briefing: { auth: true, params: ['trainerId', 'variantKey', 'puzzleDate'] },
@@ -95,8 +95,14 @@ export function routeRequiresAuth(route) {
 export function routeFromNext(next) {
   const value = String(next ?? '').trim();
   if (!value || value === 'home') return { ...HOME_ROUTE };
-  if (['learning-path', 'leaderboard', 'archive', 'progress'].includes(value)) {
+  if (['learning-path', 'language-learning', 'leaderboard', 'archive', 'progress'].includes(value)) {
     return { name: value };
+  }
+  if (value.startsWith('learning-path-mode:')) {
+    return parseRoute({
+      name: 'learning-path-mode',
+      modeId: value.slice('learning-path-mode:'.length),
+    });
   }
   if (value.startsWith('trainer:')) {
     return parseRoute({ name: 'trainer', trainerId: value.slice('trainer:'.length) });

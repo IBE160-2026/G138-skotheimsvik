@@ -483,12 +483,213 @@ function restartedRoot(old) {
   };
 }
 
+function normaliseLogin(user) {
+  const raw = typeof user === 'string' ? user : user?.login;
+  const clean = String(raw ?? '').trim().toLowerCase();
+  return clean || null;
+}
+
+function hydrateTrackState(rawTrack) {
+  const raw = rawTrack && typeof rawTrack === 'object' ? rawTrack : {};
+  const normalizedCompleted = {};
+  for (const [k, v] of Object.entries(raw.completedLessons ?? {})) {
+    if (v && typeof v === 'object') {
+      normalizedCompleted[normalizeLessonId(k)] = {
+        completedAt: v.completedAt ?? null,
+        bestAccuracy: Number.isFinite(Number(v.bestAccuracy)) ? Number(v.bestAccuracy) : 100,
+        crowns: Number.isFinite(Number(v.crowns)) ? Number(v.crowns) : 1,
+      };
+    }
+  }
+  return {
+    ...defaultLanguageState(),
+    xp: Number.isFinite(Number(raw.xp)) ? Number(raw.xp) : 0,
+    crowns: Number.isFinite(Number(raw.crowns)) ? Number(raw.crowns) : 0,
+    streak: Number.isFinite(Number(raw.streak)) ? Number(raw.streak) : 0,
+    lastCompletedDate: typeof raw.lastCompletedDate === 'string' ? raw.lastCompletedDate : null,
+    completedLessons: normalizedCompleted,
+    masteredWords: Array.isArray(raw.masteredWords) ? [...raw.masteredWords] : [],
+  };
+}
+
+function hydrateRootState(loaded, migrationNotice = null) {
+  const initialLanguages = {};
+  for (const lang of SUPPORTED_LANGUAGES) {
+    initialLanguages[lang.id] = hydrateTrackState(loaded?.languages?.[lang.id]);
+  }
+
+  const initialCodeTracks = {};
+  for (const codeLang of SUPPORTED_CODE_LANGUAGES) {
+    initialCodeTracks[codeLang.id] = hydrateTrackState(loaded?.codeTracks?.[codeLang.id]);
+  }
+
+  const initialHistoryTrack = hydrateTrackState(loaded?.historyTrack);
+  const initialChessTrack = hydrateTrackState(loaded?.chessTrack);
+  const initialMorseTrack = hydrateTrackState(loaded?.morseTrack);
+
+  let initialActive = LANGUAGE_BY_ID[loaded?.activeLanguage] ? loaded.activeLanguage : 'no';
+  let initialSource = LANGUAGE_BY_ID[loaded?.sourceLanguage] ? loaded.sourceLanguage : 'en';
+  if (initialSource === initialActive) {
+    initialSource = initialActive === 'en' ? 'no' : 'en';
+  }
+  const initialActiveCode = CODE_LANGUAGE_BY_ID[loaded?.activeCodeLanguage]
+    ? loaded.activeCodeLanguage
+    : 'python';
+
+  const initialModeThemes = {
+    ...DEFAULT_MODE_THEMES,
+    ...(loaded?.modeThemes && typeof loaded.modeThemes === 'object' ? loaded.modeThemes : {}),
+  };
+
+  return {
+    curriculumVersion: CURRICULUM_VERSION,
+    sourceLanguage: initialSource,
+    activeLanguage: initialActive,
+    activeCodeLanguage: initialActiveCode,
+    modeThemes: initialModeThemes,
+    languages: initialLanguages,
+    historyTrack: initialHistoryTrack,
+    chessTrack: initialChessTrack,
+    morseTrack: initialMorseTrack,
+    codeTracks: initialCodeTracks,
+    lives: normalizeLivesState(loaded?.lives),
+    morsePrefs: normalizeMorsePrefs(loaded?.morsePrefs),
+    migrationNotice: migrationNotice ?? loaded?.migrationNotice ?? null,
+    updatedAt: Number.isFinite(Number(loaded?.updatedAt)) ? Number(loaded.updatedAt) : 0,
+  };
+}
+
+function mergeTrackState(curRaw, incRaw) {
+  const cur = hydrateTrackState(curRaw);
+  const inc = hydrateTrackState(incRaw);
+  const completedLessons = { ...cur.completedLessons };
+  for (const [lessonId, incRec] of Object.entries(inc.completedLessons)) {
+    const curRec = completedLessons[lessonId];
+    if (!curRec) {
+      completedLessons[lessonId] = { ...incRec };
+    } else {
+      completedLessons[lessonId] = {
+        completedAt:
+          incRec.completedAt && (!curRec.completedAt || incRec.completedAt >= curRec.completedAt)
+            ? incRec.completedAt
+            : curRec.completedAt,
+        bestAccuracy: Math.max(curRec.bestAccuracy ?? 0, incRec.bestAccuracy ?? 0),
+        crowns: Math.max(curRec.crowns ?? 1, incRec.crowns ?? 1),
+      };
+    }
+  }
+
+  const masteredWords = [...cur.masteredWords];
+  const seenTargets = new Set(masteredWords.map((w) => w?.target).filter(Boolean));
+  for (const w of inc.masteredWords) {
+    if (w?.target && !seenTargets.has(w.target)) {
+      masteredWords.push(w);
+      seenTargets.add(w.target);
+    }
+  }
+
+  const latestDate =
+    inc.lastCompletedDate &&
+    (!cur.lastCompletedDate || inc.lastCompletedDate >= cur.lastCompletedDate)
+      ? inc.lastCompletedDate
+      : cur.lastCompletedDate;
+
+  const completedCount = Object.keys(completedLessons).length;
+  return {
+    xp: Math.max(cur.xp, inc.xp, completedCount * 25),
+    crowns: Math.max(cur.crowns, inc.crowns, completedCount),
+    streak:
+      latestDate === inc.lastCompletedDate && inc.streak > 0
+        ? Math.max(cur.streak, inc.streak)
+        : Math.max(cur.streak, inc.streak),
+    lastCompletedDate: latestDate,
+    completedLessons,
+    masteredWords,
+  };
+}
+
+export function mergeUserLearningPathState(curRaw, incRaw) {
+  const cur = hydrateRootState(curRaw);
+  const inc = hydrateRootState(incRaw);
+  const incNewer = (inc.updatedAt ?? 0) >= (cur.updatedAt ?? 0);
+  const newer = incNewer ? inc : cur;
+
+  const languages = {};
+  for (const lang of SUPPORTED_LANGUAGES) {
+    languages[lang.id] = mergeTrackState(cur.languages[lang.id], inc.languages[lang.id]);
+  }
+  const codeTracks = {};
+  for (const codeLang of SUPPORTED_CODE_LANGUAGES) {
+    codeTracks[codeLang.id] = mergeTrackState(
+      cur.codeTracks[codeLang.id],
+      inc.codeTracks[codeLang.id],
+    );
+  }
+
+  const lives = { ...cur.lives };
+  for (const [modeId, incLife] of Object.entries(inc.lives ?? {})) {
+    const curLife = lives[modeId];
+    if (!curLife || incLife.date > curLife.date) {
+      lives[modeId] = { ...incLife };
+    } else if (incLife.date === curLife.date) {
+      lives[modeId] = { date: incLife.date, left: Math.min(curLife.left, incLife.left) };
+    }
+  }
+
+  return {
+    curriculumVersion: CURRICULUM_VERSION,
+    sourceLanguage: newer.sourceLanguage,
+    activeLanguage: newer.activeLanguage,
+    activeCodeLanguage: newer.activeCodeLanguage,
+    modeThemes: { ...cur.modeThemes, ...newer.modeThemes },
+    languages,
+    historyTrack: mergeTrackState(cur.historyTrack, inc.historyTrack),
+    chessTrack: mergeTrackState(cur.chessTrack, inc.chessTrack),
+    morseTrack: mergeTrackState(cur.morseTrack, inc.morseTrack),
+    codeTracks,
+    lives,
+    morsePrefs: normalizeMorsePrefs(newer.morsePrefs),
+    migrationNotice: cur.migrationNotice ?? inc.migrationNotice ?? null,
+    updatedAt: Math.max(cur.updatedAt ?? 0, inc.updatedAt ?? 0),
+  };
+}
+
+export function mergeLearningPathSnapshots(existingByUser = {}, incomingByUser = {}) {
+  const out = {};
+  if (existingByUser && typeof existingByUser === 'object') {
+    for (const [rawLogin, rawState] of Object.entries(existingByUser)) {
+      const login = normaliseLogin(rawLogin);
+      if (!login || !rawState || typeof rawState !== 'object') continue;
+      if (rawState.curriculumVersion && rawState.curriculumVersion !== CURRICULUM_VERSION) continue;
+      out[login] = hydrateRootState(rawState);
+    }
+  }
+  if (incomingByUser && typeof incomingByUser === 'object') {
+    for (const [rawLogin, rawState] of Object.entries(incomingByUser)) {
+      const login = normaliseLogin(rawLogin);
+      if (!login || !rawState || typeof rawState !== 'object') continue;
+      if (rawState.curriculumVersion && rawState.curriculumVersion !== CURRICULUM_VERSION) continue;
+      out[login] = out[login]
+        ? mergeUserLearningPathState(out[login], rawState)
+        : hydrateRootState(rawState);
+    }
+  }
+  return out;
+}
+
 /**
  * Creates the persistent Learning Path store.
- * Accepts either `createLearningPathStore(storage)` or `createLearningPathStore({ storage })`.
+ * Accepts either `createLearningPathStore(storage)` or `createLearningPathStore({ storage, user, fetchImpl })`.
  */
 export function createLearningPathStore(storageOrOpts) {
   const storage = storageOrOpts?.read ? storageOrOpts : storageOrOpts?.storage;
+  const fetchImpl =
+    storageOrOpts && !storageOrOpts.read && 'fetchImpl' in storageOrOpts
+      ? storageOrOpts.fetchImpl
+      : globalThis.fetch;
+  let activeLogin = normaliseLogin(storageOrOpts?.user);
+  const listeners = new Set();
+
   const stored = storage.read(STORAGE_KEYS.learningPath, null);
   let loaded = stored ?? defaultRootState();
   let migrationNotice = stored?.migrationNotice ?? null;
@@ -509,91 +710,94 @@ export function createLearningPathStore(storageOrOpts) {
     }
   }
 
-  const initialLanguages = {};
-  for (const lang of SUPPORTED_LANGUAGES) {
-    const rawLangState = loaded?.languages?.[lang.id] ?? {};
-    const normalizedCompleted = {};
-    for (const [k, v] of Object.entries(rawLangState.completedLessons ?? {})) {
-      normalizedCompleted[normalizeLessonId(k)] = v;
+  const byUser = mergeLearningPathSnapshots({}, stored?.byUser);
+  let baseUnscopedState = hydrateRootState(loaded, migrationNotice);
+
+  if (activeLogin) {
+    if (!byUser[activeLogin] && hasAnyProgress(baseUnscopedState)) {
+      byUser[activeLogin] = hydrateRootState({
+        ...baseUnscopedState,
+        updatedAt: Date.now(),
+      });
+      baseUnscopedState = defaultRootState();
+      needsSave = true;
+    } else if (!byUser[activeLogin]) {
+      byUser[activeLogin] = hydrateRootState(baseUnscopedState);
     }
-    initialLanguages[lang.id] = {
-      ...defaultLanguageState(),
-      ...rawLangState,
-      completedLessons: normalizedCompleted,
-    };
   }
-
-  const initialCodeTracks = {};
-  for (const codeLang of SUPPORTED_CODE_LANGUAGES) {
-    const rawCodeState = loaded?.codeTracks?.[codeLang.id] ?? {};
-    const normalizedCompleted = {};
-    for (const [k, v] of Object.entries(rawCodeState.completedLessons ?? {})) {
-      normalizedCompleted[normalizeLessonId(k)] = v;
-    }
-    initialCodeTracks[codeLang.id] = {
-      ...defaultLanguageState(),
-      ...rawCodeState,
-      completedLessons: normalizedCompleted,
-    };
-  }
-
-  const rawHistory = loaded?.historyTrack ?? {};
-  const initialHistoryTrack = {
-    ...defaultLanguageState(),
-    ...rawHistory,
-    completedLessons: { ...(rawHistory.completedLessons ?? {}) },
-  };
-
-  const rawChess = loaded?.chessTrack ?? {};
-  const initialChessTrack = {
-    ...defaultLanguageState(),
-    ...rawChess,
-    completedLessons: { ...(rawChess.completedLessons ?? {}) },
-  };
-
-  const rawMorse = loaded?.morseTrack ?? {};
-  const initialMorseTrack = {
-    ...defaultLanguageState(),
-    ...rawMorse,
-    completedLessons: { ...(rawMorse.completedLessons ?? {}) },
-  };
-
-  let initialActive = LANGUAGE_BY_ID[loaded?.activeLanguage] ? loaded.activeLanguage : 'no';
-  let initialSource = LANGUAGE_BY_ID[loaded?.sourceLanguage] ? loaded.sourceLanguage : 'en';
-  if (initialSource === initialActive) {
-    initialSource = initialActive === 'en' ? 'no' : 'en';
-  }
-  const initialActiveCode = CODE_LANGUAGE_BY_ID[loaded?.activeCodeLanguage]
-    ? loaded.activeCodeLanguage
-    : 'python';
 
   const defaultThemes = { ...DEFAULT_MODE_THEMES };
-  const initialModeThemes = {
-    ...defaultThemes,
-    ...(loaded?.modeThemes && typeof loaded.modeThemes === 'object' ? loaded.modeThemes : {}),
-  };
-
-  const state = {
-    curriculumVersion: CURRICULUM_VERSION,
-    sourceLanguage: initialSource,
-    activeLanguage: initialActive,
-    activeCodeLanguage: initialActiveCode,
-    modeThemes: initialModeThemes,
-    languages: initialLanguages,
-    historyTrack: initialHistoryTrack,
-    chessTrack: initialChessTrack,
-    morseTrack: initialMorseTrack,
-    codeTracks: initialCodeTracks,
-    lives: normalizeLivesState(loaded?.lives),
-    morsePrefs: normalizeMorsePrefs(loaded?.morsePrefs),
+  const state = hydrateRootState(
+    activeLogin ? byUser[activeLogin] : baseUnscopedState,
     migrationNotice,
-  };
+  );
 
-  function save() {
-    storage.write(STORAGE_KEYS.learningPath, state);
+  function applyStateFrom(sourceObj) {
+    const next = hydrateRootState(sourceObj);
+    state.curriculumVersion = next.curriculumVersion;
+    state.sourceLanguage = next.sourceLanguage;
+    state.activeLanguage = next.activeLanguage;
+    state.activeCodeLanguage = next.activeCodeLanguage;
+    state.modeThemes = next.modeThemes;
+    state.languages = next.languages;
+    state.historyTrack = next.historyTrack;
+    state.chessTrack = next.chessTrack;
+    state.morseTrack = next.morseTrack;
+    state.codeTracks = next.codeTracks;
+    state.lives = next.lives;
+    state.morsePrefs = next.morsePrefs;
+    state.migrationNotice = next.migrationNotice;
+    state.updatedAt = next.updatedAt;
   }
 
-  if (needsSave) save();
+  function notifyListeners() {
+    for (const fn of listeners) {
+      try {
+        fn(state);
+      } catch {
+        /* ignore listener errors */
+      }
+    }
+  }
+
+  function pushToServer() {
+    if (!activeLogin || typeof fetchImpl !== 'function') return;
+    const userSnapshot = byUser[activeLogin];
+    if (!userSnapshot) return;
+    fetchImpl('/api/leaderboard', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        learningPathByUser: { [activeLogin]: userSnapshot },
+      }),
+    })
+      .then((r) => (r?.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.learningPathByUser) {
+          mergeRemoteLearningPath(data.learningPathByUser);
+        }
+      })
+      .catch(() => {});
+  }
+
+  function save({ sync = true } = {}) {
+    state.updatedAt = Date.now();
+    if (activeLogin) {
+      byUser[activeLogin] = hydrateRootState(state);
+    } else {
+      baseUnscopedState = hydrateRootState(state);
+    }
+    storage.write(STORAGE_KEYS.learningPath, {
+      ...state,
+      byUser,
+    });
+    if (sync && activeLogin) {
+      pushToServer();
+    }
+  }
+
+  if (needsSave) save({ sync: false });
 
   function getSourceLanguageId() {
     return state.sourceLanguage;
@@ -1262,20 +1466,74 @@ export function createLearningPathStore(storageOrOpts) {
 
   function resetAll() {
     const fresh = defaultRootState();
-    state.curriculumVersion = fresh.curriculumVersion;
-    state.sourceLanguage = fresh.sourceLanguage;
-    state.activeLanguage = fresh.activeLanguage;
-    state.activeCodeLanguage = fresh.activeCodeLanguage;
-    state.modeThemes = fresh.modeThemes;
-    state.languages = fresh.languages;
-    state.historyTrack = fresh.historyTrack;
-    state.chessTrack = fresh.chessTrack;
-    state.morseTrack = fresh.morseTrack;
-    state.codeTracks = fresh.codeTracks;
-    state.lives = fresh.lives;
-    state.morsePrefs = fresh.morsePrefs;
-    state.migrationNotice = null;
+    applyStateFrom(fresh);
+    if (activeLogin) {
+      byUser[activeLogin] = hydrateRootState(fresh);
+    } else {
+      baseUnscopedState = hydrateRootState(fresh);
+    }
     save();
+  }
+
+  /**
+   * Bind the Learning Path store to the currently signed-in GitHub user (`@login`).
+   * Any pre-existing unscoped local progress is promoted to the user's account
+   * on first sign-in, and signing out resets the active view while keeping
+   * all GitHub accounts' saved progress intact.
+   */
+  function setUser(user, { sync = true } = {}) {
+    const nextLogin = normaliseLogin(user);
+    if (nextLogin === activeLogin) return state;
+    activeLogin = nextLogin;
+    if (activeLogin) {
+      if (!byUser[activeLogin] && hasAnyProgress(baseUnscopedState)) {
+        byUser[activeLogin] = hydrateRootState({
+          ...baseUnscopedState,
+          updatedAt: Date.now(),
+        });
+        baseUnscopedState = defaultRootState();
+      } else if (!byUser[activeLogin]) {
+        byUser[activeLogin] = defaultRootState();
+      }
+      applyStateFrom(byUser[activeLogin]);
+      save({ sync });
+    } else {
+      applyStateFrom(defaultRootState());
+      storage.write(STORAGE_KEYS.learningPath, {
+        ...state,
+        byUser,
+      });
+    }
+    notifyListeners();
+    return state;
+  }
+
+  function mergeRemoteLearningPath(remoteByUser) {
+    if (!remoteByUser || typeof remoteByUser !== 'object') return byUser;
+    let changed = false;
+    for (const [rawLogin, rawState] of Object.entries(remoteByUser)) {
+      const login = normaliseLogin(rawLogin);
+      if (!login || !rawState || typeof rawState !== 'object') continue;
+      if (rawState.curriculumVersion && rawState.curriculumVersion !== CURRICULUM_VERSION) continue;
+      const before = JSON.stringify(byUser[login] ?? null);
+      byUser[login] = byUser[login]
+        ? mergeUserLearningPathState(byUser[login], rawState)
+        : hydrateRootState(rawState);
+      if (JSON.stringify(byUser[login]) !== before) {
+        changed = true;
+      }
+    }
+    if (changed) {
+      if (activeLogin && byUser[activeLogin]) {
+        applyStateFrom(byUser[activeLogin]);
+      }
+      storage.write(STORAGE_KEYS.learningPath, {
+        ...state,
+        byUser,
+      });
+      notifyListeners();
+    }
+    return byUser;
   }
 
   return {
@@ -1321,5 +1579,15 @@ export function createLearningPathStore(storageOrOpts) {
     getMigrationNotice,
     dismissMigrationNotice,
     resetAll,
+    setUser,
+    getUserLogin: () => activeLogin,
+    getAllUsersState: () => ({ ...byUser }),
+    mergeRemoteLearningPath,
+    subscribe(listener) {
+      if (typeof listener === 'function') {
+        listeners.add(listener);
+      }
+      return () => listeners.delete(listener);
+    },
   };
 }

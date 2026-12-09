@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { mergeLearningPathSnapshots } from '../src/core/learning-path.js';
 
 const KV_KEY = 'learninghub:v4:leaderboard';
 const KV_WORDS_KEY = 'learninghub:v3:learned_words';
@@ -68,11 +69,14 @@ const LOCAL_WORDS_FILE = join(HERE, '..', '.data', 'learned-words.json');
 const TMP_WORDS_FILE = '/tmp/learninghub-learned-words.json';
 const LOCAL_PREFS_FILE = join(HERE, '..', '.data', 'preferences.json');
 const TMP_PREFS_FILE = '/tmp/learninghub-preferences.json';
+const LOCAL_LP_FILE = join(HERE, '..', '.data', 'learning-path.json');
+const TMP_LP_FILE = '/tmp/learninghub-learning-path.json';
 
 /** In-memory cache shared across warm invocations. */
 let memoryEntries = null;
 let memoryLearnedWords = null;
 let memoryPreferences = null;
+let memoryLearningPath = null;
 
 export const SUPPORTED_LEADERBOARD_TRAINERS = new Set([
   'word-rush',
@@ -661,6 +665,53 @@ export async function saveSharedPreferences(incomingPreferences = {}) {
   return merged;
 }
 
+function readLearningPathFileStore() {
+  let combined = {};
+  for (const candidate of [LOCAL_LP_FILE, TMP_LP_FILE]) {
+    try {
+      if (existsSync(candidate)) {
+        const parsed = JSON.parse(readFileSync(candidate, 'utf8'));
+        if (parsed?.byUser && typeof parsed.byUser === 'object') {
+          combined = mergeLearningPathSnapshots(combined, parsed.byUser);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return combined;
+}
+
+function writeLearningPathFileStore(byUser) {
+  const payload = JSON.stringify({ byUser, updatedAt: Date.now() }, null, 2);
+  let wroteAny = false;
+  for (const candidate of [LOCAL_LP_FILE, TMP_LP_FILE]) {
+    try {
+      mkdirSync(dirname(candidate), { recursive: true });
+      writeFileSync(candidate, payload, 'utf8');
+      wroteAny = true;
+    } catch {
+      /* ignore */
+    }
+  }
+  return wroteAny;
+}
+
+export async function loadSharedLearningPath() {
+  const fileByUser = readLearningPathFileStore();
+  const merged = mergeLearningPathSnapshots(memoryLearningPath ?? {}, fileByUser);
+  memoryLearningPath = merged;
+  return merged;
+}
+
+export async function saveSharedLearningPath(incomingByUser = {}) {
+  const current = await loadSharedLearningPath();
+  const merged = mergeLearningPathSnapshots(current, incomingByUser);
+  memoryLearningPath = merged;
+  writeLearningPathFileStore(merged);
+  return merged;
+}
+
 export async function loadSharedEntries() {
   const [kvEntries, cloudResult] = await Promise.all([readKvStore(), readBuiltInCloudKv()]);
   const fileEntries = readFileStore();
@@ -715,15 +766,17 @@ export default async function handler(req, res) {
   const serverToday = getServerTodayIso(new Date(nowMs));
 
   if (req.method === 'GET') {
-    const [entries, learnedWords, preferences] = await Promise.all([
+    const [entries, learnedWords, preferences, learningPathByUser] = await Promise.all([
       loadSharedEntries(),
       loadSharedLearnedWords(),
       loadSharedPreferences(),
+      loadSharedLearningPath(),
     ]);
     res.status(200).json({
       entries,
       learnedWords,
       preferences,
+      learningPathByUser,
       serverToday,
       serverTimeMs: nowMs,
       syncSchedule,
@@ -745,16 +798,24 @@ export default async function handler(req, res) {
         : [];
     const incomingPreferences =
       body.preferences && typeof body.preferences === 'object' ? body.preferences : null;
+    const incomingLearningPath =
+      body.learningPathByUser && typeof body.learningPathByUser === 'object'
+        ? body.learningPathByUser
+        : null;
 
-    const [entries, learnedWords, preferences] = await Promise.all([
+    const [entries, learnedWords, preferences, learningPathByUser] = await Promise.all([
       incoming.length > 0 ? saveSharedEntries(incoming) : loadSharedEntries(),
       incomingWords.length > 0 ? saveSharedLearnedWords(incomingWords) : loadSharedLearnedWords(),
       incomingPreferences ? saveSharedPreferences(incomingPreferences) : loadSharedPreferences(),
+      incomingLearningPath
+        ? saveSharedLearningPath(incomingLearningPath)
+        : loadSharedLearningPath(),
     ]);
     res.status(200).json({
       entries,
       learnedWords,
       preferences,
+      learningPathByUser,
       serverToday,
       serverTimeMs: nowMs,
       syncSchedule,
