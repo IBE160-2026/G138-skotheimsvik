@@ -35,7 +35,7 @@ Brukeren ba om:
   - **ConnectionGrid**: Byttet ut `Iceland` med `Fiji` i `island-nations` (unngår tvetydighet mot `Nordic Countries`) og lagt til `Shuffle`-knapp i `src/ui/round-view.js`.
   - **Border Hop**: Lagt til tydelige kartmarkører (`<circle class="border-hop-map-pin">`) for mikrostater og omriss-silhuetter i Start/Destination-kortene.
   - **Learning Path**: Fikset feilen der repetisjon av et tidligere fullført nivå satte `lastCompletedDate = todayIso` og låste ute dagens nye nivå (løser åpent punkt fra 2026-12-08).
-- **Verifisering**: `npm test` kjørt — **135 av 135 tester passerer**.
+- **Verifisering**: `npm test` kjørt — **135 av 135 tester passerer**. Committet som `9324a24` og pushet til `origin/main`.
 
 ### Åpne punkter
 Ingen.
