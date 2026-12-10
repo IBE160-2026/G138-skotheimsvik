@@ -88,3 +88,131 @@ export function formatDate(iso) {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
 }
+
+let activeLightboxCleanup = null;
+
+export function closeMediaLightbox() {
+  if (typeof activeLightboxCleanup === 'function') {
+    activeLightboxCleanup();
+    activeLightboxCleanup = null;
+  }
+}
+
+/**
+ * Open a full-screen lightbox modal to display an enlarged image, flag, outline SVG, or map.
+ * @param {{ title?: string, subtitle?: string, createContent: () => Node }} options
+ */
+export function openMediaLightbox({ title = 'Enlarged View', subtitle = '', createContent }) {
+  if (typeof document === 'undefined' || !document.body || typeof createContent !== 'function') {
+    return;
+  }
+  closeMediaLightbox();
+
+  const previousFocus = document.activeElement;
+  const contentNode = createContent();
+  if (!contentNode) return;
+
+  const closeBtn = el('button', {
+    type: 'button',
+    class: 'media-lightbox-close',
+    'aria-label': 'Close enlarged view',
+    text: '✕ Close',
+    onClick: (e) => {
+      e.stopPropagation();
+      closeMediaLightbox();
+    },
+  });
+
+  const modalCard = el(
+    'div',
+    {
+      class: 'media-lightbox-card',
+      onClick: (e) => e.stopPropagation(),
+    },
+    [
+      el('div', { class: 'media-lightbox-header' }, [
+        el('strong', { class: 'media-lightbox-title', text: title }),
+        closeBtn,
+      ]),
+      el('div', { class: 'media-lightbox-stage' }, [contentNode]),
+      subtitle
+        ? el('p', { class: 'media-lightbox-subtitle muted small', text: subtitle })
+        : null,
+    ],
+  );
+
+  const backdrop = el(
+    'div',
+    {
+      class: 'media-lightbox-backdrop',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': title,
+      onClick: () => closeMediaLightbox(),
+    },
+    [modalCard],
+  );
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMediaLightbox();
+    }
+  };
+
+  document.addEventListener('keydown', onKeyDown, true);
+  document.body.append(backdrop);
+  closeBtn.focus?.();
+
+  activeLightboxCleanup = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
+    backdrop.remove();
+    const answerInput = document.querySelector('.answer-input');
+    if (answerInput && typeof answerInput.focus === 'function') {
+      answerInput.focus();
+    } else if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus();
+    }
+  };
+}
+
+/**
+ * Attach click-to-enlarge and keyboard-enlarge behaviour to any visual container.
+ * @param {HTMLElement} targetEl
+ * @param {{ title?: string, subtitle?: string, badgeText?: string, createContent: () => Node }} options
+ */
+export function makeZoomableMedia(
+  targetEl,
+  { title = 'Enlarged View', subtitle = '', badgeText = '🔍 Click to enlarge', createContent },
+) {
+  if (!targetEl || typeof createContent !== 'function') return targetEl;
+  targetEl.classList.add('is-zoomable-media');
+  targetEl.setAttribute('tabindex', '0');
+  targetEl.setAttribute('role', 'button');
+  targetEl.setAttribute('aria-label', `${title} — click or press Enter to enlarge`);
+  targetEl.setAttribute('title', 'Click to view larger');
+
+  const badge = el('span', {
+    class: 'media-zoom-badge',
+    'aria-hidden': 'true',
+    text: badgeText,
+  });
+  targetEl.append(badge);
+
+  targetEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMediaLightbox({ title, subtitle, createContent });
+  });
+
+  targetEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      openMediaLightbox({ title, subtitle, createContent });
+    }
+  });
+
+  return targetEl;
+}
+

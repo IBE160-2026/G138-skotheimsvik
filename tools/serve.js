@@ -13,6 +13,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import githubAuthHandler from '../api/github-auth.js';
 import githubConfigHandler from '../api/github-config.js';
 import leaderboardHandler from '../api/leaderboard.js';
@@ -122,8 +123,25 @@ const server = createServer(async (request, response) => {
 
   try {
     const body = await readFile(target);
+    const ext = extname(target).toLowerCase();
+    const contentType = MIME[ext] ?? 'application/octet-stream';
+    const acceptEncoding = String(request.headers['accept-encoding'] ?? '');
+    const compressible = ['.html', '.js', '.css', '.json', '.svg'].includes(ext) && body.length > 1024;
+
+    if (compressible && acceptEncoding.includes('gzip')) {
+      const compressed = gzipSync(body);
+      response.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Encoding': 'gzip',
+        Vary: 'Accept-Encoding',
+        'Cache-Control': 'no-cache',
+      });
+      response.end(compressed);
+      return;
+    }
+
     response.writeHead(200, {
-      'Content-Type': MIME[extname(target).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Type': contentType,
       'Cache-Control': 'no-cache',
     });
     response.end(body);

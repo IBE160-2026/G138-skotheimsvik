@@ -373,6 +373,38 @@ function buildLanguageLesson(entry, sourceId, targetId) {
 }
 
 const languageLessonCache = new Map();
+let cachedHistoryLessons = null;
+let cachedChessLessons = null;
+const codeLessonCache = new Map();
+
+function historyLessonsFor() {
+  if (!cachedHistoryLessons) {
+    cachedHistoryLessons = Object.freeze(
+      HISTORY_COURSE_LEVELS.map((entry) => buildHistoryCourseLesson(entry)),
+    );
+  }
+  return cachedHistoryLessons;
+}
+
+function chessLessonsFor() {
+  if (!cachedChessLessons) {
+    cachedChessLessons = Object.freeze(
+      CHESS_COURSE_LEVELS.map((entry) => buildChessCourseLesson(entry)),
+    );
+  }
+  return cachedChessLessons;
+}
+
+function codeLessonsFor(safeCode) {
+  let lessons = codeLessonCache.get(safeCode);
+  if (!lessons) {
+    lessons = Object.freeze(
+      CODE_COURSE_LEVELS.map((entry) => buildCodeCourseLesson(entry, safeCode)),
+    );
+    codeLessonCache.set(safeCode, lessons);
+  }
+  return lessons;
+}
 
 /** The whole language course for a pair. Lessons are plain data that never change, so build them once. */
 function languageLessonsFor(sourceId, targetId) {
@@ -1104,7 +1136,7 @@ export function createLearningPathStore(storageOrOpts) {
     const isFirstCompletion = !prevLessonRecord;
     const newCrowns = isFirstCompletion ? 1 : 0;
 
-    if (prog.lastCompletedDate !== todayIso) {
+    if (isFirstCompletion && prog.lastCompletedDate !== todayIso) {
       if (prog.lastCompletedDate) {
         const prev = new Date(`${prog.lastCompletedDate}T00:00:00Z`);
         const curr = new Date(`${todayIso}T00:00:00Z`);
@@ -1185,7 +1217,7 @@ export function createLearningPathStore(storageOrOpts) {
 
   function getModeCourse(modeId, trackId = null) {
     if (modeId === 'world-history') {
-      const lessons = HISTORY_COURSE_LEVELS.map((entry) => buildHistoryCourseLesson(entry));
+      const lessons = historyLessonsFor();
       return {
         id: 'world-history',
         modeId: 'world-history',
@@ -1201,7 +1233,7 @@ export function createLearningPathStore(storageOrOpts) {
       };
     }
     if (modeId === 'chess-tactics') {
-      const lessons = CHESS_COURSE_LEVELS.map((entry) => buildChessCourseLesson(entry));
+      const lessons = chessLessonsFor();
       return {
         id: 'chess-tactics',
         modeId: 'chess-tactics',
@@ -1234,7 +1266,7 @@ export function createLearningPathStore(storageOrOpts) {
     if (modeId === 'code-logic') {
       const safeCode = CODE_LANGUAGE_BY_ID[trackId] ? trackId : state.activeCodeLanguage;
       const codeMeta = CODE_LANGUAGE_BY_ID[safeCode];
-      const lessons = CODE_COURSE_LEVELS.map((entry) => buildCodeCourseLesson(entry, safeCode));
+      const lessons = codeLessonsFor(safeCode);
       return {
         id: safeCode,
         modeId: 'code-logic',
@@ -1392,7 +1424,7 @@ export function createLearningPathStore(storageOrOpts) {
     const isFirstCompletion = !prevLessonRecord;
     const newCrowns = isFirstCompletion ? 1 : 0;
 
-    if (prog.lastCompletedDate !== todayIso) {
+    if (isFirstCompletion && prog.lastCompletedDate !== todayIso) {
       if (prog.lastCompletedDate) {
         const prev = new Date(`${prog.lastCompletedDate}T00:00:00Z`);
         const curr = new Date(`${todayIso}T00:00:00Z`);

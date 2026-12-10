@@ -104,7 +104,7 @@ export function createOutlineTrainer(countries, outlines) {
   // Only countries with a silhouette can be asked here (FR-135b).
   const withOutline = countries.filter((entry) => outlines.outlines?.[entry.name]);
   const byName = new Map(countries.map((entry) => [entry.name, entry]));
-  const normalise = (value) => String(value ?? '').trim().toLocaleLowerCase();
+  const normalise = (value) => normaliseText(value);
   const countrySuggestions = countries.map((entry) => ({
     label: entry.name,
     alternatives: entry.alternatives ?? [],
@@ -172,6 +172,7 @@ export function createOutlineTrainer(countries, outlines) {
             question: 'Which country has this shape?',
             outline: outline.d,
             viewBox: outlines.viewBox,
+            code: subject.code,
             answer: subject.name,
             alternatives: subject.alternatives,
             suggestions: countrySuggestions,
@@ -190,7 +191,7 @@ export function createOutlineTrainer(countries, outlines) {
 export function createCapitalTrainer(countries) {
   const capitalSuggestions = countries.map((entry) => ({
     label: entry.capital,
-    alternatives: [],
+    alternatives: entry.capitalAlternatives ?? [],
   }));
 
   return {
@@ -242,6 +243,7 @@ export function createCapitalTrainer(countries) {
             question: 'Which capital city is pictured here?',
             formatHint: 'Guess the capital city — wrong guesses unlock up to 3 progressive clues.',
             answer: subject.capital,
+            alternatives: subject.capitalAlternatives ?? [],
             countryName: subject.name,
             countryCode: subject.code,
             capitalName: subject.capital,
@@ -284,19 +286,16 @@ export function createBorderHopTrainer(countries, outlines) {
   const validCountryNames = new Set(countries.map((c) => c.name));
   const byName = new Map(countries.map((c) => [c.name, c]));
   const graph = buildBorderGraph(validCountryNames);
-  const countrySuggestions = countries
-    .filter((entry) => graph.has(entry.name))
-    .map((entry) => ({
-      label: entry.name,
-      alternatives: entry.alternatives ?? [],
-    }));
+  const countrySuggestions = countries.map((entry) => ({
+    label: entry.name,
+    alternatives: entry.alternatives ?? [],
+  }));
 
-  // Resolve any country name or alias to canonical country name in the border graph
+  // Resolve any country name or alias to canonical country name
   function resolveCountryName(input) {
     const norm = normaliseText(input);
     if (!norm) return null;
     for (const c of countries) {
-      if (!graph.has(c.name)) continue;
       if (normaliseText(c.name) === norm) return c.name;
       if ((c.alternatives ?? []).some((alt) => normaliseText(alt) === norm)) {
         return c.name;

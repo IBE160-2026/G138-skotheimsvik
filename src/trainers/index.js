@@ -69,7 +69,7 @@ export const CATEGORIES = [
   {
     id: 'flag-guesser',
     name: 'Flag Guesser',
-    tagline: '1 daily flag with 3 lives. Difficulty varies each day across all 195 countries.',
+    tagline: '1 daily flag with 3 lives. Difficulty varies each day across all 232 countries & islands.',
     icon: '🏳',
   },
   {
@@ -142,11 +142,9 @@ export function buildRegistry({ countries, outlines, people, portraits, portrait
   registry.registerTrainer(createCapitalTrainer(validated));
   registry.registerTrainer(createBorderHopTrainer(validated, outlines));
 
-  if (people) {
-    registry.registerTrainer(
-      createFamousPeopleTrainer(validatedPeople, portraits, portraitBase),
-    );
-  }
+  registry.registerTrainer(
+    createFamousPeopleTrainer(validatedPeople, portraits, portraitBase),
+  );
 
   return registry;
 }

@@ -796,4 +796,154 @@ export const CAPITAL_HINTS = Object.freeze({
     city: 'Luganville',
     fact: 'Set around a natural harbour on Efate Island where both French and English street names reflect its unique former Anglo-French Condominium history.',
   },
+
+  // Additional Sovereign States, Autonomous Island Nations & Territories
+  Kosovo: {
+    city: 'Prizren',
+    fact: 'Home to the Newborn monument, unveiled on Independence Day in 2008 and repainted with a new theme every year.',
+  },
+  Taiwan: {
+    city: 'Kaohsiung',
+    fact: 'Dominated by a 508-metre bamboo-shaped skyscraper that was the tallest building in the world from 2004 to 2010.',
+  },
+  Greenland: {
+    city: 'Ilulissat',
+    fact: 'The world’s northernmost capital city, sitting at the mouth of a vast fjord system just 240 km south of the Arctic Circle.',
+  },
+  'Puerto Rico': {
+    city: 'Ponce',
+    fact: 'Founded by Spanish colonists in 1521, its cobblestone historic district is guarded by the 16th-century cliffside fortress Castillo San Felipe del Morro.',
+  },
+  'Faroe Islands': {
+    city: 'Klaksvík',
+    fact: 'Named after the Norse thunder god Thor ("Thor’s Harbour") and features turf-roofed timber government buildings on the Tinganes peninsula.',
+  },
+  'Cook Islands': {
+    city: 'Arorangi',
+    fact: 'Located on the northern coast of volcanic Rarotonga island, watched over by the jagged needle peak of Te Rua Manga.',
+  },
+  Niue: {
+    city: 'Tuapa',
+    fact: 'Situated on the western cliff coast of one of the world’s largest raised coral atolls, affectionately nicknamed "The Rock of Polynesia".',
+  },
+  Aruba: {
+    city: 'San Nicolas',
+    fact: 'Named after the Dutch Royal House of Orange and famous for its colorful pastel Dutch colonial architecture along the Caribbean waterfront.',
+  },
+  'Curaçao': {
+    city: 'Barber',
+    fact: 'Its colorful Handelskade waterfront is linked across St. Anna Bay by the swinging Queen Emma pontoon bridge.',
+  },
+  'Sint Maarten': {
+    city: 'Simpson Bay',
+    fact: 'Built along a narrow sandbar separating Great Bay and the Great Salt Pond on a Caribbean island shared between two nations.',
+  },
+  Bermuda: {
+    city: 'St. George’s',
+    fact: 'Overlooks a sheltered Atlantic harbour lined with pastel-painted Front Street buildings and became the island’s seat of government in 1815.',
+  },
+  'Cayman Islands': {
+    city: 'West Bay',
+    fact: 'Located on Grand Cayman alongside Seven Mile Beach and serves as a major Caribbean cruise port and financial center.',
+  },
+  'Turks and Caicos Islands': {
+    city: 'Providenciales',
+    fact: 'Located on Grand Turk Island, where historic Bermudian-style salt-trade stone buildings line Duke and Front Streets.',
+  },
+  'U.S. Virgin Islands': {
+    city: 'Christiansted',
+    fact: 'Set on the terraced hills of Saint Thomas island around a deep natural harbour once frequented by Caribbean pirates.',
+  },
+  'British Virgin Islands': {
+    city: 'Spanish Town',
+    fact: 'Curved around a horseshoe-shaped harbour on the southern coast of Tortola and serves as the yachting hub of the archipelago.',
+  },
+  Anguilla: {
+    city: 'Sandy Ground',
+    fact: 'Situated near the center of this flat coral and limestone Caribbean island and home to historic Wallblake House.',
+  },
+  Montserrat: {
+    city: 'Brades',
+    fact: 'Abandoned in 1997 after eruptions of the Soufrière Hills volcano buried it in ash, making it a modern-day Pompeii while government moved north to Brades.',
+  },
+  'Saint Barthélemy': {
+    city: 'Lorient',
+    fact: 'Named after King Gustav III of Sweden during the island’s century of Swedish rule from 1784 to 1878.',
+  },
+  'Saint Pierre and Miquelon': {
+    city: 'Miquelon-Langlade',
+    fact: 'A colorful French North Atlantic fishing port just off the coast of Newfoundland, famous for its Basque heritage.',
+  },
+  'Falkland Islands': {
+    city: 'Goose Green',
+    fact: 'Located on East Falkland, it is famous for its red British telephone boxes, Christ Church Cathedral’s whalebone arch, and nearby penguin colonies.',
+  },
+  'French Polynesia': {
+    city: 'Faaa',
+    fact: 'Located on the northwest coast of Tahiti and famous for its vibrant municipal market, black-sand beaches, and pearl shops.',
+  },
+  'New Caledonia': {
+    city: 'Dumbéa',
+    fact: 'Built on a hilly peninsula on Grande Terre island and home to the striking wooden Jean-Marie Tjibaou Cultural Centre.',
+  },
+  Guam: {
+    city: 'Dededo',
+    fact: 'Located at the mouth of the river of the same name on the western coast and features ancient Chamorro latte stone pillars.',
+  },
+  'American Samoa': {
+    city: 'Tafuna',
+    fact: 'Set around one of the deepest natural harbours in the South Pacific, dramatically towered over by Rainmaker Mountain.',
+  },
+  'Northern Mariana Islands': {
+    city: 'Garapan',
+    fact: 'Spread across a tropical Pacific island ringed by a turquoise coral lagoon on its western shore and steep limestone cliffs to the east.',
+  },
+  'Wallis and Futuna': {
+    city: 'Leava',
+    fact: 'Located on the eastern coast of Uvéa (Wallis) Island and dominated by the twin-towered blue volcanic-stone Cathedral of Our Lady of the Assumption.',
+  },
+  'Pitcairn Islands': {
+    city: 'Tedside',
+    fact: 'Perched high on a volcanic cliff above Bounty Bay and settled in 1790 by HMS Bounty mutineers and their Tahitian companions.',
+  },
+  'Norfolk Island': {
+    city: 'Burnt Pine',
+    fact: 'Australia’s second-oldest British settlement (founded 1788), surrounded by towering Norfolk Island pines on the southern coast.',
+  },
+  'Isle of Man': {
+    city: 'Ramsey',
+    fact: 'Home to the Tynwald (the world’s oldest continuous parliament), horse-drawn promenade trams, and the finish line of the Isle of Man TT motorcycle race.',
+  },
+  Jersey: {
+    city: 'Saint Aubin',
+    fact: 'Guarded by 16th-century Elizabeth Castle on a tidal island in the bay and famous for some of the largest tidal ranges in the world.',
+  },
+  Guernsey: {
+    city: 'Saint Sampson',
+    fact: 'A steep harbour town guarded by 800-year-old Castle Cornet, where French author Victor Hugo lived in exile at Hauteville House.',
+  },
+  'Åland Islands': {
+    city: 'Jomala',
+    fact: 'Founded in 1861 on a narrow peninsula between two harbours and home to the preserved four-masted steel barque Pommern.',
+  },
+  Gibraltar: {
+    city: ' Catalan Bay',
+    fact: 'Cradled at the base of a 426-metre Jurassic limestone promontory overlooking the narrow strait between Europe and Africa, famous for its Barbary macaques.',
+  },
+  'Hong Kong': {
+    city: 'Kowloon',
+    fact: 'Famous for its dense skyscraper skyline framing Victoria Harbour, the Star Ferry, and the historic Peak Tram.',
+  },
+  Macau: {
+    city: 'Taipa',
+    fact: 'Blends pastel Portuguese colonial plazas and the Ruins of St. Paul’s with the glittering Cotai Strip.',
+  },
+  'Western Sahara': {
+    city: 'Dakhla',
+    fact: 'Founded along the Saguia el-Hamra dry river valley near the Atlantic coast and known for its red-sand desert dunes.',
+  },
+  'Saint Helena': {
+    city: 'Longwood',
+    fact: 'Built in a narrow volcanic valley between towering cliffs and famous for Jacob’s Ladder, a straight 699-step staircase climbing the hillside.',
+  },
 });

@@ -184,7 +184,11 @@ function renderAnswerRevealSection(reveal) {
           ? el(
               'ul',
               { class: 'answer-reveal-hints' },
-              reveal.hints.map((h) => el('li', { text: h })),
+              reveal.hints.map((h) =>
+                el('li', {
+                  text: typeof h === 'string' ? h : `${h?.label ?? 'Hint'}: ${h?.text ?? ''}`,
+                }),
+              ),
             )
           : null,
       ],

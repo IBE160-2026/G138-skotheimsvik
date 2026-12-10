@@ -382,8 +382,22 @@ async function readCloudKvByPrefix(prefix) {
   }
 }
 
+let lastCloudEntriesReadAt = 0;
+let lastCloudEntriesCache = null;
+let lastCloudPrefsReadAt = 0;
+let lastCloudPrefsCache = null;
+const CLOUD_READ_CACHE_TTL_MS = 25_000;
+
 async function readBuiltInCloudKv() {
-  return readCloudKvByPrefix(CLOUD_KV_PREFIX);
+  if (lastCloudEntriesCache && Date.now() - lastCloudEntriesReadAt < CLOUD_READ_CACHE_TTL_MS) {
+    return lastCloudEntriesCache;
+  }
+  const res = await readCloudKvByPrefix(CLOUD_KV_PREFIX);
+  if (res.ok) {
+    lastCloudEntriesCache = res;
+    lastCloudEntriesReadAt = Date.now();
+  }
+  return res;
 }
 
 async function writeBuiltInCloudKv(entries) {
@@ -640,27 +654,32 @@ async function writeCloudPreferences(preferences) {
 
 export async function loadSharedPreferences() {
   const filePrefs = readPreferencesFileStore();
-  const cloudRes = await readCloudPreferences();
+  let cloudRes = lastCloudPrefsCache;
+  if (!cloudRes || Date.now() - lastCloudPrefsReadAt >= CLOUD_READ_CACHE_TTL_MS) {
+    cloudRes = await readCloudPreferences();
+    if (cloudRes.ok) {
+      lastCloudPrefsCache = cloudRes;
+      lastCloudPrefsReadAt = Date.now();
+    }
+  }
   const merged = mergePreferencesSnapshots(
     memoryPreferences ?? {},
-    mergePreferencesSnapshots(filePrefs, cloudRes.preferences ?? {}),
+    mergePreferencesSnapshots(filePrefs, cloudRes?.preferences ?? {}),
   );
   memoryPreferences = merged;
   return merged;
 }
 
 export async function saveSharedPreferences(incomingPreferences = {}) {
-  const filePrefs = readPreferencesFileStore();
-  const cloudRes = await readCloudPreferences();
-  const current = mergePreferencesSnapshots(
-    memoryPreferences ?? {},
-    mergePreferencesSnapshots(filePrefs, cloudRes.preferences ?? {}),
-  );
+  const current = await loadSharedPreferences();
   const merged = mergePreferencesSnapshots(current, incomingPreferences);
+  const changed = JSON.stringify(merged) !== JSON.stringify(current);
   memoryPreferences = merged;
-  writePreferencesFileStore(merged);
-  if (cloudRes.ok) {
-    await writeCloudPreferences(merged);
+  if (changed) {
+    writePreferencesFileStore(merged);
+    lastCloudPrefsCache = { ok: true, preferences: merged };
+    lastCloudPrefsReadAt = Date.now();
+    void writeCloudPreferences(merged);
   }
   return merged;
 }
@@ -737,15 +756,17 @@ export async function saveSharedEntries(incomingEntries) {
     ),
   );
   const merged = mergeLeaderboardEntries(current, incomingEntries);
+  const changed = JSON.stringify(merged) !== JSON.stringify(current);
   memoryEntries = merged;
-  writeFileStore(merged);
-  const writes = [writeKvStore(merged)];
-  // Only overwrite the shared cloud KV if we successfully read its existing state first,
-  // preventing transient 503 read errors on cold starts from wiping out other users' scores.
-  if (cloudResult?.ok) {
-    writes.push(writeBuiltInCloudKv(merged));
+  if (changed) {
+    writeFileStore(merged);
+    lastCloudEntriesCache = { ok: true, entries: merged };
+    lastCloudEntriesReadAt = Date.now();
+    void writeKvStore(merged);
+    if (cloudResult?.ok) {
+      void writeBuiltInCloudKv(merged);
+    }
   }
-  await Promise.all(writes);
   return merged;
 }
 

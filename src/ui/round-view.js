@@ -8,7 +8,14 @@
  * Covers FR-15 to FR-22, FR-59 to FR-67, FR-113 to FR-134, FR-157 to FR-163.
  */
 
-import { el, render, stat, formatClock } from './dom.js';
+import {
+  el,
+  render,
+  stat,
+  formatClock,
+  closeMediaLightbox,
+  makeZoomableMedia,
+} from './dom.js';
 import {
   checkAnswer,
   matchSuggestions,
@@ -81,13 +88,29 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
   /** Visual countdown for timed rounds; null for the other two modes. */
   let timerRail = null;
   let timerBars = [];
-  /** Wrong guesses so far on the current outline prompt (FR-148). */
+  /** Wrong guesses so far on the current outline prompt, sorted closest first (FR-148). */
   let hints = [];
+  let latestHint = null;
+  let wrongGuessesForPrompt = [];
   let guessesUsed = 0;
   let busy = false;
   let pendingTimeouts = [];
   /** Track the most recently placed timeline event title so it animates in when dropped. */
   let lastPlacedTimelineTitle = null;
+
+  function recordHint(hint) {
+    if (!hint) return;
+    latestHint = hint;
+    const normGuess = normaliseText(hint.guess);
+    const existingIdx = hints.findIndex((h) => normaliseText(h.guess) === normGuess);
+    if (existingIdx >= 0) {
+      hints[existingIdx] = hint;
+    } else {
+      hints.push(hint);
+    }
+    // Keep closest guess (lowest distanceKm / highest proximity %) at the top
+    hints.sort((a, b) => a.distanceKm - b.distanceKm || b.proximity - a.proximity);
+  }
 
   function clearPendingTimeouts() {
     for (const id of pendingTimeouts) {
@@ -107,6 +130,7 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
 
   function stopTimer() {
     clearPendingTimeouts();
+    closeMediaLightbox();
     if (timer) {
       clearInterval(timer);
       timer = null;
@@ -191,6 +215,8 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
     scheduleTimeout(() => {
       busy = false;
       hints = [];
+      latestHint = null;
+      wrongGuessesForPrompt = [];
       guessesUsed = 0;
       drawPrompt();
     }, FEEDBACK_MS);
@@ -343,7 +369,7 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       if (status === 'incorrect') {
         guessesUsed += 1;
         const hint = hintFor?.(value, prompt.answer);
-        if (hint) hints.push(hint);
+        if (hint) recordHint(hint);
         renderHints();
         announce(
           hint
@@ -358,6 +384,10 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
     if (feedback.status === 'ignored' || feedback.status === 'rejected') {
       if (feedback.status === 'rejected') finish();
       return;
+    }
+
+    if (feedback.status === 'incorrect' && lastValue && typeof lastValue === 'string') {
+      wrongGuessesForPrompt.push(lastValue);
     }
 
     renderStatus();
@@ -380,6 +410,8 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
         guessesUsed += 1;
       } else {
         hints = [];
+        latestHint = null;
+        wrongGuessesForPrompt = [];
         guessesUsed = 0;
       }
       drawPrompt();
@@ -407,18 +439,20 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
     const prompt = feedback.prompt;
 
     // Outline rounds trade the plain "wrong" for a distance hint (FR-148).
+    latestHint = null;
     if (!correct && prompt?.hintable && hintFor) {
       const hint = hintFor(lastValue, prompt.answer);
-      if (hint) hints.push(hint);
+      if (hint) recordHint(hint);
     }
 
+    const activeHint = latestHint ?? (hints.length > 0 ? hints[0] : null);
     let feedbackText = correct
       ? '✓ Correct'
       : feedback.timedOut
         ? `⏱ Time's up! — ${feedback.expected}`
         : prompt?.hideExpectedOnWrong && !feedback.ended
-          ? prompt?.hintable && hints.length > 0
-            ? `✗ Not "${lastValue}" — ${hints[hints.length - 1].distanceKm.toLocaleString()} km ${hints[hints.length - 1].direction} ${hints[hints.length - 1].arrow}`
+          ? prompt?.hintable && activeHint
+            ? `✗ Not "${lastValue}" — ${activeHint.distanceKm.toLocaleString()} km ${activeHint.direction} ${activeHint.arrow} (${activeHint.proximity}%)`
             : Array.isArray(prompt?.capitalHints)
               ? `✗ Not "${lastValue}" — new clue unlocked below!`
               : `✗ Not "${lastValue}" — try again!`
@@ -509,12 +543,22 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       Array.isArray(prompt.suggestions) &&
       prompt.suggestions.length > 0;
     const alreadyFoundSet = new Set(
-      (prompt.foundWords ?? []).map((w) => String(w).toLocaleLowerCase()),
+      [
+        ...(prompt.foundWords ?? []),
+        ...(prompt.pathTaken ?? []),
+        ...(prompt.wrongGuesses ?? []),
+        prompt.startCountry,
+        prompt.targetCountry,
+        ...hints.map((h) => h.guess),
+        ...wrongGuessesForPrompt,
+      ]
+        .filter(Boolean)
+        .map((w) => normaliseText(w)),
     );
     const activePool = hasSuggestions
       ? prompt.suggestions.filter((entry) => {
           const label = typeof entry === 'string' ? entry : entry.label;
-          return !alreadyFoundSet.has(label.toLocaleLowerCase());
+          return !alreadyFoundSet.has(normaliseText(label));
         })
       : [];
 
@@ -779,17 +823,35 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
 
   function hintList() {
     if (hints.length === 0) return null;
+    const sorted = [...hints].sort(
+      (a, b) => a.distanceKm - b.distanceKm || b.proximity - a.proximity,
+    );
     return el(
-      'ul',
-      { class: 'hints', 'aria-label': 'Previous guesses' },
-      hints.map((hint) =>
-        el('li', { class: 'hint' }, [
-          el('span', { class: 'hint-guess', text: hint.guess }),
-          el('span', { class: 'hint-distance', text: `${hint.distanceKm.toLocaleString()} km` }),
-          el('span', { class: 'hint-arrow', 'aria-label': hint.direction, text: hint.arrow }),
-          el('span', { class: 'hint-proximity', text: `${hint.proximity}%` }),
+      'div',
+      { class: 'hints-section' },
+      [
+        el('div', { class: 'hints-header-row' }, [
+          el('span', { class: 'muted small', text: `Guesses (${sorted.length}) · Closest on top` }),
+          el('span', { class: 'muted small', text: 'Distance · Direction · Proximity' }),
         ]),
-      ),
+        el(
+          'ul',
+          { class: 'hints', 'aria-label': 'Previous guesses, sorted closest first' },
+          sorted.map((hint, idx) =>
+            el('li', { class: `hint${idx === 0 ? ' hint-closest' : ''}` }, [
+              el('span', { class: 'hint-guess-wrap' }, [
+                idx === 0
+                  ? el('span', { class: 'hint-closest-badge', text: '★ Closest' })
+                  : el('span', { class: 'hint-rank-num', text: `#${idx + 1}` }),
+                el('span', { class: 'hint-guess', text: hint.guess }),
+              ]),
+              el('span', { class: 'hint-distance', text: `${hint.distanceKm.toLocaleString()} km` }),
+              el('span', { class: 'hint-arrow', 'aria-label': hint.direction, text: hint.arrow }),
+              el('span', { class: 'hint-proximity', text: `${hint.proximity}%` }),
+            ]),
+          ),
+        ),
+      ],
     );
   }
 
@@ -831,6 +893,19 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
           text: prompt.flag,
         });
 
+    if (code) {
+      makeZoomableMedia(flagNode, {
+        title: 'Flag Guesser — Enlarged Flag',
+        subtitle: 'Identify which country or territory this flag belongs to.',
+        createContent: () =>
+          el('img', {
+            class: 'media-lightbox-img',
+            src: `https://flagcdn.com/w640/${code}.png`,
+            alt: 'Enlarged country flag to identify',
+          }),
+      });
+    }
+
     render(
       promptBody,
       prompt.difficultyLabel
@@ -841,19 +916,50 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       flagNode,
       el('p', { class: 'question', text: prompt.question }),
       answerArea(prompt),
+      wrongGuessesForPrompt.length > 0
+        ? el(
+            'div',
+            { class: 'wrong-guesses-row', 'aria-label': 'Previous wrong guesses' },
+            wrongGuessesForPrompt.map((g) =>
+              el('span', { class: 'word-rush-chip is-wrong-hop', text: `✗ ${g}` }),
+            ),
+          )
+        : null,
     );
   }
 
-  function renderOutline(prompt) {
+  function buildOutlineSvgNode(viewBox, outlinePath, className = 'outline-svg') {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', prompt.viewBox);
-    svg.setAttribute('class', 'outline-svg');
+    svg.setAttribute('viewBox', viewBox || '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('class', className);
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Country outline to identify');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', prompt.outline);
+    path.setAttribute('d', outlinePath);
     path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('vector-effect', 'non-scaling-stroke');
     svg.append(path);
+    return svg;
+  }
+
+  function renderOutline(prompt) {
+    const svg = buildOutlineSvgNode(prompt.viewBox, prompt.outline, 'outline-svg');
+    const outlineBox = el('div', { class: 'outline-display' }, [svg]);
+
+    makeZoomableMedia(outlineBox, {
+      title: 'Country Guesser — Enlarged Outline',
+      subtitle:
+        'All countries and islands are normalized to the same display frame so you can inspect every coastline detail.',
+      createContent: () =>
+        el('div', { class: 'media-lightbox-outline-wrap' }, [
+          buildOutlineSvgNode(
+            prompt.viewBox,
+            prompt.outline,
+            'outline-svg media-lightbox-outline-svg',
+          ),
+        ]),
+    });
 
     render(
       promptBody,
@@ -862,7 +968,7 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
             el('span', { class: 'badge', text: `Today’s Difficulty: ${prompt.difficultyLabel}` }),
           ])
         : null,
-      el('div', { class: 'outline-display' }, [svg]),
+      outlineBox,
       el('p', { class: 'question', text: prompt.question }),
       prompt.maxGuesses > 1
         ? el('p', {
@@ -897,6 +1003,60 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
   }
 
   let capitalPhotoCache = { key: null, src: null };
+
+  const CAPITAL_WIKI_OVERRIDES = Object.freeze({
+    Male: 'Malé',
+    Victoria: 'Victoria,_Seychelles',
+    'San Jose': 'San_José,_Costa_Rica',
+    'San Juan': 'San_Juan,_Puerto_Rico',
+    "Saint John's": "St._John's,_Antigua_and_Barbuda",
+    "Saint George's": "St._George's,_Grenada",
+    Kingston: 'Kingston,_Jamaica',
+    Georgetown: 'Georgetown,_Guyana',
+    'George Town': 'George_Town,_Cayman_Islands',
+    Hamilton: 'Hamilton,_Bermuda',
+    Douglas: 'Douglas,_Isle_of_Man',
+    Jamestown: 'Jamestown,_Saint_Helena',
+    Plymouth: 'Plymouth,_Montserrat',
+    'Road Town': 'Road_Town',
+    'The Valley': 'The_Valley,_Anguilla',
+    'Cockburn Town': 'Cockburn_Town',
+    Stanley: 'Stanley,_Falkland_Islands',
+    Lome: 'Lomé',
+    Yaounde: 'Yaoundé',
+    'Sao Tome': 'São_Tomé',
+    Bogota: 'Bogotá',
+    Asuncion: 'Asunción',
+    Brasilia: 'Brasília',
+    Chisinau: 'Chișinău',
+    Torshavn: 'Tórshavn',
+    Noumea: 'Nouméa',
+    Hagatna: 'Hagåtña',
+    Saipan: 'Saipan',
+    Laayoune: 'Laayoune',
+    'Saint-Pierre': 'Saint-Pierre,_Saint_Pierre_and_Miquelon',
+    'Saint Helier': 'Saint_Helier',
+    'Saint Peter Port': 'Saint_Peter_Port',
+    Adamstown: 'Adamstown,_Pitcairn_Islands',
+  });
+
+  function resolveCapitalWikiCandidates(capitalName, countryName) {
+    const cap = String(capitalName ?? '').trim();
+    const country = String(countryName ?? '').trim();
+    if (!cap) return [];
+    const list = [];
+    if (cap === 'Kingston' && country === 'Norfolk Island') {
+      list.push('Kingston,_Norfolk_Island');
+    }
+    if (CAPITAL_WIKI_OVERRIDES[cap]) {
+      list.push(CAPITAL_WIKI_OVERRIDES[cap]);
+    }
+    if (country) {
+      list.push(`${cap.replace(/\s+/g, '_')},_${country.replace(/\s+/g, '_')}`);
+    }
+    list.push(cap.replace(/\s+/g, '_'));
+    return [...new Set(list)];
+  }
 
   /**
    * Capital Guesser — shows a photo of the capital city at the start, and
@@ -933,19 +1093,43 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       prompt.capitalName &&
       typeof globalThis.fetch === 'function'
     ) {
-      const title = encodeURIComponent(String(prompt.capitalName).replace(/\s+/g, '_'));
-      globalThis
-        .fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const thumb = data?.originalimage?.source || data?.thumbnail?.source;
-          if (thumb) {
-            capitalPhotoCache = { key: prompt.key, src: thumb };
-            imgEl.src = thumb;
+      const candidates = resolveCapitalWikiCandidates(prompt.capitalName, prompt.countryName);
+      (async () => {
+        for (const slug of candidates) {
+          try {
+            const res = await globalThis.fetch(
+              `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(slug)}`,
+            );
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data?.type === 'disambiguation') continue;
+            const rawThumb = data?.thumbnail?.source || data?.originalimage?.source;
+            if (!rawThumb || /\.svg(\?|$)/i.test(rawThumb)) continue;
+            const fastThumb = rawThumb.replace(/\/\d+px-/, '/800px-');
+            capitalPhotoCache = { key: prompt.key, src: fastThumb };
+            imgEl.src = fastThumb;
+            break;
+          } catch {
+            // Try next candidate
           }
-        })
-        .catch(() => {});
+        }
+      })();
     }
+
+    const photoFrame = el('figure', { class: 'capital-photo-frame', style: 'margin: 0 0 1rem 0;' }, [
+      imgEl,
+    ]);
+
+    makeZoomableMedia(photoFrame, {
+      title: 'Capital Guesser — Enlarged City Photo',
+      subtitle: `Continent: ${prompt.topicLabel} · Guess the capital city pictured here.`,
+      createContent: () =>
+        el('img', {
+          class: 'media-lightbox-img',
+          src: imgEl.src || initialSrc,
+          alt: 'Enlarged photograph of the mystery capital city',
+        }),
+    });
 
     const allHints = Array.isArray(prompt.capitalHints) ? prompt.capitalHints : [];
     const unlockedCount = Math.min(guessesUsed, allHints.length);
@@ -981,7 +1165,7 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
             el('span', { class: 'badge', text: `Today’s Difficulty: ${prompt.difficultyLabel}` }),
           ])
         : null,
-      el('figure', { class: 'capital-photo-frame', style: 'margin: 0 0 1rem 0;' }, [imgEl]),
+      photoFrame,
       el('p', { class: 'question', text: prompt.question }),
       prompt.formatHint ? el('p', { class: 'format-hint', text: prompt.formatHint }) : null,
       answerArea(prompt),
@@ -1295,6 +1479,17 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
         : null,
     ]);
 
+    makeZoomableMedia(figure, {
+      title: `People Guesser — ${prompt.topicLabel || 'Portrait'}`,
+      subtitle: prompt.question,
+      createContent: () =>
+        el('img', {
+          class: 'media-lightbox-img',
+          src: imgEl.src || imgSrc,
+          alt: 'Enlarged portrait of the person to identify',
+        }),
+    });
+
     render(
       promptBody,
       figure,
@@ -1448,11 +1643,16 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
     const wrongGuesses = prompt.wrongGuesses ?? [];
     const mapCountries = Array.isArray(prompt.mapCountries) ? prompt.mapCountries : [];
 
-    function buildRegionalMapSvg() {
+    function buildRegionalMapSvg(extraClass = '') {
+      const vbStr = prompt.mapViewBox || '-20 -60 60 50';
+      const vbParts = vbStr.split(/\s+/).map(Number);
+      const vbSpan = Math.max(vbParts[2] || 40, vbParts[3] || 40);
+      const pinRadius = Number((vbSpan * 0.018).toFixed(3));
+
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', prompt.mapViewBox || '-20 -60 60 50');
+      svg.setAttribute('viewBox', vbStr);
       svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      svg.setAttribute('class', 'border-hop-live-map-svg');
+      svg.setAttribute('class', `border-hop-live-map-svg ${extraClass}`.trim());
       svg.setAttribute('role', 'img');
       svg.setAttribute(
         'aria-label',
@@ -1492,16 +1692,33 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
         path.setAttribute('fill-rule', 'evenodd');
         path.setAttribute('vector-effect', 'non-scaling-stroke');
         g.append(path);
+
+        // Pin beacon at centroid so microstates (Monaco, Vatican, Andorra, Kosovo, etc.) are always visible on regional maps
+        if (Array.isArray(country.centroid) && country.centroid.length === 2) {
+          const [lat, lon] = country.centroid;
+          const pin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          pin.setAttribute('cx', String(lon));
+          pin.setAttribute('cy', String(-lat));
+          pin.setAttribute('r', String(pinRadius));
+          pin.setAttribute('class', `border-hop-map-pin is-${country.role}`);
+          pin.setAttribute('vector-effect', 'non-scaling-stroke');
+          g.append(pin);
+        }
+
         svg.append(g);
       }
 
       return svg;
     }
 
-    function endpointPill(roleLabel, code, name, roleClass) {
+    function endpointPill(roleLabel, code, name, outlinePath, roleClass) {
       const lower = String(code ?? '').toLowerCase();
-      return el('div', { class: `border-hop-endpoint ${roleClass}` }, [
+      const miniSvg = outlinePath
+        ? buildOutlineSvgNode(prompt.viewBox, outlinePath, 'border-hop-endpoint-outline-svg')
+        : null;
+      const pill = el('div', { class: `border-hop-endpoint ${roleClass}` }, [
         el('span', { class: 'word-rush-pill-label', text: roleLabel }),
+        miniSvg ? el('div', { class: 'border-hop-endpoint-outline-wrap' }, [miniSvg]) : null,
         el('span', { class: 'border-hop-country-chip' }, [
           lower
             ? el('img', {
@@ -1515,7 +1732,45 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
           el('strong', { text: name }),
         ]),
       ]);
+
+      if (outlinePath) {
+        makeZoomableMedia(pill, {
+          title: `${roleLabel}: ${name}`,
+          subtitle: 'Normalized country outline & flag',
+          badgeText: '🔍',
+          createContent: () =>
+            el('div', { class: 'media-lightbox-outline-wrap' }, [
+              buildOutlineSvgNode(
+                prompt.viewBox,
+                outlinePath,
+                'outline-svg media-lightbox-outline-svg',
+              ),
+            ]),
+        });
+      }
+      return pill;
     }
+
+    const mapStageEl = el('div', { class: 'border-hop-map-stage' }, [
+      buildRegionalMapSvg(),
+      el('div', { class: 'border-hop-map-legend' }, [
+        el('span', { class: 'border-hop-legend-item is-start', text: `● Start (${prompt.startCountry})` }),
+        el('span', { class: 'border-hop-legend-item is-step', text: '● Connected Route' }),
+        wrongGuesses.length > 0
+          ? el('span', { class: 'border-hop-legend-item is-wrong', text: '● Off-route Guess' })
+          : null,
+        el('span', { class: 'border-hop-legend-item is-target', text: `● Destination (${prompt.targetCountry})` }),
+      ]),
+    ]);
+
+    makeZoomableMedia(mapStageEl, {
+      title: `Border Hop Map: ${prompt.startCountry} ➔ ${prompt.targetCountry}`,
+      subtitle: `Shortest route: ${prompt.optimalSteps} border crossings · Currently at ${prompt.currentCountry}`,
+      createContent: () =>
+        el('div', { class: 'media-lightbox-map-wrap' }, [
+          buildRegionalMapSvg('media-lightbox-map-svg'),
+        ]),
+    });
 
     render(
       promptBody,
@@ -1530,21 +1785,11 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
           text: `Today I’d like to travel overland from ${prompt.startCountry} to ${prompt.targetCountry}`,
         }),
         el('div', { class: 'border-hop-endpoints' }, [
-          endpointPill('Start', prompt.startCode, prompt.startCountry, 'is-start-pill'),
+          endpointPill('Start', prompt.startCode, prompt.startCountry, prompt.startOutline, 'is-start-pill'),
           el('span', { class: 'border-hop-arrow', text: '➔' }),
-          endpointPill('Destination', prompt.targetCode, prompt.targetCountry, 'is-target-pill'),
+          endpointPill('Destination', prompt.targetCode, prompt.targetCountry, prompt.targetOutline, 'is-target-pill'),
         ]),
-        el('div', { class: 'border-hop-map-stage' }, [
-          buildRegionalMapSvg(),
-          el('div', { class: 'border-hop-map-legend' }, [
-            el('span', { class: 'border-hop-legend-item is-start', text: `● Start (${prompt.startCountry})` }),
-            el('span', { class: 'border-hop-legend-item is-step', text: '● Connected Route' }),
-            wrongGuesses.length > 0
-              ? el('span', { class: 'border-hop-legend-item is-wrong', text: '● Off-route Guess' })
-              : null,
-            el('span', { class: 'border-hop-legend-item is-target', text: `● Destination (${prompt.targetCountry})` }),
-          ]),
-        ]),
+        mapStageEl,
         el('p', {
           class: 'format-hint',
           text: `Shortest route: ${prompt.optimalSteps} border crossings. Currently at ${prompt.currentCountry} — enter a bordering country to build your path on the map!`,
@@ -1863,6 +2108,29 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       },
     });
 
+    const boardEl = el(
+      'div',
+      {
+        class: 'connection-board',
+        role: 'group',
+        'aria-label': 'ConnectionGrid word tiles',
+      },
+      [],
+    );
+
+    const shuffleBtn = el('button', {
+      type: 'button',
+      class: 'ghost',
+      text: 'Shuffle',
+      onClick: () => {
+        for (let i = tileButtons.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [tileButtons[i], tileButtons[j]] = [tileButtons[j], tileButtons[i]];
+        }
+        render(boardEl, ...tileButtons);
+      },
+    });
+
     const tileButtons = remainingCells.map((cell) =>
       el('button', {
         type: 'button',
@@ -1895,6 +2163,7 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
           : `Select ${4 - selectedWords.size} More`;
     }
 
+    render(boardEl, ...tileButtons);
     syncTiles();
 
     render(
@@ -1918,16 +2187,8 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
             ),
           )
         : null,
-      el(
-        'div',
-        {
-          class: 'connection-board',
-          role: 'group',
-          'aria-label': 'ConnectionGrid word tiles',
-        },
-        tileButtons,
-      ),
-      el('div', { class: 'row-actions connection-actions' }, [submitBtn, clearBtn]),
+      boardEl,
+      el('div', { class: 'row-actions connection-actions' }, [submitBtn, shuffleBtn, clearBtn]),
     );
   }
 
@@ -2003,6 +2264,8 @@ export function createRoundView({ container, announce, onFinish, onLeave }) {
       trainer = activeTrainer;
       hintFor = hintResolver ?? null;
       hints = [];
+      latestHint = null;
+      wrongGuessesForPrompt = [];
       guessesUsed = 0;
       busy = false;
       lastValue = null;

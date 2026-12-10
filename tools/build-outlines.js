@@ -47,6 +47,22 @@ const NAME_ALIASES = new Map([
   ['Saint Vincent and the Grenadines', 'St. Vin. and Gren.'],
   ['Sao Tome and Principe', 'São Tomé and Principe'],
   ['Vatican City', 'Vatican'],
+  ['Faroe Islands', 'Faeroe Is.'],
+  ['Cook Islands', 'Cook Is.'],
+  ['Cayman Islands', 'Cayman Is.'],
+  ['Turks and Caicos Islands', 'Turks and Caicos Is.'],
+  ['U.S. Virgin Islands', 'U.S. Virgin Is.'],
+  ['British Virgin Islands', 'British Virgin Is.'],
+  ['Falkland Islands', 'Falkland Is.'],
+  ['French Polynesia', 'Fr. Polynesia'],
+  ['Saint Pierre and Miquelon', 'St. Pierre and Miquelon'],
+  ['Saint Barthélemy', 'St-Barthélemy'],
+  ['Wallis and Futuna', 'Wallis and Futuna Is.'],
+  ['Pitcairn Islands', 'Pitcairn Is.'],
+  ['Northern Mariana Islands', 'N. Mariana Is.'],
+  ['Åland Islands', 'Åland'],
+  ['Macau', 'Macao'],
+  ['Western Sahara', 'W. Sahara'],
 ]);
 
 /** Every silhouette is normalised into this square (FR-147). */
@@ -55,8 +71,8 @@ const VIEWBOX = 100;
 /** Padding inside the viewBox so stroke and glow never clip at the edge. */
 const PADDING = 4;
 
-/** Douglas-Peucker tolerance, in normalised units — fine enough to preserve authentic coastlines. */
-const SIMPLIFY_EPSILON = 0.08;
+/** Douglas-Peucker tolerance, in normalised units — crisp coastlines at compact file size. */
+const SIMPLIFY_EPSILON = 0.22;
 
 /** Islands smaller than this share of the biggest ring are dropped as specks. */
 const MIN_RING_AREA_RATIO = 0.0012;
@@ -271,6 +287,120 @@ function mainCluster(rings) {
 // --- Conversion ------------------------------------------------------------
 
 /**
+ * Select the most recognisable island/landmass rings and compress vast empty
+ * ocean gaps between archipelago islands so every country (from tiny island
+ * nations and microstates to Russia) displays at the same large, clear visual
+ * scale inside the 0 0 100 100 viewBox.
+ */
+function packProjectedRings(projected) {
+  const withMeta = projected
+    .map((ring) => {
+      const area = Math.abs(signedArea(ring));
+      const box = ringBbox(ring);
+      const w = box.maxX - box.minX;
+      const h = box.maxY - box.minY;
+      return {
+        ring,
+        area,
+        box: {
+          ...box,
+          w,
+          h,
+          cx: (box.minX + box.maxX) / 2,
+          cy: (box.minY + box.maxY) / 2,
+        },
+        span: Math.max(w, h, 1e-6),
+      };
+    })
+    .filter((x) => x.area > 0)
+    .sort((a, b) => b.area - a.area);
+
+  if (withMeta.length === 0) return [];
+  const biggestArea = withMeta[0].area;
+  const biggestSpan = withMeta[0].span;
+  const totalRawArea = withMeta.reduce((sum, x) => sum + x.area, 0);
+
+  let kept = withMeta.filter((x, idx) => idx === 0 || x.area / biggestArea >= MIN_RING_AREA_RATIO);
+
+  // When the primary landmass accounts for >= 62% of the total area (e.g. Mauritius main island,
+  // mainland Norway without Svalbard, mainland Equatorial Guinea, Palau's Babeldaob), drop distant
+  // outer islands so empty ocean never shrinks the primary country shape.
+  if (kept.length > 1 && kept[0].area / totalRawArea >= 0.62) {
+    kept = kept.filter(
+      (x, idx) => idx === 0 || bboxGap(kept[0].box, x.box) <= biggestSpan * 0.28,
+    );
+  }
+
+  if (kept.length <= 1) return kept.map((x) => x.ring);
+
+  const allMinX = Math.min(...kept.map((x) => x.box.minX));
+  const allMaxX = Math.max(...kept.map((x) => x.box.maxX));
+  const allMinY = Math.min(...kept.map((x) => x.box.minY));
+  const allMaxY = Math.max(...kept.map((x) => x.box.maxY));
+  const overallSpan = Math.max(allMaxX - allMinX, allMaxY - allMinY, 1e-6);
+  const usable = VIEWBOX - PADDING * 2;
+  const normScale = usable / overallSpan;
+  const rawNormTotalArea = kept.reduce((sum, x) => sum + x.area * normScale * normScale, 0);
+  const rawMaxRingDim = biggestSpan * normScale;
+
+  // Only compress ocean gaps when scattered small islands would otherwise look tiny in the viewBox
+  // (rawMaxRingDim < 18 or rawNormTotalArea < 400), preserving large archipelagos like Indonesia,
+  // Japan, Philippines, and New Zealand in their authentic geographic proportions.
+  if (rawMaxRingDim < 18 || rawNormTotalArea < 400) {
+    const maxPackIslands = biggestSpan < 0.25 ? 2 : 4;
+    kept = kept.filter(
+      (x, idx) => idx === 0 || (x.area / biggestArea >= 0.18 && idx < maxPackIslands),
+    );
+    if (kept.length <= 1) return kept.map((x) => x.ring);
+
+    const anchor = kept[0];
+    const placedBoxes = [{ ...anchor.box }];
+    const packedRings = [anchor.ring];
+    const margin = biggestSpan * 0.1;
+
+    for (let i = 1; i < kept.length; i += 1) {
+      const item = kept[i];
+      const dx = item.box.cx - anchor.box.cx;
+      const dy = item.box.cy - anchor.box.cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1e-9) continue;
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      let stepDist =
+        (Math.max(anchor.box.w, anchor.box.h) + Math.max(item.box.w, item.box.h)) * 0.24;
+      const stepInc = biggestSpan * 0.06;
+      while (stepDist < dist) {
+        const testCx = anchor.box.cx + ux * stepDist;
+        const testCy = anchor.box.cy + uy * stepDist;
+        const testBox = {
+          minX: testCx - item.box.w / 2,
+          maxX: testCx + item.box.w / 2,
+          minY: testCy - item.box.h / 2,
+          maxY: testCy + item.box.h / 2,
+        };
+        const collision = placedBoxes.some((pb) => bboxGap(pb, testBox) < margin);
+        if (!collision) break;
+        stepDist += stepInc;
+      }
+      const finalDist = Math.min(dist, stepDist);
+      const shiftX = anchor.box.cx + ux * finalDist - item.box.cx;
+      const shiftY = anchor.box.cy + uy * finalDist - item.box.cy;
+      placedBoxes.push({
+        minX: item.box.minX + shiftX,
+        maxX: item.box.maxX + shiftX,
+        minY: item.box.minY + shiftY,
+        maxY: item.box.maxY + shiftY,
+      });
+      packedRings.push(item.ring.map(([x, y]) => [x + shiftX, y + shiftY]));
+    }
+    return packedRings;
+  }
+
+  return kept.map((x) => x.ring);
+}
+
+/**
  * Turn one country's rings into a normalised SVG path.
  *
  * Longitudes are unwrapped first: a country spanning the antimeridian would
@@ -290,32 +420,57 @@ function toPath(rings, centroidLat) {
   // Equirectangular, with longitude squeezed by latitude so shapes stay honest.
   const squeeze = Math.cos((centroidLat * Math.PI) / 180);
   const projected = unwrapped.map((ring) => ring.map(([lon, lat]) => [lon * squeeze, -lat]));
+  const packed = packProjectedRings(projected);
+  if (packed.length === 0) return '';
 
-  const xs = projected.flat().map(([x]) => x);
-  const ys = projected.flat().map(([, y]) => y);
+  const usable = VIEWBOX - PADDING * 2;
+
+  // Pass 1: Rough scale into 0..100 so SIMPLIFY_EPSILON operates in viewBox units
+  const rawXs = packed.flat().map(([x]) => x);
+  const rawYs = packed.flat().map(([, y]) => y);
+  const rawMinX = Math.min(...rawXs);
+  const rawMaxX = Math.max(...rawXs);
+  const rawMinY = Math.min(...rawYs);
+  const rawMaxY = Math.max(...rawYs);
+  const roughScale = usable / Math.max(rawMaxX - rawMinX, rawMaxY - rawMinY, 1e-9);
+
+  const simplifiedRings = packed
+    .map((ring) => {
+      const scaled = ring.map(([x, y]) => [(x - rawMinX) * roughScale, (y - rawMinY) * roughScale]);
+      return simplify(scaled, SIMPLIFY_EPSILON);
+    })
+    .filter((ring) => ring.length >= 3 && Math.abs(signedArea(ring)) > 0.05);
+
+  const activeRings =
+    simplifiedRings.length > 0
+      ? simplifiedRings
+      : packed
+          .map((ring) => ring.map(([x, y]) => [(x - rawMinX) * roughScale, (y - rawMinY) * roughScale]))
+          .filter((ring) => ring.length >= 3);
+
+  if (activeRings.length === 0) return '';
+
+  // Pass 2: Compute exact bounding box of the final simplified vertices so EVERY country
+  // spans the full 92-unit usable frame (4..96) and is displayed at the exact same size!
+  const xs = activeRings.flat().map(([x]) => x);
+  const ys = activeRings.flat().map(([, y]) => y);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
-  const usable = VIEWBOX - PADDING * 2;
-  const scale = usable / Math.max(maxX - minX, maxY - minY, 1e-9);
-  const offsetX = PADDING + (usable - (maxX - minX) * scale) / 2;
-  const offsetY = PADDING + (usable - (maxY - minY) * scale) / 2;
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const finalScale = usable / Math.max(spanX, spanY, 1e-9);
+  const offsetX = PADDING + (usable - spanX * finalScale) / 2;
+  const offsetY = PADDING + (usable - spanY * finalScale) / 2;
 
-  const normalised = projected.map((ring) =>
-    ring.map(([x, y]) => [(x - minX) * scale + offsetX, (y - minY) * scale + offsetY]),
-  );
-
-  const areas = normalised.map((ring) => Math.abs(signedArea(ring)));
-  const biggest = Math.max(...areas);
-
-  const parts = [];
-  normalised.forEach((ring, index) => {
-    if (areas[index] / biggest < MIN_RING_AREA_RATIO) return;
-    const reduced = simplify(ring, SIMPLIFY_EPSILON);
-    if (reduced.length < 3) return;
-    const coords = reduced.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`);
-    parts.push(`M${coords.join('L')}Z`);
+  const parts = activeRings.map((ring) => {
+    const coords = ring.map(([x, y]) => {
+      const nx = (x - minX) * finalScale + offsetX;
+      const ny = (y - minY) * finalScale + offsetY;
+      return `${nx.toFixed(1)},${ny.toFixed(1)}`;
+    });
+    return `M${coords.join('L')}Z`;
   });
 
   return parts.join('');
@@ -344,15 +499,17 @@ function toWorldPath(rings) {
   const maxLon = Number(Math.max(...lons).toFixed(2));
   const minLat = Number(Math.min(...lats).toFixed(2));
   const maxLat = Number(Math.max(...lats).toFixed(2));
+  const span = Math.max(maxLon - minLon, maxLat - minLat, 0.1);
+  const worldEpsilon = Math.min(0.14, Math.max(0.01, span * 0.0035));
 
   const areas = unwrapped.map((ring) => Math.abs(signedArea(ring)));
   const biggest = Math.max(...areas, 1e-9);
 
   const parts = [];
   unwrapped.forEach((ring, index) => {
-    if (areas[index] / biggest < MIN_RING_AREA_RATIO) return;
+    if (areas[index] / biggest < 0.008) return;
     const projected = ring.map(([lon, lat]) => [lon, -lat]);
-    const reduced = simplify(projected, 0.03);
+    const reduced = simplify(projected, worldEpsilon);
     if (reduced.length < 3) return;
     const coords = reduced.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`);
     parts.push(`M${coords.join('L')}Z`);

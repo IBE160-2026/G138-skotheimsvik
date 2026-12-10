@@ -9,7 +9,7 @@
  */
 
 import { createRng, seedFor, practiceSeed } from '../../core/rng.js';
-import { normaliseText, compactKey, matchWordRushEntry } from '../../core/answer.js';
+import { normaliseText, compactKey, singularKey, matchWordRushEntry } from '../../core/answer.js';
 
 export const WORD_RUSH_DURATION_SECONDS = 120;
 export const MIN_WORDS_FOR_LETTER = 5;
@@ -1545,7 +1545,7 @@ export function buildWordRushCategories({ countries = [], people = [] } = {}) {
       group: 'Geography',
       items: countries.map((c) => ({
         label: c.capital,
-        alternatives: [],
+        alternatives: c.capitalAlternatives ?? [],
       })),
     };
   }

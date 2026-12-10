@@ -1324,32 +1324,30 @@ function watchRealtimeLeaderboard() {
 
 async function boot() {
   try {
-    const [countries, outlines, people, portraits, oauthConfig] = await Promise.all([
-      fetch(new URL('../trainers/geography/countries.json', import.meta.url)).then((r) =>
-        r.json(),
-      ),
-      fetch(new URL('../trainers/geography/outlines.json', import.meta.url)).then((r) =>
-        r.json(),
-      ),
-      fetch(new URL('../trainers/people/people.json', import.meta.url)).then((r) => r.json()),
-      fetch(new URL('../trainers/people/portraits.json', import.meta.url)).then((r) =>
-        r.json(),
-      ),
-      fetch('/api/github-config')
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-    ]);
-
-    githubClientId = oauthConfig?.clientId ?? null;
-
-    registry = buildRegistry({
-      countries,
-      outlines,
-      people,
-      portraits,
-      portraitBase: new URL('../trainers/people/portraits/', import.meta.url).href,
-    });
+    setupChrome();
     practiceFilters = storage.read(STORAGE_KEYS.practice, {});
+    const portraitBase = new URL('../trainers/people/portraits/', import.meta.url).href;
+
+    // Kick off all asset fetches and OAuth config in parallel immediately
+    const countriesPromise = fetch(
+      new URL('../trainers/geography/countries.json', import.meta.url),
+    ).then((r) => r.json());
+    const outlinesPromise = fetch(
+      new URL('../trainers/geography/outlines.json', import.meta.url),
+    ).then((r) => r.json());
+    const peoplePromise = fetch(
+      new URL('../trainers/people/people.json', import.meta.url),
+    ).then((r) => r.json());
+    const portraitsPromise = fetch(
+      new URL('../trainers/people/portraits.json', import.meta.url),
+    ).then((r) => r.json());
+
+    fetch('/api/github-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((oauthConfig) => {
+        githubClientId = oauthConfig?.clientId ?? null;
+      })
+      .catch(() => {});
 
     // Step 3: Handle GitHub OAuth redirect with ?code=<AUTH_CODE>
     const params = new URLSearchParams(globalThis.location.search);
@@ -1362,6 +1360,7 @@ async function boot() {
       try {
         await auth.completeOAuthCallback(oauthCode);
         learningPath.setUser(auth.getUser());
+        renderUserBadge();
       } catch (err) {
         showNotice(err.message || 'Could not complete GitHub sign-in.');
       }
@@ -1369,12 +1368,41 @@ async function boot() {
       learningPath.setUser(auth.getUser(), { sync: false });
     }
 
-    watchRealtimeLeaderboard();
-    await leaderboard.syncWithServer({ force: true });
+    // Build initial registry as soon as countries.json (25 KB) resolves so Home / Learning Path
+    // renders immediately without waiting on outlines.json (620 KB) or people.json (390 KB)
+    const countries = await countriesPromise;
+    registry = buildRegistry({
+      countries,
+      outlines: { outlines: {} },
+      people: null,
+      portraits: null,
+      portraitBase,
+    });
 
-    setupChrome();
+    watchRealtimeLeaderboard();
+    // Sync leaderboard in the background without blocking initial page render
+    void leaderboard.syncWithServer({ force: true });
+
     watchForNewDay();
     globalThis.addEventListener('popstate', handlePopState);
+
+    // Hydrate full outlines and people datasets as soon as their parallel fetches finish
+    Promise.all([outlinesPromise, peoplePromise, portraitsPromise])
+      .then(([outlines, people, portraits]) => {
+        registry = buildRegistry({
+          countries,
+          outlines,
+          people,
+          portraits,
+          portraitBase,
+        });
+        if (!activeRound && !activeLearningLesson && typeof currentViewRefresh === 'function') {
+          currentViewRefresh();
+        }
+      })
+      .catch((err) => {
+        console.warn('[app] Background dataset hydration warning:', err);
+      });
 
     // Back from the page the user had open before a reload or a sign-in detour.
     if (resumed && (!routeRequiresAuth(resumed.route) || auth.isAuthenticated())) {

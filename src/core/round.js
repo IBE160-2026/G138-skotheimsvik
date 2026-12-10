@@ -113,14 +113,17 @@ export function createRound({
       reveal.countryName = prompt.countryName;
       reveal.countryCode = prompt.countryCode;
       reveal.hints = prompt.capitalHints ?? [];
+    } else if (prompt.outline) {
+      reveal.kind = 'outline';
+      reveal.countryName = prompt.answer;
+      reveal.countryCode = prompt.code ?? null;
+      reveal.outline = prompt.outline;
+      reveal.viewBox = prompt.viewBox ?? '0 0 100 100';
+      reveal.continent = prompt.topicLabel;
     } else if (prompt.flag || prompt.code) {
       reveal.kind = 'flag';
       reveal.countryName = prompt.answer;
       reveal.countryCode = prompt.code;
-      reveal.continent = prompt.topicLabel;
-    } else if (prompt.outline) {
-      reveal.kind = 'outline';
-      reveal.countryName = prompt.answer;
       reveal.continent = prompt.topicLabel;
     } else if (prompt.kind === 'border-hop') {
       reveal.kind = 'border-hop';

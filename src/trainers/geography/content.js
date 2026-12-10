@@ -72,6 +72,9 @@ export function validateCountries(raw, logger = console) {
       tier: entry.tier,
       flag: flagFor(entry),
       alternatives: Array.isArray(entry.alternatives) ? entry.alternatives : [],
+      capitalAlternatives: Array.isArray(entry.capitalAlternatives)
+        ? entry.capitalAlternatives
+        : [],
     });
   }
 

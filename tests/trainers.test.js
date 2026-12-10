@@ -354,11 +354,34 @@ test('matched cards stay face up as the board progresses (FR-127)', () => {
 
 // --- Geography --------------------------------------------------------------
 
-test('all 195 countries validate and every flag derives (FR-135, FR-135a)', () => {
-  assert.equal(countries.length, 195);
+test('all 232 countries and islands validate and every flag derives (FR-135, FR-135a)', () => {
+  assert.equal(countries.length, 232);
   assert.equal(countries.filter((c) => !c.flag).length, 0);
   assert.equal(flagFor({ code: 'NO' }), '🇳🇴');
+  assert.equal(flagFor({ code: 'XK' }), '🇽🇰');
   assert.equal(flagFor({ code: 'nope' }), '');
+  for (const mustHave of [
+    'Kosovo',
+    'Taiwan',
+    'Greenland',
+    'Puerto Rico',
+    'Faroe Islands',
+    'Cook Islands',
+    'Niue',
+    'Aruba',
+    'Curaçao',
+    'Bermuda',
+    'Cayman Islands',
+    'Falkland Islands',
+    'Hong Kong',
+    'Macau',
+    'Western Sahara',
+  ]) {
+    assert.ok(
+      countries.some((c) => c.name === mustHave),
+      `Expected ${mustHave} in countries catalogue`,
+    );
+  }
 });
 
 test('malformed entries are skipped, not fatal (FR-136, S9)', () => {
@@ -381,7 +404,7 @@ test('bands widen the country pool (FR-137, S2)', () => {
   const intermediate = poolFor(countries, 'intermediate').length;
   const expert = poolFor(countries, 'expert').length;
   assert.ok(beginner < intermediate && intermediate < expert);
-  assert.equal(expert, 195);
+  assert.equal(expert, 232);
 });
 
 test('Geography is split into 4 standalone 1-run-per-day modes with varying daily difficulty and no practice mode', () => {
@@ -686,19 +709,36 @@ test('a person without a portrait still produces a playable prompt (FR-167)', ()
   }
 });
 
-test('all 195 countries have high-resolution outlines in outlines.json', () => {
+test('all 232 countries and islands have full-scale outlines in outlines.json spanning the 92-unit frame', () => {
   for (const country of countries) {
     const entry = outlines.outlines[country.name];
     assert.ok(entry && entry.d && entry.d.length > 10, `Missing outline for ${country.name}`);
     assert.ok(Array.isArray(entry.centroid) && entry.centroid.length === 2);
+    const pts = entry.d
+      .split('Z')
+      .filter(Boolean)
+      .flatMap((part) => part.replace(/^M/, '').split('L').map((p) => p.split(',').map(Number)));
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    assert.ok(
+      span >= 91.8,
+      `Expected ${country.name} outline to fill the 92-unit viewBox frame, got span ${span}`,
+    );
   }
 });
 
-test('autocomplete and autocorrect suggest prefix matches (like AL -> Albania) and snap typos', () => {
+test('autocomplete and autocorrect suggest prefix matches (like AL -> Albania, Island -> Iceland, Kosovo -> Kosovo) and snap typos', () => {
   const pool = countries.map((c) => ({ label: c.name, alternatives: c.alternatives }));
   const alMatches = matchSuggestions('AL', pool, 10).map((m) => m.label);
   assert.ok(alMatches.includes('Albania'), 'typing AL should suggest Albania');
   assert.ok(alMatches.includes('Algeria'), 'typing AL should suggest Algeria');
+
+  // Typing "Island" (Norwegian for Iceland) ranks Iceland #1
+  assert.equal(resolveClosestMatch('Island', pool), 'Iceland');
+  assert.equal(resolveClosestMatch('Kosovo', pool), 'Kosovo');
+  assert.equal(resolveClosestMatch('Taiwan', pool), 'Taiwan');
+  assert.equal(resolveClosestMatch('Greenland', pool), 'Greenland');
 
   // Autocorrect minor typos to closest valid entry
   assert.equal(resolveClosestMatch('Albani', pool), 'Albania');
@@ -2010,5 +2050,55 @@ test('Learning Path progress is saved per GitHub account, promotes guest progres
     1,
     'Learning Path progress syncs across devices for the signed-in GitHub user',
   );
+
+  // Replaying a completed level on a new day (2026-12-10) does NOT consume the daily new-level slot
+  lp2.recordModeLessonCompletion({
+    modeId: 'world-history',
+    lessonId: 'level-1',
+    todayIso: '2026-12-10',
+    correctCount: 5,
+    totalCount: 5,
+  });
+  assert.equal(
+    lp2.getLessonAccess('world-history', null, 'level-2', '2026-12-10').canPlay,
+    true,
+    'Replaying Level 1 on a new day must not lock out Level 2 for today',
+  );
 });
+
+test('Capital Guesser accepts capitalAlternatives while Country/Flag Guesser separate country and capital aliases', () => {
+  const india = countries.find((c) => c.name === 'India');
+  const southAfrica = countries.find((c) => c.name === 'South Africa');
+  const sriLanka = countries.find((c) => c.name === 'Sri Lanka');
+  const kosovo = countries.find((c) => c.name === 'Kosovo');
+
+  // Capital alternatives work in Capital Guesser
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: india.capital, alternatives: india.capitalAlternatives }, 'Delhi'),
+    'correct',
+  );
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: southAfrica.capital, alternatives: southAfrica.capitalAlternatives }, 'Cape Town'),
+    'correct',
+  );
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: sriLanka.capital, alternatives: sriLanka.capitalAlternatives }, 'Colombo'),
+    'correct',
+  );
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: kosovo.capital, alternatives: kosovo.capitalAlternatives }, 'Prishtina'),
+    'correct',
+  );
+
+  // Capital names are NOT accepted as country names in Flag/Country Guesser
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: india.name, alternatives: india.alternatives }, 'Delhi'),
+    'incorrect',
+  );
+  assert.equal(
+    checkAnswer({ kind: 'text', answer: southAfrica.name, alternatives: southAfrica.alternatives }, 'Cape Town'),
+    'incorrect',
+  );
+});
+
 

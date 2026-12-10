@@ -35,7 +35,7 @@ export const CONNECTION_GROUPS = Object.freeze([
   { id: 'martial-arts', title: 'Martial Arts', words: ['Judo', 'Karate', 'Aikido', 'Kendo'], tier: 2 },
   { id: 'clouds', title: 'Types of Clouds', words: ['Cirrus', 'Cumulus', 'Stratus', 'Nimbus'], tier: 2 },
   { id: 'bones', title: 'Bones in the Human Body', words: ['Femur', 'Tibia', 'Radius', 'Ulna'], tier: 2 },
-  { id: 'island-nations', title: 'Island Nations', words: ['Iceland', 'Madagascar', 'Cuba', 'Malta'], tier: 2 },
+  { id: 'island-nations', title: 'Island Nations', words: ['Fiji', 'Madagascar', 'Cuba', 'Malta'], tier: 2 },
 
   // Tier 3 — Clever wordplay, homographs & tricky overlaps
   { id: 'keyboard-keys', title: 'Keys on a Computer Keyboard', words: ['Shift', 'Return', 'Escape', 'Tab'], tier: 3 },
